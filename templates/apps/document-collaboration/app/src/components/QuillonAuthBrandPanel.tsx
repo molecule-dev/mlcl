@@ -55,7 +55,12 @@ export function QuillonAuthBrandPanel({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 12),
-        'relative hidden w-1/2 overflow-hidden text-white lg:flex',
+        cm.position('relative'),
+        cm.display('hidden'),
+        cm.w('1/2'),
+        cm.overflow('hidden'),
+        cm.textColor('white'),
+        cm.when({ from: 'lg' }).display('flex'),
       )}
       style={{
         background:
@@ -65,27 +70,57 @@ export function QuillonAuthBrandPanel({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-surface/15 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -32),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -left-20 -bottom-32 h-80 w-80 rounded-full blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('bottom', -32),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
         )}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--color-brand-gradient-to) 30%, transparent)',
         }}
       />
 
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <BrandWordmark as="span" size="lg" invert />
-        <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xl'), 'text-white/85')}>{APP_TAGLINE}.</p>
+        <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xl'), cm.textColor('white', 85))}>
+          {APP_TAGLINE}.
+        </p>
       </div>
 
-      <div className={cm.cn('relative z-10 mx-auto max-w-md')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mx', 'auto'),
+          cm.maxW('md'),
+        )}
+      >
         <blockquote
-          className={cm.cn(cm.textSize('3xl'), 'font-serif italic leading-snug text-white')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontFamily('serif'),
+            cm.italic,
+            cm.lineHeight('snug'),
+            cm.textColor('white'),
+          )}
           style={{ fontFamily: 'Charter, Georgia, serif' }}
         >
           {resolvedQuote}
@@ -95,21 +130,39 @@ export function QuillonAuthBrandPanel({
             cm.sp('mt', 6),
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           — {resolvedAttribution}
         </p>
       </div>
 
-      <div className={cm.cn('relative z-10', cm.flex({ align: 'center', gap: 'md' }))}>
-        <div className={cm.cn('flex -space-x-3')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ align: 'center', gap: 'md' }),
+        )}
+      >
+        <div className={cm.cn(cm.display('flex'), cm.spaceBetween(-3, 'horizontal'))}>
           {AVATAR_COLORS.map((color, i) => (
             <span
               key={i}
               aria-hidden="true"
               className={cm.cn(
-                'inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-surface/40 text-sm font-extrabold text-white',
+                cm.display('inline-flex'),
+                cm.h(10),
+                cm.w(10),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface', undefined, 40),
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('white'),
               )}
               style={{ backgroundColor: color }}
             >
@@ -118,13 +171,25 @@ export function QuillonAuthBrandPanel({
           ))}
           <span
             className={cm.cn(
-              'inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-surface/40 bg-surface/15 text-xs font-extrabold text-white backdrop-blur-md',
+              cm.display('inline-flex'),
+              cm.h(10),
+              cm.w(10),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('surface', undefined, 40),
+              cm.bgColor('surface', 15),
+              cm.textSize('xs'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('white'),
+              cm.backdropBlur('md'),
             )}
           >
             +{Math.max(0, activeCount - AVATAR_COLORS.length)}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-white/85')}>{presenceLabel}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 85))}>{presenceLabel}</p>
       </div>
     </aside>
   )

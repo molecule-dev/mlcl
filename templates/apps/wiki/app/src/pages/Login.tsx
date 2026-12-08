@@ -49,9 +49,16 @@ export function Login() {
         { defaultValue: 'Pick up where the team left off — your last edit is two minutes old.' },
       )}
       meta={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('login.signupPrompt', {}, { defaultValue: "Don't have a workspace yet?" })}{' '}
-          <Link to="/signup" className={cm.cn('font-semibold text-primary hover:underline')}>
+          <Link
+            to="/signup"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('login.signupLink', {}, { defaultValue: 'Start one' })}
           </Link>
         </p>
@@ -62,7 +69,10 @@ export function Login() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -71,11 +81,23 @@ export function Login() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               mail
@@ -88,7 +110,12 @@ export function Login() {
               required
               placeholder="you@team.com"
               className={cm.cn(
-                'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -98,14 +125,22 @@ export function Login() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </span>
             <Link
               to="/forgot-password"
-              className={cm.cn(cm.textSize('xs'), 'font-semibold text-primary hover:underline')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
             </Link>
@@ -114,11 +149,23 @@ export function Login() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               lock
@@ -131,7 +178,12 @@ export function Login() {
               required
               placeholder="••••••••"
               className={cm.cn(
-                'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -144,7 +196,11 @@ export function Login() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-md bg-error/10 border border-error/40 text-on-surface',
+              cm.cornerRadius('md'),
+              cm.bgColor('error', 10),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.textColor('on-surface'),
             )}
           >
             {error.message}
@@ -156,13 +212,21 @@ export function Login() {
           disabled={isLoggingIn}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-            'h-12 rounded-lg bg-primary text-on-primary text-base font-semibold hover:bg-primary-hover disabled:opacity-60 transition-colors',
+            cm.h(12),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
           )}
         >
           {isLoggingIn ? (
             <>
               <span
-                className={cm.cn('material-symbols-outlined animate-spin text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.animation('spin'), cm.textSize({ px: 18 }))}
                 aria-hidden="true"
               >
                 progress_activity

@@ -55,7 +55,12 @@ function TicketReplyEditor({
     <form
       onSubmit={onSubmit}
       className={cm.cn(
-        'bg-surface-container-lowest rounded-3xl shadow-sm overflow-hidden border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('3xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <div
@@ -63,15 +68,18 @@ function TicketReplyEditor({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'border-b border-surface-container-high',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface-container-high'),
         )}
       >
-        <div className={cm.cn(cm.flex(), 'gap-2')}>
+        <div className={cm.cn(cm.flex(), cm.gap(2))}>
           <button
             type="button"
             className={cm.cn(
               cm.sp('p', 2),
-              'hover:bg-surface-container text-outline transition-all',
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.textColor('outline'),
+              cm.transition('all'),
             )}
             data-mol-id="editor-bold"
             onClick={() => applyFormat('**', '**')}
@@ -84,7 +92,9 @@ function TicketReplyEditor({
             type="button"
             className={cm.cn(
               cm.sp('p', 2),
-              'hover:bg-surface-container text-outline transition-all',
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.textColor('outline'),
+              cm.transition('all'),
             )}
             data-mol-id="editor-italic"
             onClick={() => applyFormat('*', '*')}
@@ -97,7 +107,9 @@ function TicketReplyEditor({
             type="button"
             className={cm.cn(
               cm.sp('p', 2),
-              'hover:bg-surface-container text-outline transition-all',
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.textColor('outline'),
+              cm.transition('all'),
             )}
             data-mol-id="editor-link"
             onClick={() => applyFormat('[', '](url)')}
@@ -107,9 +119,18 @@ function TicketReplyEditor({
             </span>
           </button>
           <div
-            className={cm.cn(cm.sp('mx', 1), 'w-[1px] h-6 bg-surface-container-high self-center')}
+            className={cm.cn(
+              cm.sp('mx', 1),
+              cm.w({ px: 1 }),
+              cm.h(6),
+              cm.bgColor('surface-container-high'),
+              cm.alignSelf('center'),
+            )}
           ></div>
-          <div className={cm.cn('relative inline-block')} ref={cannedRef}>
+          <div
+            className={cm.cn(cm.position('relative'), cm.display('inline-block'))}
+            ref={cannedRef}
+          >
             <button
               type="button"
               className={cm.cn(
@@ -118,14 +139,18 @@ function TicketReplyEditor({
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'gap-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-all',
+                cm.gap(2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.cornerRadius('lg'),
+                cm.transition('all'),
               )}
               data-mol-id="dropdown-canned"
               onClick={() => setCannedOpen((o) => !o)}
             >
               {t('ticketReplyEditor.cannedResponses', {}, { defaultValue: 'Canned responses' })}
               <span
-                className={cm.cn('material-symbols-outlined text-[16px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                 data-icon="keyboard_arrow_down"
               >
                 keyboard_arrow_down
@@ -136,7 +161,16 @@ function TicketReplyEditor({
                 className={cm.cn(
                   cm.sp('mt', 1),
                   cm.sp('py', 1),
-                  'absolute top-full left-0 w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/20 z-10',
+                  cm.position('absolute'),
+                  cm.offset('top', 'full'),
+                  cm.offset('left', 0),
+                  cm.w(56),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.zIndex(10),
                 )}
               >
                 <div
@@ -144,7 +178,7 @@ function TicketReplyEditor({
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-outline',
+                    cm.textColor('outline'),
                   )}
                 >
                   {t('ticketReplyEditor.cannedEmpty', {}, { defaultValue: 'No templates yet' })}
@@ -153,20 +187,30 @@ function TicketReplyEditor({
             )}
           </div>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
-          <label className={cm.cn(cm.flex({ align: 'center' }), cm.cursorPointer, 'gap-2 group')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
+          <label
+            className={cm.cn(cm.flex({ align: 'center' }), cm.cursorPointer, cm.gap(2), 'group')}
+          >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-outline group-hover:text-tertiary transition-colors',
+                cm.textColor('outline'),
+                cm.when({ group: 'hover' }).textColor('tertiary'),
+                cm.transition('colors'),
               )}
             >
               {t('ticketReplyEditor.internalNote', {}, { defaultValue: 'Internal note' })}
             </span>
-            <div className={cm.cn('relative inline-flex items-center')}>
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+              )}
+            >
               <input
-                className={cm.cn('sr-only peer')}
+                className={cm.cn(cm.srOnly, 'peer')}
                 type="checkbox"
                 checked={isInternal}
                 onChange={(e) => setIsInternal(e.target.checked)}
@@ -175,14 +219,23 @@ function TicketReplyEditor({
                 className={cm.cn(
                   cm.w(8),
                   cm.h(4),
-                  'bg-surface-container-highest rounded-full peer peer-checked:bg-tertiary transition-all',
+                  cm.bgColor('surface-container-highest'),
+                  cm.cornerRadius('full'),
+                  'peer',
+                  cm.when({ peer: 'checked' }).bgColor('tertiary'),
+                  cm.transition('all'),
                 )}
               ></div>
               <div
                 className={cm.cn(
                   cm.w(3),
                   cm.h(3),
-                  'absolute left-0.5 bg-surface rounded-full peer-checked:translate-x-4 transition-all',
+                  cm.position('absolute'),
+                  cm.offset('left', 0.5),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('full'),
+                  cm.when({ peer: 'checked' }).translateX(4),
+                  cm.transition('all'),
                 )}
               ></div>
             </div>
@@ -193,7 +246,14 @@ function TicketReplyEditor({
         className={cm.cn(
           cm.sp('p', 6),
           cm.textSize('sm'),
-          'w-full bg-transparent border-none focus:ring-0 min-h-[160px] resize-none text-on-surface-variant placeholder:text-outline/50',
+          cm.w('full'),
+          cm.bgColor('transparent'),
+          cm.borderStyle('none'),
+          cm.when({ on: 'focus' }).ring(0),
+          cm.minH({ px: 160 }),
+          cm.resize('none'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ part: 'placeholder' }).textColor('outline', 50),
         )}
         data-mol-id="reply-textarea"
         ref={textareaRef}
@@ -210,7 +270,7 @@ function TicketReplyEditor({
           cm.flex({ justify: 'end' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'bg-surface-container-low/30',
+          cm.bgColor('surface-container-low', 30),
         )}
       >
         <button
@@ -220,7 +280,18 @@ function TicketReplyEditor({
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center' }),
-            'py-2.5 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md hover:shadow-lg active:scale-95 transition-all gap-2 disabled:opacity-50',
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           data-mol-id="btn-send"
           disabled={submitting}
@@ -229,7 +300,7 @@ function TicketReplyEditor({
             ? t('common.sending', {}, { defaultValue: 'Sending...' })
             : t('ticketReplyEditor.sendReply', {}, { defaultValue: 'Send Reply' })}
 
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="send">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="send">
             send
           </span>
         </button>

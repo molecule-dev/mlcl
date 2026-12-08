@@ -74,33 +74,61 @@ export function Profile() {
     })) ?? []
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-5xl', cm.mxAuto, cm.stack(8))}>
+    <div className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}>
+      <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
         <section
           className={cm.cn(
             cm.sp('p', 8),
             cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
-            'rounded-2xl bg-gradient-to-br from-primary-container/40 via-surface to-surface border border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 40),
+            cm.gradientVia('surface'),
+            cm.gradientTo('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
           <div
             className={cm.cn(
-              'w-24 h-24 rounded-full bg-primary-container text-on-primary-container border-4 border-surface shadow-md flex items-center justify-center',
+              cm.w(24),
+              cm.h(24),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.borderWidth(4),
+              cm.borderColor('surface'),
+              cm.shadow('md'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('font-serif font-extrabold text-3xl')}>
+            <span
+              className={cm.cn(
+                cm.fontFamily('serif'),
+                cm.fontWeight('extrabold'),
+                cm.textSize('3xl'),
+              )}
+            >
               {(profile?.name?.[0] ?? '·').toUpperCase()}
             </span>
           </div>
-          <div className={cm.cn(cm.stack(2), 'flex-1 min-w-[260px]')}>
+          <div className={cm.cn(cm.stack(2), cm.flexFactor(1), cm.minW({ px: 260 }))}>
             <h1
-              className={cm.cn('text-3xl font-extrabold tracking-tight font-serif text-on-surface')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
+                cm.textColor('on-surface'),
+              )}
             >
               {profile?.name ?? t('profile.loading', {}, { defaultValue: 'Loading your profile…' })}
             </h1>
             {profile?.handle ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-mono')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.fontFamily('mono'))}>
                 {profile.handle}
               </p>
             ) : null}
@@ -137,7 +165,9 @@ export function Profile() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -148,10 +178,13 @@ export function Profile() {
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               menu_book
             </span>
             {t('profile.publishedTitle', {}, { defaultValue: 'Published works' })}
@@ -165,16 +198,27 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-                'rounded-xl border border-outline-variant bg-surface text-center',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 aria-hidden="true"
               >
                 drafts
               </span>
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.fontFamily('serif'),
+                  cm.italic,
+                )}
+              >
                 {t(
                   'profile.noPublished',
                   {},
@@ -185,7 +229,13 @@ export function Profile() {
               </p>
             </div>
           ) : (
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
+            >
               {published.map((doc) => (
                 <DocumentCard key={doc.id} document={doc} />
               ))}
@@ -206,13 +256,23 @@ function Stat({ label, value }: StatProps) {
   const cm = getClassMap()
   return (
     <div>
-      <p className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>{value}</p>
+      <p
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
+        {value}
+      </p>
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
           cm.textMuted,
-          'uppercase tracking-widest',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         {label}

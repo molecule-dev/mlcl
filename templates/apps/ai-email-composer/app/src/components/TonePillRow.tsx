@@ -11,12 +11,48 @@ interface TonePillRowProps {
 }
 
 const TONE_META: Record<Tone, { defaultLabel: string; icon: string; tint: string }> = {
-  formal: { defaultLabel: 'Formal', icon: 'gavel', tint: 'text-info' },
-  friendly: { defaultLabel: 'Friendly', icon: 'favorite', tint: 'text-secondary-dark' },
-  concise: { defaultLabel: 'Concise', icon: 'short_text', tint: 'text-on-surface-variant' },
-  persuasive: { defaultLabel: 'Persuasive', icon: 'auto_awesome', tint: 'text-primary' },
-  urgent: { defaultLabel: 'Urgent', icon: 'priority_high', tint: 'text-error' },
-  warm: { defaultLabel: 'Warm', icon: 'wb_sunny', tint: 'text-warning' },
+  formal: {
+    defaultLabel: 'Formal',
+    icon: 'gavel',
+    get tint() {
+      return getClassMap().textColor('info')
+    },
+  },
+  friendly: {
+    defaultLabel: 'Friendly',
+    icon: 'favorite',
+    get tint() {
+      return getClassMap().textColor('secondary-dark')
+    },
+  },
+  concise: {
+    defaultLabel: 'Concise',
+    icon: 'short_text',
+    get tint() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
+  persuasive: {
+    defaultLabel: 'Persuasive',
+    icon: 'auto_awesome',
+    get tint() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  urgent: {
+    defaultLabel: 'Urgent',
+    icon: 'priority_high',
+    get tint() {
+      return getClassMap().textColor('error')
+    },
+  },
+  warm: {
+    defaultLabel: 'Warm',
+    icon: 'wb_sunny',
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
+  },
 }
 
 const ALL_TONES: ReadonlyArray<Tone> = [
@@ -61,10 +97,16 @@ export function TonePillRow({ value, onChange, options = ALL_TONES }: TonePillRo
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'transition-all border',
+              cm.transition('all'),
+              cm.borderWidth(),
               active
-                ? 'text-white border-transparent shadow-sm'
-                : 'bg-surface-container-low border-outline-variant/60 text-on-surface hover:bg-surface-container',
+                ? cm.cn(cm.textColor('white'), cm.borderColor('transparent'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
             style={
               active
@@ -79,8 +121,9 @@ export function TonePillRow({ value, onChange, options = ALL_TONES }: TonePillRo
           >
             <span
               className={cm.cn(
-                'material-symbols-outlined text-base',
-                active ? 'text-white' : meta.tint,
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                active ? cm.textColor('white') : meta.tint,
               )}
               aria-hidden="true"
             >

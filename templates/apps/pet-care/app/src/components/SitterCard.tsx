@@ -34,9 +34,24 @@ export interface SitterCardProps {
 }
 
 const AVAILABILITY_PILL: Record<SitterAvailability, string> = {
-  available: 'bg-success-container text-on-success-container',
-  booked: 'bg-info-container text-on-info-container',
-  unavailable: 'bg-surface-container-high text-on-surface-variant',
+  get available() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get booked() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get unavailable() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 function StarRating({ rating }: { rating: number }) {
@@ -60,7 +75,7 @@ function StarRating({ rating }: { rating: number }) {
       {stars.map((s, i) => (
         <span
           key={i}
-          className={cm.cn('material-symbols-outlined text-base')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
           style={{
             color: s === 'empty' ? 'var(--color-star-empty)' : 'var(--color-pet-attention)',
             fontVariationSettings: s === 'empty' ? "'FILL' 0" : "'FILL' 1",
@@ -103,7 +118,13 @@ export function SitterCard({
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all h-full',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.h('full'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -112,7 +133,11 @@ export function SitterCard({
             cm.shrink0,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'overflow-hidden text-white text-base font-bold shadow-sm',
+            cm.overflow('hidden'),
+            cm.textColor('white'),
+            cm.textSize('base'),
+            cm.fontWeight('bold'),
+            cm.shadow('sm'),
           )}
           style={{
             width: '56px',
@@ -124,15 +149,25 @@ export function SitterCard({
           aria-hidden="true"
         >
           {photoUrl ? (
-            <img src={photoUrl} alt={name} className={cm.cn('w-full h-full object-cover')} />
+            <img
+              src={photoUrl}
+              alt={name}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
+            />
           ) : (
             <span>{initials}</span>
           )}
         </div>
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
-          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'truncate')}>{name}</p>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
+          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textTruncate)}>{name}</p>
           {location && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.textTruncate,
+              )}
+            >
               {location}
             </p>
           )}
@@ -141,7 +176,12 @@ export function SitterCard({
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.shrink0,
-            'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
             AVAILABILITY_PILL[availability],
           )}
         >
@@ -166,7 +206,8 @@ export function SitterCard({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
           )}
         >
           {t(
@@ -178,7 +219,14 @@ export function SitterCard({
       </div>
 
       {bio && (
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-surface line-clamp-2')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 3),
+            cm.textColor('on-surface'),
+            cm.lineClamp(2),
+          )}
+        >
           {bio}
         </p>
       )}
@@ -191,7 +239,11 @@ export function SitterCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container',
+                cm.sp('px', 2.5),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
             >
               {s}
@@ -201,7 +253,14 @@ export function SitterCard({
       )}
 
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 5))}>
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-primary tabular-nums')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.tabularNumbers,
+          )}
+        >
           {t('sitterCard.hourlyRate', { rate: hourlyRate }, { defaultValue: '${{rate}}/hr' })}
         </p>
         {id ? (
@@ -212,7 +271,11 @@ export function SitterCard({
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-white rounded-xl hover:shadow-lg active:scale-95 transition-all',
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
             )}
             style={{
               background:

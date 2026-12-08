@@ -60,7 +60,9 @@ function ForgotPassword() {
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('p', 6),
           cm.minH('screen'),
-          'bg-surface-container-low font-body text-on-surface',
+          cm.bgColor('surface-container-low'),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface'),
         )}
       >
         <main className={cm.cn(cm.w('full'), cm.maxW('md'))}>
@@ -69,7 +71,9 @@ function ForgotPassword() {
               cm.flex({ direction: 'col', align: 'center', gap: 'xl' }),
               cm.sp('p', 10),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-xl tonal-sculpting',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              'tonal-sculpting',
             )}
           >
             <div
@@ -83,7 +87,7 @@ function ForgotPassword() {
               )}
             >
               <span
-                className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+                className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 check_circle
@@ -96,12 +100,12 @@ function ForgotPassword() {
                   cm.fontWeight('bold'),
                   cm.textPrimary,
                   cm.sp('mb', 2),
-                  'font-headline',
+                  cm.fontFamily('headline'),
                 )}
               >
                 {t('common.checkYourEmail', {}, { defaultValue: 'Check your email.' })}
               </h2>
-              <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.weSentAPasswordResetLink',
                   { email },
@@ -111,7 +115,12 @@ function ForgotPassword() {
             </div>
             <Link
               data-mol-id="link-back-to-login"
-              className={cm.cn('text-primary font-bold text-sm hover:underline')}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.textSize('sm'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               to="/login"
             >
               {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -128,7 +137,9 @@ function ForgotPassword() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 6),
         cm.minH('screen'),
-        'bg-surface-container-low font-body text-on-surface',
+        cm.bgColor('surface-container-low'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
       )}
     >
       <main className={cm.cn(cm.w('full'), cm.maxW('md'))}>
@@ -137,7 +148,9 @@ function ForgotPassword() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'xl' }),
             cm.sp('p', 10),
-            'bg-surface-container-lowest rounded-xl tonal-sculpting',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            'tonal-sculpting',
           )}
         >
           {/* Branding Header */}
@@ -153,7 +166,7 @@ function ForgotPassword() {
               )}
             >
               <span
-                className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+                className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 account_balance
@@ -163,7 +176,9 @@ function ForgotPassword() {
               className={cm.cn(
                 cm.textSize('4xl'),
                 cm.textPrimary,
-                'font-headline font-extrabold tracking-tighter',
+                cm.fontFamily('headline'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
               )}
             >
               {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -172,7 +187,7 @@ function ForgotPassword() {
               className={cm.cn(
                 cm.fontWeight('medium'),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('forgotPassword.tagline', {}, { defaultValue: 'The Financial Curator' })}
@@ -187,7 +202,9 @@ function ForgotPassword() {
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.sp('ml', 1),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="email"
               >
@@ -197,14 +214,19 @@ function ForgotPassword() {
                 className={cm.cn(
                   cm.flex({ align: 'center' }),
                   cm.sp('px', 4),
-                  'relative bg-surface-container-low rounded-t-lg py-3.5 input-focus-border',
+                  cm.position('relative'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('lg', 'top'),
+                  cm.sp('py', 3.5),
+                  'input-focus-border',
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.sp('mr', 3),
-                    'material-symbols-outlined text-outline',
+                    cm.iconGlyphFont,
+                    cm.textColor('outline'),
                   )}
                 >
                   mail
@@ -214,7 +236,11 @@ function ForgotPassword() {
                     cm.w('full'),
                     cm.fontWeight('medium'),
                     cm.sp('p', 0),
-                    'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+                    cm.bgColor('transparent'),
+                    cm.borderStyle('none'),
+                    cm.when({ on: 'focus' }).ring(0),
+                    cm.textColor('on-surface'),
+                    cm.when({ part: 'placeholder' }).textColor('outline', 60),
                   )}
                   id="email"
                   placeholder={t(
@@ -239,7 +265,9 @@ function ForgotPassword() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.textCenter,
-                  'bg-error-container text-on-error-container rounded-lg',
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.cornerRadius('lg'),
                 )}
               >
                 {error}
@@ -252,7 +280,14 @@ function ForgotPassword() {
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
                 cm.sp('mt', 4),
-                'primary-gradient rounded-xl text-white font-headline hover:shadow-lg hover:shadow-primary/10 active:scale-95 transition-all',
+                'primary-gradient',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.fontFamily('headline'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'hover' }).shadowColor('primary', 10),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
               )}
               type="submit"
               disabled={loading}
@@ -266,12 +301,21 @@ function ForgotPassword() {
         {/* Footer Link */}
         <footer className={cm.cn(cm.sp('mt', 8), cm.textCenter)}>
           <p
-            className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('forgotPassword.rememberPassword', {}, { defaultValue: 'Remember your password?' })}{' '}
             <Link
               className={cm.cn(
-                'text-primary font-bold hover:underline decoration-2 underline-offset-4 ml-1',
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.decorationThickness(2),
+                cm.underlineOffset(4),
+                cm.sp('ml', 1),
               )}
               to="/login"
             >
@@ -287,13 +331,17 @@ function ForgotPassword() {
           cm.w('full'),
           cm.sp('px', 12),
           cm.sp('py', 8),
-          'md:flex-row gap-6',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.gap(6),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('lg'),
-            'font-black text-primary font-headline tracking-tighter',
+            cm.fontWeight('black'),
+            cm.textColor('primary'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tighter'),
           )}
         >
           {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -301,7 +349,11 @@ function ForgotPassword() {
         <p
           className={cm.cn(
             cm.fontWeight('semibold'),
-            'font-inter text-[10px] uppercase tracking-[0.2em] text-foreground-secondary',
+            'font-inter',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('foreground-secondary'),
           )}
         >
           {t(
@@ -314,7 +366,14 @@ function ForgotPassword() {
           <LegalModalLinks
             show="both"
             linkClassName={cm.cn(
-              'font-inter text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground-secondary hover:text-success transition-colors',
+              'font-inter',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('semibold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -327,7 +386,17 @@ function ForgotPassword() {
             title={securityUnavailableLabel}
             className={cm.cn(
               cm.fontWeight('semibold'),
-              'font-inter text-[10px] uppercase tracking-[0.2em] text-foreground-tertiary transition-colors opacity-60 cursor-not-allowed bg-transparent border-0 p-0',
+              'font-inter',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('foreground-tertiary'),
+              cm.transition('colors'),
+              cm.opacity(60),
+              cm.cursor('not-allowed'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.sp('p', 0),
             )}
           >
             {t('nav.security', {}, { defaultValue: 'Security' })}

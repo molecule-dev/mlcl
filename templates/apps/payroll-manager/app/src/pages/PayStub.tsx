@@ -84,7 +84,7 @@ export function PayStub() {
   if (loading) {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       </div>
@@ -101,12 +101,13 @@ export function PayStub() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('payStub.backToRuns', {}, { defaultValue: 'Back to pay runs' })}
         </Link>
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {error || t('payStub.notFound', {}, { defaultValue: 'Pay stub not found.' })}
         </p>
       </div>
@@ -161,7 +162,8 @@ export function PayStub() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('payStub.backToRun', {}, { defaultValue: 'Back to pay run' })}
@@ -176,10 +178,13 @@ export function PayStub() {
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.roundedFull,
-            'border border-outline-variant hover:bg-surface-container-low transition-colors',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             print
           </span>
           {t('payStub.print', {}, { defaultValue: 'Print or save PDF' })}
@@ -192,14 +197,20 @@ export function PayStub() {
           cm.maxW('4xl'),
           cm.mxAuto,
           cm.w('full'),
-          'rounded-2xl shadow-md bg-[var(--color-surface-container-lowest,white)] print:shadow-none print:p-6',
+          cm.cornerRadius('2xl'),
+          cm.shadow('md'),
+          cm.bgColor({ var: '--color-surface-container-lowest', fallback: 'white' }),
+          cm.when({ print: true }).shadow('none'),
+          cm.when({ print: true }).sp('p', 6),
         )}
       >
         <header
           className={cm.cn(
             cm.flex({ align: 'start', justify: 'between' }),
             cm.sp('mb', 8),
-            'pb-6 border-b-2 border-outline-variant/40',
+            cm.sp('pb', 6),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div>
@@ -207,12 +218,20 @@ export function PayStub() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('payStub.eyebrow', {}, { defaultValue: 'Earnings statement' })}
             </p>
-            <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('payStub.statementTitle', {}, { defaultValue: 'Pay stub' })}
             </h1>
           </div>
@@ -220,7 +239,9 @@ export function PayStub() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('payStub.payDateLabel', {}, { defaultValue: 'Pay date' })}
@@ -229,12 +250,19 @@ export function PayStub() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
-                'text-on-surface tabular-nums',
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
               )}
             >
               {new Date(stub.pay_date).toLocaleDateString()}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'payStub.period',
                 {
@@ -244,7 +272,7 @@ export function PayStub() {
                 { defaultValue: 'Period {{start}} – {{end}}' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'payStub.runId',
                 { id: data.payRun.id.slice(0, 8) },
@@ -258,7 +286,9 @@ export function PayStub() {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('payStub.employee', {}, { defaultValue: 'Employee' })}
@@ -267,7 +297,7 @@ export function PayStub() {
             {employeeFullName}
           </p>
           {data.employee?.title || data.employee?.department ? (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {[data.employee?.title, data.employee?.department].filter(Boolean).join(' · ')}
             </p>
           ) : null}
@@ -302,7 +332,8 @@ export function PayStub() {
           className={cm.cn(
             cm.sp('mt', 8),
             cm.sp('p', 6),
-            'rounded-xl bg-primary-container/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-container', 30),
             cm.accentCard({ tone: 'primary' }),
           )}
         >
@@ -311,7 +342,7 @@ export function PayStub() {
               <p className={cm.accentCardLabel({ tone: 'primary' })}>
                 {t('payStub.netPay', {}, { defaultValue: 'Net pay' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {data.employee?.pay_frequency
                   ? t(
                       'payStub.netHintFreq',
@@ -324,7 +355,10 @@ export function PayStub() {
             <p
               className={cm.cn(
                 cm.textSize('4xl'),
-                'font-extrabold tabular-nums tracking-tight text-primary',
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
               )}
             >
               {fmtMoney(netPay)}
@@ -358,7 +392,9 @@ function PayStubSection({
           cm.textSize('xs'),
           cm.fontWeight('bold'),
           cm.sp('mb', 3),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {title}
@@ -370,11 +406,14 @@ function PayStubSection({
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('py', 2),
-              'border-b border-outline-variant/40',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{line.description}</p>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'tabular-nums')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
+              {line.description}
+            </p>
+            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {subtract ? '−' : ''}
               {fmtMoney(line.amount)}
             </p>
@@ -386,11 +425,12 @@ function PayStubSection({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 2),
           cm.sp('mt', 1),
-          'border-t-2 border-outline-variant/60',
+          cm.borderWidth(2, 'top'),
+          cm.borderColor('outline-variant', undefined, 60),
         )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold')}>{totalLabel}</p>
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold tabular-nums')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>{totalLabel}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.tabularNumbers)}>
           {subtract ? '−' : ''}
           {fmtMoney(total)}
         </p>

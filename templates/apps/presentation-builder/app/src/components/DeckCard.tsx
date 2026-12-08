@@ -48,10 +48,42 @@ const STATUS_STYLE: Record<
   NonNullable<DeckCardProps['deck']['status']>,
   { bg: string; label: string }
 > = {
-  editing: { bg: 'bg-warning/15 text-warning', label: 'Editing' },
-  ready: { bg: 'bg-tertiary/15 text-tertiary', label: 'Ready' },
-  reviewing: { bg: 'bg-primary/15 text-primary', label: 'Reviewing' },
-  archived: { bg: 'bg-surface-container text-on-surface-variant', label: 'Archived' },
+  editing: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning', 15),
+        getClassMap().textColor('warning'),
+      )
+    },
+    label: 'Editing',
+  },
+  ready: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary', 15),
+        getClassMap().textColor('tertiary'),
+      )
+    },
+    label: 'Ready',
+  },
+  reviewing: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 15),
+        getClassMap().textColor('primary'),
+      )
+    },
+    label: 'Reviewing',
+  },
+  archived: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+    label: 'Archived',
+  },
 }
 
 export function DeckCard({ deck }: DeckCardProps) {
@@ -66,11 +98,21 @@ export function DeckCard({ deck }: DeckCardProps) {
       to={`/decks/${deck.id}/edit`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
       )}
     >
       <div
-        className={cm.cn('relative overflow-hidden')}
+        className={cm.cn(cm.position('relative'), cm.overflow('hidden'))}
         style={{ aspectRatio: '16 / 9', backgroundColor: 'var(--color-slide-canvas)' }}
       >
         <svg
@@ -130,10 +172,18 @@ export function DeckCard({ deck }: DeckCardProps) {
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-3 right-3 bg-surface/85 backdrop-blur-md text-on-surface uppercase tracking-widest text-[10px]',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.bgColor('surface', 85),
+            cm.backdropBlur('md'),
+            cm.textColor('on-surface'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize({ px: 10 }),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>{visibilityIcon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>{visibilityIcon}</span>
           {t(
             `deckCard.visibility.${deck.visibility ?? 'private'}`,
             {},
@@ -148,11 +198,24 @@ export function DeckCard({ deck }: DeckCardProps) {
               cm.sp('py', 1),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'absolute top-3 left-3 backdrop-blur-md text-[10px] uppercase tracking-widest',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               status.bg,
             )}
           >
-            <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-current')}></span>
+            <span
+              className={cm.cn(
+                cm.w(1.5),
+                cm.h(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('current'),
+              )}
+            ></span>
             {t(`deckCard.status.${deck.status}`, {}, { defaultValue: status.label })}
           </span>
         )}
@@ -163,7 +226,10 @@ export function DeckCard({ deck }: DeckCardProps) {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {deck.folder}
@@ -173,7 +239,9 @@ export function DeckCard({ deck }: DeckCardProps) {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'text-on-surface tracking-tight truncate',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
             )}
           >
             {deck.title}
@@ -186,10 +254,10 @@ export function DeckCard({ deck }: DeckCardProps) {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>schedule</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>schedule</span>
             {deck.updatedLabel}
           </span>
         </div>

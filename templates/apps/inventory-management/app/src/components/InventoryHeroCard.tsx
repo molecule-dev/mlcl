@@ -47,9 +47,16 @@ export function InventoryHeroCard({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] text-white shadow-xl shadow-primary/20',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 20),
         cm.sp('p', 8),
-        'bg-gradient-to-br from-primary to-primary-dark',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-dark'),
       )}
       style={{
         backgroundImage:
@@ -59,27 +66,52 @@ export function InventoryHeroCard({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-surface/10 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-secondary/30 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('bottom', -24),
+          cm.offset('left', -16),
+          cm.h(64),
+          cm.w(64),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 30),
+          cm.blur('3xl'),
         )}
       />
 
       <div
         className={cm.cn(
           cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
-          'relative flex-wrap',
+          cm.position('relative'),
+          cm.flexWrap('wrap'),
         )}
       >
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-white/70')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('white', 70),
+            )}
+          >
             {t('inventoryHeroCard.eyebrow', {}, { defaultValue: 'Total on hand' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-white/70')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 70))}>
             {t(
               'inventoryHeroCard.subtitle',
               { count: numberFmt.format(uniqueSkus) },
@@ -90,11 +122,18 @@ export function InventoryHeroCard({
         <span
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'rounded-full bg-surface/20 px-4 py-1.5 text-xs font-bold tracking-wide backdrop-blur-md',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 20),
+            cm.sp('px', 4),
+            cm.sp('py', 1.5),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('wide'),
+            cm.backdropBlur('md'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[16px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
             data-icon={positive ? 'trending_up' : 'trending_down'}
           >
             {positive ? 'trending_up' : 'trending_down'}
@@ -109,12 +148,29 @@ export function InventoryHeroCard({
         </span>
       </div>
 
-      <div className={cm.cn('relative mt-8 grid grid-cols-1 md:grid-cols-2 items-end gap-6')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.sp('mt', 8),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.alignItems('end'),
+          cm.gap(6),
+        )}
+      >
         <div>
-          <p className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {numberFmt.format(totalUnits)}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-white/70')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('white', 70))}>
             {t('inventoryHeroCard.units', {}, { defaultValue: 'units across all warehouses' })}
           </p>
         </div>
@@ -122,7 +178,7 @@ export function InventoryHeroCard({
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className={cm.cn('h-24 w-full text-white')}
+          className={cm.cn(cm.h(24), cm.w('full'), cm.textColor('white'))}
           aria-hidden="true"
         >
           <defs>

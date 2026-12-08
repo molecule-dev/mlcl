@@ -11,20 +11,26 @@ function AgentDashboardPerformanceChart() {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'lg' }),
         cm.sp('p', 8),
-        'col-span-12 lg:col-span-8 bg-surface-container-lowest rounded-xl shadow-sm border border-border',
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
       )}
       data-mol-id="performance_chart_card"
     >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-success')}>
+          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('success'))}>
             {t(
               'agentDashboardPerformanceChart.title',
               {},
               { defaultValue: 'Performance Overview' },
             )}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
             {t(
               'agentDashboardPerformanceChart.subtitle',
               { months: 6 },
@@ -38,10 +44,13 @@ function AgentDashboardPerformanceChart() {
               cm.flex({ align: 'center' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'gap-1.5 text-success',
+              cm.gap(1.5),
+              cm.textColor('success'),
             )}
           >
-            <span className={cm.cn(cm.roundedFull, 'w-2.5 h-2.5 bg-emerald-600')}></span>
+            <span
+              className={cm.cn(cm.roundedFull, cm.w(2.5), cm.h(2.5), cm.bgColor('emerald-600'))}
+            ></span>
             {t('agentDashboardPerformanceChart.listings', {}, { defaultValue: 'Listings' })}
           </span>
           <span
@@ -49,10 +58,13 @@ function AgentDashboardPerformanceChart() {
               cm.flex({ align: 'center' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'gap-1.5 text-secondary',
+              cm.gap(1.5),
+              cm.textColor('secondary'),
             )}
           >
-            <span className={cm.cn(cm.roundedFull, 'w-2.5 h-2.5 bg-secondary')}></span>
+            <span
+              className={cm.cn(cm.roundedFull, cm.w(2.5), cm.h(2.5), cm.bgColor('secondary'))}
+            ></span>
             {t('agentDashboardPerformanceChart.closings', {}, { defaultValue: 'Closings' })}
           </span>
         </div>
@@ -65,7 +77,7 @@ function AgentDashboardPerformanceChart() {
           cm.sp('pt', 4),
           cm.w('full'),
           cm.h(64),
-          'relative',
+          cm.position('relative'),
         )}
         data-mol-id="chart_visual"
       >
@@ -74,19 +86,50 @@ function AgentDashboardPerformanceChart() {
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('py', 1),
             cm.sp('px', 4),
-            'absolute inset-0 pointer-events-none',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.pointerEvents('none'),
           )}
         >
-          <div className={cm.cn(cm.w('full'), 'border-t border-border h-px')}></div>
-          <div className={cm.cn(cm.w('full'), 'border-t border-border h-px')}></div>
-          <div className={cm.cn(cm.w('full'), 'border-t border-border h-px')}></div>
-          <div className={cm.cn(cm.w('full'), 'border-t border-border h-px')}></div>
+          <div
+            className={cm.cn(
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+              cm.h('px'),
+            )}
+          ></div>
+          <div
+            className={cm.cn(
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+              cm.h('px'),
+            )}
+          ></div>
+          <div
+            className={cm.cn(
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+              cm.h('px'),
+            )}
+          ></div>
+          <div
+            className={cm.cn(
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+              cm.h('px'),
+            )}
+          ></div>
         </div>
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.w(12),
-            'group z-10',
+            'group',
+            cm.zIndex(10),
           )}
         >
           <div
@@ -100,18 +143,30 @@ function AgentDashboardPerformanceChart() {
               className={cm.cn(
                 cm.w(3),
                 cm.h(32),
-                'bg-emerald-600/20 rounded-t-sm group-hover:bg-emerald-600 transition-colors',
+                cm.bgColor('emerald-600', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('emerald-600'),
+                cm.transition('colors'),
               )}
             ></div>
             <div
               className={cm.cn(
                 cm.w(3),
                 cm.h(20),
-                'bg-secondary/20 rounded-t-sm group-hover:bg-secondary transition-colors',
+                cm.bgColor('secondary', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('secondary'),
+                cm.transition('colors'),
               )}
             ></div>
           </div>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground-tertiary')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             {t('common.months.january', {}, { defaultValue: 'JAN' })}
           </span>
         </div>
@@ -119,7 +174,8 @@ function AgentDashboardPerformanceChart() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.w(12),
-            'group z-10',
+            'group',
+            cm.zIndex(10),
           )}
         >
           <div
@@ -133,18 +189,30 @@ function AgentDashboardPerformanceChart() {
               className={cm.cn(
                 cm.w(3),
                 cm.h(36),
-                'bg-emerald-600/20 rounded-t-sm group-hover:bg-emerald-600 transition-colors',
+                cm.bgColor('emerald-600', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('emerald-600'),
+                cm.transition('colors'),
               )}
             ></div>
             <div
               className={cm.cn(
                 cm.w(3),
                 cm.h(28),
-                'bg-secondary/20 rounded-t-sm group-hover:bg-secondary transition-colors',
+                cm.bgColor('secondary', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('secondary'),
+                cm.transition('colors'),
               )}
             ></div>
           </div>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground-tertiary')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             {t('common.months.february', {}, { defaultValue: 'FEB' })}
           </span>
         </div>
@@ -152,7 +220,8 @@ function AgentDashboardPerformanceChart() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.w(12),
-            'group z-10',
+            'group',
+            cm.zIndex(10),
           )}
         >
           <div
@@ -166,18 +235,30 @@ function AgentDashboardPerformanceChart() {
               className={cm.cn(
                 cm.w(3),
                 cm.h(48),
-                'bg-emerald-600/20 rounded-t-sm group-hover:bg-emerald-600 transition-colors',
+                cm.bgColor('emerald-600', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('emerald-600'),
+                cm.transition('colors'),
               )}
             ></div>
             <div
               className={cm.cn(
                 cm.w(3),
                 cm.h(32),
-                'bg-secondary/20 rounded-t-sm group-hover:bg-secondary transition-colors',
+                cm.bgColor('secondary', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('secondary'),
+                cm.transition('colors'),
               )}
             ></div>
           </div>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground-tertiary')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             {t('common.months.march', {}, { defaultValue: 'MAR' })}
           </span>
         </div>
@@ -185,7 +266,8 @@ function AgentDashboardPerformanceChart() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.w(12),
-            'group z-10',
+            'group',
+            cm.zIndex(10),
           )}
         >
           <div
@@ -199,18 +281,30 @@ function AgentDashboardPerformanceChart() {
               className={cm.cn(
                 cm.w(3),
                 cm.h(44),
-                'bg-emerald-600/20 rounded-t-sm group-hover:bg-emerald-600 transition-colors',
+                cm.bgColor('emerald-600', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('emerald-600'),
+                cm.transition('colors'),
               )}
             ></div>
             <div
               className={cm.cn(
                 cm.w(3),
                 cm.h(40),
-                'bg-secondary/20 rounded-t-sm group-hover:bg-secondary transition-colors',
+                cm.bgColor('secondary', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('secondary'),
+                cm.transition('colors'),
               )}
             ></div>
           </div>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground-tertiary')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             {t('common.months.april', {}, { defaultValue: 'APR' })}
           </span>
         </div>
@@ -218,7 +312,8 @@ function AgentDashboardPerformanceChart() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.w(12),
-            'group z-10',
+            'group',
+            cm.zIndex(10),
           )}
         >
           <div
@@ -232,18 +327,30 @@ function AgentDashboardPerformanceChart() {
               className={cm.cn(
                 cm.w(3),
                 cm.h(52),
-                'bg-emerald-600/20 rounded-t-sm group-hover:bg-emerald-600 transition-colors',
+                cm.bgColor('emerald-600', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('emerald-600'),
+                cm.transition('colors'),
               )}
             ></div>
             <div
               className={cm.cn(
                 cm.w(3),
                 cm.h(36),
-                'bg-secondary/20 rounded-t-sm group-hover:bg-secondary transition-colors',
+                cm.bgColor('secondary', 20),
+                cm.cornerRadius('sm', 'top'),
+                cm.when({ group: 'hover' }).bgColor('secondary'),
+                cm.transition('colors'),
               )}
             ></div>
           </div>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground-tertiary')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             {t('common.months.may', {}, { defaultValue: 'MAY' })}
           </span>
         </div>
@@ -251,7 +358,8 @@ function AgentDashboardPerformanceChart() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.w(12),
-            'group z-10',
+            'group',
+            cm.zIndex(10),
           )}
         >
           <div
@@ -261,10 +369,30 @@ function AgentDashboardPerformanceChart() {
               cm.h(40),
             )}
           >
-            <div className={cm.cn(cm.w(3), cm.h(56), 'bg-emerald-600 rounded-t-sm')}></div>
-            <div className={cm.cn(cm.w(3), cm.h(44), 'bg-secondary rounded-t-sm')}></div>
+            <div
+              className={cm.cn(
+                cm.w(3),
+                cm.h(56),
+                cm.bgColor('emerald-600'),
+                cm.cornerRadius('sm', 'top'),
+              )}
+            ></div>
+            <div
+              className={cm.cn(
+                cm.w(3),
+                cm.h(44),
+                cm.bgColor('secondary'),
+                cm.cornerRadius('sm', 'top'),
+              )}
+            ></div>
           </div>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground'),
+            )}
+          >
             {t('common.months.june', {}, { defaultValue: 'JUN' })}
           </span>
         </div>

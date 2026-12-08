@@ -11,13 +11,62 @@ interface MuscleGroupBadgeProps {
 }
 
 const TONE: Record<MuscleGroup, { bg: string; fg: string }> = {
-  chest: { bg: 'bg-muscle-chest-bg', fg: 'text-muscle-chest' },
-  back: { bg: 'bg-muscle-back-bg', fg: 'text-muscle-back' },
-  legs: { bg: 'bg-muscle-legs-bg', fg: 'text-muscle-legs' },
-  shoulders: { bg: 'bg-muscle-shoulders-bg', fg: 'text-muscle-shoulders' },
-  arms: { bg: 'bg-muscle-arms-bg', fg: 'text-muscle-arms' },
-  core: { bg: 'bg-muscle-core-bg', fg: 'text-muscle-core' },
-  cardio: { bg: 'bg-muscle-cardio-bg', fg: 'text-muscle-cardio' },
+  chest: {
+    get bg() {
+      return getClassMap().bgColor('muscle-chest-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-chest')
+    },
+  },
+  back: {
+    get bg() {
+      return getClassMap().bgColor('muscle-back-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-back')
+    },
+  },
+  legs: {
+    get bg() {
+      return getClassMap().bgColor('muscle-legs-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-legs')
+    },
+  },
+  shoulders: {
+    get bg() {
+      return getClassMap().bgColor('muscle-shoulders-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-shoulders')
+    },
+  },
+  arms: {
+    get bg() {
+      return getClassMap().bgColor('muscle-arms-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-arms')
+    },
+  },
+  core: {
+    get bg() {
+      return getClassMap().bgColor('muscle-core-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-core')
+    },
+  },
+  cardio: {
+    get bg() {
+      return getClassMap().bgColor('muscle-cardio-bg')
+    },
+    get fg() {
+      return getClassMap().textColor('muscle-cardio')
+    },
+  },
 }
 
 const DEFAULT_LABELS: Record<MuscleGroup, string> = {
@@ -45,8 +94,13 @@ export function MuscleGroupBadge({ group, label, compact }: MuscleGroupBadgeProp
         cm.flex({ align: 'center', gap: 'xs' }),
         compact ? cm.sp('px', 2) : cm.sp('px', 3),
         compact ? cm.sp('py', 0) : cm.sp('py', 1),
-        compact ? cm.textSize('xs') : 'text-[11px]',
-        'inline-flex w-fit rounded-full font-bold uppercase tracking-widest',
+        compact ? cm.textSize('xs') : cm.textSize({ px: 11 }),
+        cm.display('inline-flex'),
+        cm.w('fit'),
+        cm.cornerRadius('full'),
+        cm.fontWeight('bold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
         tone.bg,
         tone.fg,
       )}

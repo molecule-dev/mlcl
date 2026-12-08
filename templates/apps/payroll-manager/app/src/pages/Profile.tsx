@@ -194,15 +194,23 @@ export function Profile() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.subheading',
             {},
@@ -215,7 +223,11 @@ export function Profile() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
           cm.sp('p', 6),
-          'rounded-2xl bg-gradient-to-br from-primary-container/30 to-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container', 30),
+          cm.gradientTo('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div
@@ -226,18 +238,28 @@ export function Profile() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.textSize('2xl'),
-            'text-white shadow-md bg-gradient-to-br from-primary to-secondary',
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
           )}
         >
           {initials(display?.email, display?.firstName, display?.lastName)}
         </div>
         <div className={cm.flex1}>
-          <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {display?.firstName || display?.lastName
               ? `${display?.firstName ?? ''} ${display?.lastName ?? ''}`.trim()
               : (display?.email ?? t('profile.guest', {}, { defaultValue: 'Guest' }))}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {display?.email ?? '—'}
           </p>
           {display?.id ? (
@@ -245,7 +267,8 @@ export function Profile() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant tabular-nums',
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
             >
               {t('profile.id', { id: display.id.slice(0, 8) }, { defaultValue: 'User · {{id}}' })}
@@ -271,7 +294,10 @@ export function Profile() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline uppercase tracking-widest',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('profile.change', {}, { defaultValue: 'Change' })}
@@ -301,7 +327,11 @@ export function Profile() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline uppercase tracking-widest disabled:opacity-50',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {twoFactorEnabled
@@ -316,11 +346,11 @@ export function Profile() {
         title={t('profile.sessions', {}, { defaultValue: 'Active devices' })}
       >
         {devicesLoading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : devices.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('profile.noDevices', {}, { defaultValue: 'No active devices.' })}
           </p>
         ) : (
@@ -339,15 +369,22 @@ export function Profile() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('py', 3),
-                  'border-b border-outline-variant/40 last:border-b-0',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
-                    className={cm.cn(cm.sp('p', 2), cm.roundedFull, 'bg-primary/10 text-primary')}
+                    className={cm.cn(
+                      cm.sp('p', 2),
+                      cm.roundedFull,
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                    )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn(`material-symbols-outlined text-base`)}>{icon}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
                   </span>
                   <div>
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -360,14 +397,14 @@ export function Profile() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.sp('ml', 2),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t('settings.thisDevice', {}, { defaultValue: 'This device' })}
                         </span>
                       ) : null}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {[d.browser, last ? new Date(last).toLocaleString() : null]
                         .filter(Boolean)
                         .join(' · ')}
@@ -484,7 +521,7 @@ export function Profile() {
         ) : null}
         {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
           <div className={cm.cn(cm.stack(3), cm.sp('mb', 4))}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.twoFactorScan',
                 {},
@@ -497,13 +534,15 @@ export function Profile() {
             <img
               src={tfSetup.QRImageUrl}
               alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-              className={cm.cn('mx-auto block', cm.maxW('xs'))}
+              className={cm.cn(cm.sp('mx', 'auto'), cm.display('block'), cm.maxW('xs'))}
             />
             {tfSetup.secret ? (
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant text-center break-all',
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
+                  cm.wordBreak('all'),
                 )}
               >
                 {tfSetup.secret}
@@ -564,15 +603,23 @@ function ProfileSection({
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest shadow-sm space-y-3',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.spaceBetween(3, 'vertical'),
       )}
     >
       <header className={cm.flex({ align: 'center', gap: 'sm' })}>
         <span
-          className={cm.cn(cm.sp('p', 2), cm.roundedFull, 'bg-primary/10 text-primary')}
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.roundedFull,
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
+          )}
           aria-hidden="true"
         >
-          <span className={cm.cn(`material-symbols-outlined text-base`)}>{icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
         </span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{title}</h2>
       </header>
@@ -596,12 +643,14 @@ function Row({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('py', 3),
-        'border-b border-outline-variant/40 last:border-b-0',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ last: true }).borderWidth(0, 'bottom'),
       )}
     >
       <div>
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{label}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{value}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{value}</p>
       </div>
       {children}
     </div>

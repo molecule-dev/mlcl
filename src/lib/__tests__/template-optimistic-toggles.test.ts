@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AppLogger from '@molecule/app-logger'
 import type * as AppReact from '@molecule/app-react'
+import type * as AppUi from '@molecule/app-ui'
 
 const fixture = vi.hoisted(() => ({
   http: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -32,18 +33,11 @@ vi.mock('@molecule/app-react', async (original) => {
   }
 })
 vi.mock('@molecule/app-analytics', () => ({ track: fixture.track }))
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () =>
-    new Proxy(
-      {},
-      {
-        get: (_target, key) =>
-          key === 'cn'
-            ? (...parts: unknown[]) => parts.filter((part) => typeof part === 'string').join(' ')
-            : () => 'stub',
-      },
-    ),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-ui-react', () => ({ ConfirmButton: () => null }))
 vi.mock('@molecule/app-logger', async (original) => ({
   ...(await original<typeof AppLogger>()),

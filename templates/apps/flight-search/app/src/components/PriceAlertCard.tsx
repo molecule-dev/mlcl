@@ -99,14 +99,21 @@ export function PriceAlertCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'group bg-surface rounded-2xl shadow-sm hover:shadow-md transition-all ring-1 ring-outline-variant/40',
+        'group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
       )}
       style={{ ['--mol-accent' as string]: 'var(--color-tracked)' }}
     >
       <div
         className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md', wrap: 'wrap' }))}
       >
-        <div className={'min-w-0 flex-1'}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <Link
             to={`/search?origin=${encodeURIComponent(alert.origin_code)}&destination=${encodeURIComponent(alert.destination_code)}&departure_date=${encodeURIComponent(alert.departure_date)}`}
             className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'group/title')}
@@ -117,12 +124,19 @@ export function PriceAlertCard({
                 cm.sp('py', 1),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-md bg-primary/10 text-primary tracking-widest uppercase',
+                cm.cornerRadius('md'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.letterSpacing('widest'),
+                cm.textTransform('uppercase'),
               )}
             >
               {alert.origin_code}
             </span>
-            <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+              aria-hidden="true"
+            >
               arrow_right_alt
             </span>
             <span
@@ -131,13 +145,19 @@ export function PriceAlertCard({
                 cm.sp('py', 1),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-md bg-primary/10 text-primary tracking-widest uppercase',
+                cm.cornerRadius('md'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.letterSpacing('widest'),
+                cm.textTransform('uppercase'),
               )}
             >
               {alert.destination_code}
             </span>
           </Link>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {alert.origin_city && alert.destination_city
               ? t(
                   'priceAlertCard.cities',
@@ -170,7 +190,9 @@ export function PriceAlertCard({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('priceAlertCard.currentLabel', {}, { defaultValue: 'Now' })}
@@ -180,8 +202,8 @@ export function PriceAlertCard({
                   cm.textSize('2xl'),
                   cm.fontWeight('bold'),
                   cm.sp('ml', 2),
-                  'tabular-nums',
-                  hitTarget ? 'text-cheapest' : 'text-on-surface',
+                  cm.tabularNumbers,
+                  hitTarget ? cm.textColor('cheapest') : cm.textColor('on-surface'),
                 )}
               >
                 {fmtPrice(alert.current_lowest)}
@@ -194,18 +216,20 @@ export function PriceAlertCard({
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'uppercase tracking-widest rounded-full',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
                 trendingDown
-                  ? 'bg-cheapest-light text-cheapest'
-                  : 'bg-expensive-light text-expensive',
+                  ? cm.cn(cm.bgColor('cheapest-light'), cm.textColor('cheapest'))
+                  : cm.cn(cm.bgColor('expensive-light'), cm.textColor('expensive')),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 {trendingDown ? 'trending_down' : 'trending_up'}
               </span>
               {`${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)}%`}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'priceAlertCard.target',
                 { price: fmtPrice(alert.target_price) },
@@ -220,7 +244,7 @@ export function PriceAlertCard({
           width={sparkWidth}
           height={sparkHeight}
           viewBox={`0 0 ${sparkWidth} ${sparkHeight}`}
-          className="shrink-0"
+          className={cm.flexShrink(0)}
           aria-hidden="true"
         >
           <defs>
@@ -256,16 +280,20 @@ export function PriceAlertCard({
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'uppercase tracking-widest rounded-full bg-cheapest text-white',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('cheapest'),
+                cm.textColor('white'),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 check_circle
               </span>
               {t('priceAlertCard.hitTarget', {}, { defaultValue: 'Target hit · book now' })}
             </span>
           ) : (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'priceAlertCard.gapLabel',
                 { amount: fmtPrice(alert.current_lowest - alert.target_price) },
@@ -286,14 +314,27 @@ export function PriceAlertCard({
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-tracked text-white hover:bg-tracked/90'
-                  : 'bg-surface-container ring-1 ring-outline-variant text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(
+                      cm.bgColor('tracked'),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).bgColor('tracked', 90),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.ring(1),
+                      cm.ringColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               aria-pressed={active}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 {active ? 'notifications_active' : 'notifications_off'}
               </span>
               {active
@@ -305,7 +346,7 @@ export function PriceAlertCard({
             <ConfirmButton
               label={
                 <>
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     delete
                   </span>
                   {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -325,7 +366,12 @@ export function PriceAlertCard({
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'uppercase tracking-widest rounded-full text-on-surface-variant hover:text-error transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('error'),
+                cm.transition('colors'),
               )}
             />
           ) : null}

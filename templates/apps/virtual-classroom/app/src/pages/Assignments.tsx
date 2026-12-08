@@ -111,12 +111,20 @@ export function Assignments() {
   return (
     <div className={cm.stack(8)} data-testid="assignments-root">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.stack(1)}>
           <span
             className={cm.cn(
-              'text-[11px] font-black uppercase tracking-widest text-secondary-dark',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary-dark'),
             )}
           >
             {t('assignments.eyebrow', {}, { defaultValue: 'Coursework' })}
@@ -125,12 +133,15 @@ export function Assignments() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('assignments.title', {}, { defaultValue: 'Assignments' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'assignments.body',
               {},
@@ -142,7 +153,13 @@ export function Assignments() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <StatPill
           icon="assignment"
           tone="primary"
@@ -169,7 +186,7 @@ export function Assignments() {
         />
       </section>
 
-      <nav className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+      <nav className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
         {TABS.map((entry) => (
           <button
             key={entry.key}
@@ -180,10 +197,15 @@ export function Assignments() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               tab === entry.key
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(`assignments.tab_${entry.key}`, {}, { defaultValue: entry.label })}
@@ -194,7 +216,12 @@ export function Assignments() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
@@ -203,15 +230,21 @@ export function Assignments() {
       <div
         data-testid="assignments-list"
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 divide-y divide-outline-variant/15 overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.divider('y'),
+          cm.dividerColor('outline-variant', 15),
+          cm.overflow('hidden'),
         )}
       >
         {loading ? (
-          <div className={cm.cn(cm.sp('p', 10), cm.textCenter, 'text-on-surface-variant')}>
+          <div className={cm.cn(cm.sp('p', 10), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('assignments.loading', {}, { defaultValue: 'Loading assignments…' })}
           </div>
         ) : filtered.length === 0 ? (
-          <div className={cm.cn(cm.sp('p', 10), cm.textCenter, 'text-on-surface-variant')}>
+          <div className={cm.cn(cm.sp('p', 10), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t(
               'assignments.empty',
               {},

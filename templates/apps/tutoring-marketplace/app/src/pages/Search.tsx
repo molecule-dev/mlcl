@@ -218,7 +218,9 @@ export function Search() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
-          'md:flex-row md:items-end md:justify-between',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
+          cm.when({ from: 'md' }).justifyContent('between'),
         )}
       >
         <div className={cm.stack(2)}>
@@ -226,7 +228,9 @@ export function Search() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('search.eyebrow', { appName: APP_NAME }, { defaultValue: 'Browse {{appName}}' })}
@@ -234,12 +238,21 @@ export function Search() {
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
-              'font-display text-4xl md:text-5xl tracking-tight',
+              cm.fontFamily('display'),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('search.title', {}, { defaultValue: 'Find a tutor that clicks' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'search.subtitle',
               {},
@@ -250,11 +263,23 @@ export function Search() {
           </p>
         </div>
 
-        <form onSubmit={(e) => e.preventDefault()} className={cm.cn('relative w-full md:max-w-md')}>
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.w('full'),
+            cm.when({ from: 'md' }).maxW('md'),
+          )}
+        >
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined absolute left-5 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 5),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             search
@@ -271,18 +296,38 @@ export function Search() {
             className={cm.cn(
               cm.w('full'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant/40 bg-surface-container-lowest pl-12 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('pl', 12),
+              cm.sp('pr', 4),
+              cm.sp('py', 3),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.transition('shadow'),
             )}
           />
         </form>
       </div>
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-[280px_1fr]')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 280 }, { fr: 1 }]),
+        )}
+      >
         <aside
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(6),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm self-start',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.shadow('sm'),
+            cm.alignSelf('start'),
           )}
         >
           <div className={cm.stack(3)}>
@@ -290,7 +335,9 @@ export function Search() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('search.filter.subject', {}, { defaultValue: 'Subject' })}
@@ -302,10 +349,17 @@ export function Search() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full px-3 py-1.5 transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.transition('colors'),
                   subject === ''
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container text-on-surface hover:bg-surface-container-high',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      ),
                 )}
               >
                 {t('status.all', {}, { defaultValue: 'All' })}
@@ -318,10 +372,17 @@ export function Search() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
-                    'rounded-full px-3 py-1.5 transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.transition('colors'),
                     subject === s.key
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container text-on-surface hover:bg-surface-container-high',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        ),
                   )}
                 >
                   {t(`search.filter.subject.${s.key}`, {}, { defaultValue: s.label })}
@@ -335,7 +396,9 @@ export function Search() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('search.filter.rating', {}, { defaultValue: 'Rating' })}
@@ -347,7 +410,7 @@ export function Search() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.textSize('sm'),
-                    'cursor-pointer',
+                    cm.cursor('pointer'),
                   )}
                 >
                   <input
@@ -355,7 +418,7 @@ export function Search() {
                     name="rating"
                     checked={minRating === r.min}
                     onChange={() => setMinRating(r.min)}
-                    className={cm.cn('accent-primary')}
+                    className={cm.cn(cm.accentColor('primary'))}
                   />
                   {t(`search.filter.rating.${r.key}`, {}, { defaultValue: r.label })}
                 </label>
@@ -366,19 +429,30 @@ export function Search() {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl border border-dashed border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('search.filter.availability', {}, { defaultValue: 'Availability' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'search.filter.availabilityHint',
                 {},
@@ -393,7 +467,7 @@ export function Search() {
 
         <section className={cm.stack(4)}>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {loading
                 ? t('search.results.loading', {}, { defaultValue: 'Loading tutors…' })
                 : t(
@@ -409,7 +483,11 @@ export function Search() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full px-3 py-1 bg-warning-light text-warning',
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.bgColor('warning-light'),
+                  cm.textColor('warning'),
                 )}
               >
                 {t('search.results.fallback', {}, { defaultValue: 'Showing curated demo tutors' })}
@@ -421,10 +499,19 @@ export function Search() {
               className={cm.cn(
                 cm.sp('p', 10),
                 cm.textCenter,
-                'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 search_off
               </span>
               <p
@@ -432,7 +519,7 @@ export function Search() {
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
                   cm.sp('mt', 3),
-                  'font-display',
+                  cm.fontFamily('display'),
                 )}
               >
                 {t('search.empty.title', {}, { defaultValue: 'No tutors match yet.' })}
@@ -441,7 +528,9 @@ export function Search() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant max-w-md mx-auto',
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('md'),
+                  cm.sp('mx', 'auto'),
                 )}
               >
                 {t(
@@ -455,7 +544,13 @@ export function Search() {
               </p>
             </div>
           )}
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 xl:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {filtered.map((tutor) => (
               <TutorCard
                 key={tutor.id}

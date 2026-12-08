@@ -67,7 +67,7 @@ export function LinkAggregatorLayout() {
   const brandBlock = (
     <Link
       to="/feed"
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}
       aria-label={APP_NAME}
     >
       <BrandWordmark as="span" />
@@ -84,10 +84,20 @@ export function LinkAggregatorLayout() {
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.sp('px', 4),
         cm.roundedFull,
-        'min-w-0 bg-surface-container-low border border-transparent focus-within:border-primary focus-within:bg-surface-container-lowest transition-colors',
+        cm.minW(0),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('transparent'),
+        cm.when({ on: 'focus-within' }).borderColor('primary'),
+        cm.when({ on: 'focus-within' }).bgColor('surface-container-lowest'),
+        cm.transition('colors'),
       )}
     >
-      <span className={'material-symbols-outlined text-base text-on-surface-variant'}>search</span>
+      <span
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('on-surface-variant'))}
+      >
+        search
+      </span>
       <input
         type="search"
         value={search}
@@ -100,7 +110,12 @@ export function LinkAggregatorLayout() {
         className={cm.cn(
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'flex-1 min-w-0 bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant',
+          cm.flexFactor(1),
+          cm.minW(0),
+          cm.bgColor('transparent'),
+          cm.outline('none'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
         )}
         aria-label={t(
           'linkAggregatorLayout.searchAria',
@@ -123,7 +138,9 @@ export function LinkAggregatorLayout() {
           cm.textSize('xs'),
           cm.sp('px', 3),
           cm.sp('mb', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('linkAggregatorLayout.sectionFeeds', {}, { defaultValue: 'Feeds' })}
@@ -139,18 +156,23 @@ export function LinkAggregatorLayout() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl transition-colors',
+              cm.cornerRadius('xl'),
+              cm.transition('colors'),
               isActive
-                ? 'bg-primary/10 text-primary'
-                : 'text-on-surface-variant hover:bg-primary/5 hover:text-primary',
+                ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 5),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )
           }
         >
-          <span className={'material-symbols-outlined text-xl'}>{item.icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{item.icon}</span>
           {t(`linkAggregatorLayout.${item.labelKey}`, {}, { defaultValue: item.defaultLabel })}
         </NavLink>
       ))}
-      <hr className={'border-outline-variant/30 my-3'} />
+      <hr className={cm.cn(cm.borderColor('outline-variant', undefined, 30), cm.sp('my', 3))} />
       <NavLink
         to="/settings"
         className={({ isActive }) =>
@@ -160,14 +182,19 @@ export function LinkAggregatorLayout() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-xl transition-colors',
+            cm.cornerRadius('xl'),
+            cm.transition('colors'),
             isActive
-              ? 'bg-primary/10 text-primary'
-              : 'text-on-surface-variant hover:bg-primary/5 hover:text-primary',
+              ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 5),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                ),
           )
         }
       >
-        <span className={'material-symbols-outlined text-xl'}>settings</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>settings</span>
         {t('linkAggregatorLayout.settings', {}, { defaultValue: 'Settings' })}
       </NavLink>
     </>
@@ -182,13 +209,18 @@ export function LinkAggregatorLayout() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'w-full border-t border-outline-variant/40 pt-3',
+          cm.w('full'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.sp('pt', 3),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
         >
           <Link
@@ -200,7 +232,10 @@ export function LinkAggregatorLayout() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'bg-secondary/15 text-secondary hover:bg-secondary/25 transition-colors',
+              cm.bgColor('secondary', 15),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).bgColor('secondary', 25),
+              cm.transition('colors'),
             )}
             aria-label={t('nav.profile', {}, { defaultValue: 'Profile' })}
           >
@@ -208,7 +243,15 @@ export function LinkAggregatorLayout() {
           </Link>
           <UserMenu />
         </div>
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          )}
+        >
           <ThemeToggle />
         </div>
       </div>
@@ -221,10 +264,15 @@ export function LinkAggregatorLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'rounded-xl text-on-surface-variant hover:bg-error/5 hover:text-error transition-colors text-left',
+          cm.cornerRadius('xl'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('error', 5),
+          cm.when({ on: 'hover' }).textColor('error'),
+          cm.transition('colors'),
+          cm.textAlign('left'),
         )}
       >
-        <span className={'material-symbols-outlined text-xl'}>logout</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>logout</span>
         {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
       </button>
     </>
@@ -248,7 +296,10 @@ export function LinkAggregatorLayout() {
                 cm.w(10),
                 cm.h(10),
                 cm.roundedFull,
-                'text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 10),
+                cm.transition('colors'),
               )}
               aria-label={t(
                 'linkAggregatorLayout.searchAria',
@@ -256,23 +307,28 @@ export function LinkAggregatorLayout() {
                 { defaultValue: 'Search {{appName}}' },
               )}
             >
-              <span className={'material-symbols-outlined text-xl'}>search</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>search</span>
             </Link>
             <Link
               to="/submit"
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 3),
-                'sm:px-4',
+                cm.when({ from: 'sm' }).sp('px', 4),
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'bg-primary text-on-primary hover:bg-primary-hover transition-colors',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('colors'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'}>add_link</span>
-              <span className={'hidden sm:inline'}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add_link</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+              >
                 {t('common.submit', {}, { defaultValue: 'Submit' })}
               </span>
             </Link>
@@ -297,7 +353,7 @@ export function LinkAggregatorLayout() {
       {/* Mobile drawer (<768px) — same nav element, full dialog contract
           (focus trap, Escape/backdrop close, body-scroll lock). */}
       <ResponsiveAppShell.Drawer
-        className={cm.cn('h-full', cm.sp('p', 5))}
+        className={cm.cn(cm.h('full'), cm.sp('p', 5))}
         header={brandBlock}
         footer={userFooter}
         navLabel={t('linkAggregatorLayout.mobileNav', {}, { defaultValue: 'Primary' })}
@@ -310,7 +366,7 @@ export function LinkAggregatorLayout() {
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('px', 4),
           cm.sp('py', 6),
-          'max-w-4xl',
+          cm.maxW('4xl'),
         )}
       >
         <Outlet />

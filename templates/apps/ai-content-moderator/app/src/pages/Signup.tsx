@@ -40,7 +40,11 @@ export function Signup() {
   // Privacy/Terms open IN-PLACE modals instead of navigating away — the
   // bonded legal HTML is pre-loaded via loadContent before each modal opens.
   const { openPrivacy, openTerms, modals } = useLegalModals({ appName: APP_NAME, loadContent })
-  const legalLinkClass = cm.cn('text-primary font-semibold hover:underline')
+  const legalLinkClass = cm.cn(
+    cm.textColor('primary'),
+    cm.fontWeight('semibold'),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+  )
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
 
@@ -78,9 +82,16 @@ export function Signup() {
         { defaultValue: 'Join your team on {{appName}} in under a minute.' },
       )}
       footer={
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
-          <Link className={cm.cn('text-primary font-semibold hover:underline')} to="/login">
+          <Link
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+            to="/login"
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </p>
@@ -156,7 +167,13 @@ export function Signup() {
             ? t('common.creatingAccountEllipsis', {}, { defaultValue: 'Creating account…' })
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
         </SubmitButton>
-        <p className={cm.cn('text-xs text-on-surface-variant text-center')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
+          )}
+        >
           {t(
             'signup.legalPrefix',
             { appName: APP_NAME },

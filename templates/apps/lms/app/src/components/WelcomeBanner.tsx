@@ -47,23 +47,41 @@ function WelcomeBanner() {
     <section
       className={cm.cn(
         cm.sp('p', 10),
-        'relative overflow-hidden rounded-3xl bg-primary-container text-on-primary-container shadow-xl',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('3xl'),
+        cm.bgColor('primary-container'),
+        cm.textColor('on-primary-container'),
+        cm.shadow('xl'),
       )}
     >
-      <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'center' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <div className={cm.maxW('xl')}>
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mb', 3),
-              'text-display-lg font-headline tracking-tight',
+              'text-display-lg',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(greeting.key, { name: firstName }, { defaultValue: greeting.defaultValue })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('lg'), cm.sp('mb', 8), 'opacity-90 font-body')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.sp('mb', 8),
+              cm.opacity(90),
+              cm.fontFamily('body'),
+            )}
             data-mol-id="welcome-banner-subtitle"
           >
             {subtitle}
@@ -71,17 +89,34 @@ function WelcomeBanner() {
           <Link
             to="/courses"
             className={cm.cn(
-              'bg-surface-container-lowest text-primary px-8 py-3 rounded-xl font-bold text-sm shadow-lg hover:bg-surface transition-all transform hover:scale-[1.02]',
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('primary'),
+              cm.sp('px', 8),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.shadow('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface'),
+              cm.transition('all'),
+              '',
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
             )}
             data-mol-id="cta-continue-learning"
           >
             {t('welcomeBanner.continueLearning', {}, { defaultValue: 'Continue Learning' })}
           </Link>
         </div>
-        <div className={cm.cn('hidden lg:block')}>
+        <div className={cm.cn(cm.display('hidden'), cm.when({ from: 'lg' }).display('block'))}>
           <span
             className={cm.cn(
-              'material-symbols-outlined text-[160px] opacity-10 absolute -right-10 -bottom-10 rotate-12',
+              cm.iconGlyphFont,
+              cm.textSize({ px: 160 }),
+              cm.opacity(10),
+              cm.position('absolute'),
+              cm.offset('right', -10),
+              cm.offset('bottom', -10),
+              cm.rotate(12),
             )}
             data-icon="auto_stories"
           >
@@ -91,7 +126,13 @@ function WelcomeBanner() {
       </div>
       <div
         className={cm.cn(
-          'absolute inset-0 bg-gradient-to-br from-primary via-primary-container to-tertiary opacity-40',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-container'),
+          cm.gradientTo('tertiary'),
+          cm.opacity(40),
         )}
       ></div>
     </section>

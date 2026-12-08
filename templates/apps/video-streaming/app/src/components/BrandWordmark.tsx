@@ -33,13 +33,20 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-9 h-9' : 'w-8 h-8'
-  const glyphSize = size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-lg' : 'text-base'
-  const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.w(7), cm.h(7))
+      : size === 'lg'
+        ? cm.cn(cm.w(9), cm.h(9))
+        : cm.cn(cm.w(8), cm.h(8))
+  const glyphSize =
+    size === 'sm' ? cm.textSize('sm') : size === 'lg' ? cm.textSize('lg') : cm.textSize('base')
+  const textSize =
+    size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -47,12 +54,16 @@ export function BrandWordmark({
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'shadow shrink-0 bg-gradient-to-r from-[var(--spool-cta-from)] to-[var(--spool-cta-to)]',
-          invert ? 'opacity-90' : '',
+          cm.shadow(),
+          cm.flexShrink(0),
+          cm.gradientDirection('r'),
+          cm.gradientFrom({ var: '--spool-cta-from' }),
+          cm.gradientTo({ var: '--spool-cta-to' }),
+          invert ? cm.opacity(90) : '',
         )}
       >
         <span
-          className={cm.cn(glyphSize, 'material-symbols-outlined text-white')}
+          className={cm.cn(glyphSize, cm.iconGlyphFont, cm.textColor('white'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           play_arrow
@@ -60,9 +71,14 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          'font-black italic tracking-tighter leading-none truncate min-w-0',
+          cm.fontWeight('black'),
+          cm.italic,
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          cm.minW(0),
           textSize,
-          invert ? 'text-surface' : 'text-on-surface',
+          invert ? cm.textColor('surface') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -71,7 +87,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

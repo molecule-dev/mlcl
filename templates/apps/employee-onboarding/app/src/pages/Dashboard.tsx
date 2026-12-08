@@ -136,7 +136,9 @@ function SectionHeading({
 }) {
   return (
     <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), cm.sp('mb', 4))}>
-      <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl tracking-tight')}>{children}</h2>
+      <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.letterSpacing('tight'))}>
+        {children}
+      </h2>
       {action}
     </div>
   )
@@ -303,7 +305,10 @@ export function Dashboard() {
           <SectionHeading
             cm={cm}
             action={
-              <Link to="/checklist" className="font-bold text-primary">
+              <Link
+                to="/checklist"
+                className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}
+              >
                 {t('dashboard.viewAllTasks', {}, { defaultValue: 'View all tasks' })} →
               </Link>
             }
@@ -361,7 +366,7 @@ export function Dashboard() {
         <SectionHeading
           cm={cm}
           action={
-            <Link to="/timeline" className="font-bold text-primary">
+            <Link to="/timeline" className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
               {t('dashboard.fullTimeline', {}, { defaultValue: 'Full timeline' })} →
             </Link>
           }

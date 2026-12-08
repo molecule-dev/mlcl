@@ -35,22 +35,39 @@ function ResponsesHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[280px] bg-gradient-to-br from-primary to-secondary rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 280 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 80),
           )}
         >
           {t('responsesHeroCard.title', {}, { defaultValue: 'Responses captured this week' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 4 }), 'flex-wrap')}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter')}>{formatted}</span>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 4 }), cm.flexWrap('wrap'))}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
+            {formatted}
+          </span>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
@@ -59,7 +76,8 @@ function ResponsesHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
@@ -72,7 +90,9 @@ function ResponsesHeroCard({
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 2),
-            'text-white/85 max-w-md leading-relaxed',
+            cm.textColor('white', 85),
+            cm.maxW('md'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -89,7 +109,10 @@ function ResponsesHeroCard({
         className={cm.cn(
           cm.flex({ align: 'end', justify: 'between' }),
           cm.sp('mt', 8),
-          'relative z-10 flex-wrap gap-6',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flexWrap('wrap'),
+          cm.gap(6),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -97,19 +120,35 @@ function ResponsesHeroCard({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {t('responsesHeroCard.npsLabel', {}, { defaultValue: 'Average NPS' })}
           </span>
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 1 }), cm.sp('mt', 1))}>
-            <span className={cm.cn('text-3xl font-extrabold tracking-tight')}>{npsAverage}</span>
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-white/80')}>
+            <span
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
+              {npsAverage}
+            </span>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('white', 80),
+              )}
+            >
               /100
             </span>
           </div>
         </div>
-        <div className={cm.cn(cm.flex1, cm.h(20), 'min-w-[200px] opacity-50')}>
+        <div className={cm.cn(cm.flex1, cm.h(20), cm.minW({ px: 200 }), cm.opacity(50))}>
           <svg
             className={cm.cn(cm.w('full'), cm.h('full'))}
             viewBox="0 0 400 100"
@@ -137,7 +176,11 @@ function ResponsesHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -146,7 +189,11 @@ function ResponsesHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-12 top-8 bg-surface/15 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 8),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
         )}
       />
     </div>

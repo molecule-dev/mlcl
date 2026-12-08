@@ -162,10 +162,15 @@ export function MealPlan() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
             shopping_cart
           </span>
           {regenerating
@@ -179,7 +184,9 @@ export function MealPlan() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -188,12 +195,19 @@ export function MealPlan() {
       ) : null}
 
       {entries === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('simmer.plan.loading', {}, { defaultValue: 'Loading the week…' })}
         </p>
       ) : (
-        <div className={cm.cn('overflow-x-auto pb-2')}>
-          <div className={cm.cn('grid grid-cols-7 min-w-[56rem] gap-2')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('pb', 2))}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(7),
+              cm.minW({ rem: 56 }),
+              cm.gap(2),
+            )}
+          >
             {/* Day header row */}
             {DAY_SHORT_LABELS.map((label, i) => {
               const isToday = dateOfDay(weekStart, i) === todayIso
@@ -203,17 +217,18 @@ export function MealPlan() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center' }),
                     cm.sp('py', 2),
-                    'rounded-lg',
+                    cm.cornerRadius('lg'),
                     isToday
-                      ? 'bg-primary-container text-on-primary-container'
-                      : 'text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+                      : cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-wide',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
                     )}
                   >
                     {t(`simmer.plan.days.${i}`, {}, { defaultValue: label })}
@@ -227,7 +242,7 @@ export function MealPlan() {
 
             {/* One row per meal slot */}
             {MEAL_SLOTS.map((slot) => (
-              <div key={slot} className={cm.cn('contents')}>
+              <div key={slot} className={cm.cn(cm.display('contents'))}>
                 {DAY_SHORT_LABELS.map((_, day) => {
                   const cellEntries = byCell.get(`${day}|${slot}`) ?? []
                   return (
@@ -236,7 +251,11 @@ export function MealPlan() {
                       className={cm.cn(
                         cm.flex({ direction: 'col', gap: 'xs' }),
                         cm.sp('p', 2),
-                        'rounded-xl bg-surface border border-outline/20 min-h-[7.5rem]',
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline', undefined, 20),
+                        cm.minH({ rem: 7.5 }),
                       )}
                     >
                       {cellEntries.length === 0 ? (
@@ -267,7 +286,17 @@ export function MealPlan() {
                               justify: 'center',
                               gap: 'xs',
                             }),
-                            'w-full flex-1 rounded-lg border border-dashed border-outline/40 text-on-surface-variant/60 hover:border-primary/60 hover:text-primary transition-colors min-h-[6rem]',
+                            cm.w('full'),
+                            cm.flexFactor(1),
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(),
+                            cm.borderStyle('dashed'),
+                            cm.borderColor('outline', undefined, 40),
+                            cm.textColor('on-surface-variant', 60),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                            cm.transition('colors'),
+                            cm.minH({ rem: 6 }),
                           )}
                         >
                           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -275,7 +304,7 @@ export function MealPlan() {
                           </span>
                           <span
                             aria-hidden="true"
-                            className={cm.cn('material-symbols-outlined text-base')}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                           >
                             add
                           </span>
@@ -287,7 +316,10 @@ export function MealPlan() {
                             className={cm.cn(
                               cm.flex({ direction: 'col', gap: 'xs' }),
                               cm.sp('p', 2),
-                              'rounded-lg bg-surface-variant/70 group relative',
+                              cm.cornerRadius('lg'),
+                              cm.bgColor('surface-variant', 70),
+                              'group',
+                              cm.position('relative'),
                             )}
                           >
                             <button
@@ -299,17 +331,19 @@ export function MealPlan() {
                               }
                               className={cm.cn(
                                 cm.flex({ direction: 'col', gap: 'xs' }),
-                                'text-left',
+                                cm.textAlign('left'),
                               )}
                             >
-                              <span className={cm.cn('text-2xl')} aria-hidden="true">
+                              <span className={cm.cn(cm.textSize('2xl'))} aria-hidden="true">
                                 {entry.recipe?.image_emoji ?? '🍽️'}
                               </span>
                               <span
                                 className={cm.cn(
                                   cm.textSize('xs'),
                                   cm.fontWeight('semibold'),
-                                  'text-on-surface line-clamp-3 pr-5',
+                                  cm.textColor('on-surface'),
+                                  cm.lineClamp(3),
+                                  cm.sp('pr', 5),
                                 )}
                               >
                                 {entry.recipe?.title ??
@@ -319,7 +353,12 @@ export function MealPlan() {
                                     { defaultValue: 'Recipe unavailable' },
                                   )}
                               </span>
-                              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                              <span
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.textColor('on-surface-variant'),
+                                )}
+                              >
                                 {t(
                                   'simmer.plan.serves',
                                   { count: num(entry.servings) },
@@ -338,12 +377,25 @@ export function MealPlan() {
                               onClick={() => void removeEntry(entry.id)}
                               className={cm.cn(
                                 cm.flex({ align: 'center', justify: 'center' }),
-                                'absolute top-1 right-1 w-8 h-8 rounded-full bg-surface/80 text-on-surface-variant opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-error focus:opacity-100 transition-opacity',
+                                cm.position('absolute'),
+                                cm.offset('top', 1),
+                                cm.offset('right', 1),
+                                cm.w(8),
+                                cm.h(8),
+                                cm.cornerRadius('full'),
+                                cm.bgColor('surface', 80),
+                                cm.textColor('on-surface-variant'),
+                                cm.opacity(100),
+                                cm.when({ from: 'md' }).opacity(0),
+                                cm.when({ from: 'md', group: 'hover' }).opacity(100),
+                                cm.when({ on: 'hover' }).textColor('error'),
+                                cm.when({ on: 'focus' }).opacity(100),
+                                cm.transition('opacity'),
                               )}
                             >
                               <span
                                 aria-hidden="true"
-                                className={cm.cn('material-symbols-outlined text-sm')}
+                                className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                               >
                                 close
                               </span>
@@ -369,12 +421,21 @@ export function MealPlan() {
                           onClick={() => setPicker({ day, mealSlot: slot })}
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'w-full h-8 rounded-md border border-dashed border-outline/30 text-on-surface-variant/50 hover:border-primary/50 hover:text-primary transition-colors',
+                            cm.w('full'),
+                            cm.h(8),
+                            cm.cornerRadius('md'),
+                            cm.borderWidth(),
+                            cm.borderStyle('dashed'),
+                            cm.borderColor('outline', undefined, 30),
+                            cm.textColor('on-surface-variant', 50),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                            cm.transition('colors'),
                           )}
                         >
                           <span
                             aria-hidden="true"
-                            className={cm.cn('material-symbols-outlined text-sm')}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                           >
                             add
                           </span>
@@ -397,10 +458,10 @@ export function MealPlan() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               {SLOT_META[slot].icon}
             </span>
             {t(`simmer.slots.${slot}`, {}, { defaultValue: SLOT_META[slot].defaultLabel })}

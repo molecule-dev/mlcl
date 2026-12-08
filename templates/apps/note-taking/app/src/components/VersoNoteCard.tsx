@@ -48,15 +48,32 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
       to={`/notes/${note.id}`}
       className={cm.cn(
         compact ? cm.sp('p', 4) : cm.sp('p', 6),
-        'group relative block overflow-hidden rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
-        'hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md',
-        'transition-all duration-200',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
       )}
     >
       {/* Spine */}
       <span
         className={cm.cn(
-          'absolute left-0 top-0 bottom-0 w-1 bg-primary/0 group-hover:bg-primary transition-colors',
+          cm.position('absolute'),
+          cm.offset('left', 0),
+          cm.offset('top', 0),
+          cm.offset('bottom', 0),
+          cm.w(1),
+          cm.bgColor('primary', 0),
+          cm.when({ group: 'hover' }).bgColor('primary'),
+          cm.transition('colors'),
         )}
         aria-hidden="true"
       />
@@ -65,7 +82,11 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
         {note.notebook ? (
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-[0.32em] text-on-surface-variant/80',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant', 80),
             )}
           >
             {note.notebook}
@@ -75,7 +96,7 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
         )}
         {note.pinned ? (
           <span
-            className={cm.cn('material-symbols-outlined text-[16px] text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('primary'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-label={t('versoNoteCard.pinned', {}, { defaultValue: 'Pinned' })}
           >
@@ -87,7 +108,11 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
       <h3
         className={cm.cn(
           compact ? cm.textSize('lg') : cm.textSize('xl'),
-          'font-bold tracking-tight text-on-surface leading-snug line-clamp-2',
+          cm.fontWeight('bold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.lineHeight('snug'),
+          cm.lineClamp(2),
         )}
         style={{
           fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -99,8 +124,11 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
       {note.excerpt ? (
         <p
           className={cm.cn(
-            compact ? 'text-[13px]' : 'text-sm',
-            'mt-2 text-on-surface-variant leading-relaxed line-clamp-3',
+            compact ? cm.textSize({ px: 13 }) : cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.lineClamp(3),
           )}
         >
           {note.excerpt}
@@ -108,21 +136,32 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
       ) : null}
 
       <div
-        className={cm.cn(cm.sp('mt', 4), cm.flex({ align: 'center', justify: 'between' }), 'gap-3')}
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.gap(3),
+        )}
       >
         <div
           className={cm.cn(
-            'flex items-center gap-2 text-[11px] text-on-surface-variant font-semibold flex-1 min-w-0',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.textSize({ px: 11 }),
+            cm.textColor('on-surface-variant'),
+            cm.fontWeight('semibold'),
+            cm.flexFactor(1),
+            cm.minW(0),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             schedule
           </span>
-          <span className={cm.cn('truncate')}>{note.updatedAtLabel}</span>
+          <span className={cm.cn(cm.textTruncate)}>{note.updatedAtLabel}</span>
           {note.wordCount && note.wordCount > 0 ? (
             <>
               <span aria-hidden="true">·</span>
-              <span className={cm.cn('whitespace-nowrap')}>
+              <span className={cm.cn(cm.whiteSpace('nowrap'))}>
                 {t(
                   'common.countWords',
                   { count: note.wordCount },
@@ -134,8 +173,18 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
           {(note.backlinkCount ?? 0) > 0 ? (
             <>
               <span aria-hidden="true">·</span>
-              <span className={cm.cn('whitespace-nowrap inline-flex items-center gap-1')}>
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span
+                className={cm.cn(
+                  cm.whiteSpace('nowrap'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                )}
+              >
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   link
                 </span>
                 {note.backlinkCount}
@@ -144,12 +193,28 @@ export function VersoNoteCard({ note, density = 'comfortable' }: VersoNoteCardPr
           ) : null}
         </div>
         {note.tags?.length ? (
-          <div className={cm.cn('flex items-center gap-1 flex-wrap justify-end')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.flexWrap('wrap'),
+              cm.justifyContent('end'),
+            )}
+          >
             {note.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
                 className={cm.cn(
-                  'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-primary/10 text-primary',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
               >
                 #{tag}

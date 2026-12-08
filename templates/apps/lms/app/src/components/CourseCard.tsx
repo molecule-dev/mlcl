@@ -30,31 +30,59 @@ export function CourseCard({
     <div
       className={cm.cn(
         cm.w('[320px]'),
-        'flex-none bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden group border border-outline-variant/10',
+        cm.flexFactor('none'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+        'group',
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <div
         className={cm.cn(
           cm.h(40),
-          'relative overflow-hidden bg-gradient-to-br from-primary via-primary-container to-tertiary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-container'),
+          cm.gradientTo('tertiary'),
         )}
         aria-label={t('courseCard.imageAlt', {}, { defaultValue: 'Course thumbnail' })}
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined absolute inset-0 m-auto text-white/80 text-[88px] flex items-center justify-center',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.sp('m', 'auto'),
+            cm.textColor('white', 80),
+            cm.textSize({ px: 88 }),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
           )}
           data-icon="menu_book"
         >
           menu_book
         </span>
-        <div className={cm.cn('absolute inset-0 bg-on-surface/10')}></div>
+        <div
+          className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('on-surface', 10))}
+        ></div>
         <div
           className={cm.cn(
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.fontWeight('bold'),
-            'absolute top-3 left-3 bg-surface/90 backdrop-blur-md rounded text-[10px]',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.bgColor('surface', 90),
+            cm.backdropBlur('md'),
+            cm.cornerRadius('default'),
+            cm.textSize({ px: 10 }),
           )}
         >
           {level}
@@ -66,12 +94,13 @@ export function CourseCard({
             cm.fontWeight('bold'),
             cm.textSize('lg'),
             cm.sp('mb', 2),
-            'font-headline leading-tight',
+            cm.fontFamily('headline'),
+            cm.lineHeight('tight'),
           )}
         >
           {resolvedTitle}
         </h3>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'courseCard.lessonsRemaining',
             { count: lessonsRemaining },
@@ -80,7 +109,11 @@ export function CourseCard({
         </p>
         <div className={cm.cn(cm.stack(2), cm.sp('mb', 6))}>
           <div
-            className={cm.cn(cm.flex({ justify: 'between' }), cm.fontWeight('bold'), 'text-[10px]')}
+            className={cm.cn(
+              cm.flex({ justify: 'between' }),
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 10 }),
+            )}
           >
             <span className={cm.textPrimary}>
               {t(
@@ -94,11 +127,18 @@ export function CourseCard({
             className={cm.cn(
               cm.roundedFull,
               cm.w('full'),
-              'h-1.5 bg-surface-container-highest overflow-hidden',
+              cm.h(1.5),
+              cm.bgColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-gradient-to-r from-primary to-primary-container')}
+              className={cm.cn(
+                cm.h('full'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+              )}
               style={{ width: `${progressPercent}%` }}
             ></div>
           </div>
@@ -112,7 +152,12 @@ export function CourseCard({
             cm.textSize('xs'),
             cm.w('full'),
             cm.textPrimary,
-            'py-2.5 bg-surface-container-low rounded-xl hover:bg-primary hover:text-on-primary transition-all',
+            cm.sp('py', 2.5),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).textColor('on-primary'),
+            cm.transition('all'),
           )}
           data-mol-id="btn-continue-1"
         >

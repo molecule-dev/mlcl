@@ -79,10 +79,16 @@ export function LedgerLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'min-h-[44px] rounded-md transition-colors',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('md'),
+          cm.transition('colors'),
           isActive
-            ? 'bg-primary-container text-on-primary-container'
-            : cm.cn('text-on-surface-variant', 'hover:bg-surface-container hover:text-on-surface'),
+            ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
         <span className="material-symbols-outlined" aria-hidden="true">
@@ -94,7 +100,10 @@ export function LedgerLayout() {
   })
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="bg-background text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
+    >
       {/*
         Mobile top bar (< md). The desktop sidebar is unmounted below md, so
         the brand + theme toggle need a home that does not eat the viewport;
@@ -105,7 +114,7 @@ export function LedgerLayout() {
         brand={
           <Link
             to={safeTarget('/dashboard', pathname)}
-            className={cm.cn('shrink-0')}
+            className={cm.cn(cm.flexShrink(0))}
             aria-label={APP_NAME}
           >
             <BrandWordmark as="span" size="sm" />
@@ -126,7 +135,13 @@ export function LedgerLayout() {
         navLabel={navLabel}
         className={cm.sp('p', 4)}
         footer={
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu />
           </div>
         }
@@ -139,12 +154,20 @@ export function LedgerLayout() {
         >
           <Link
             to={safeTarget('/dashboard', pathname)}
-            className={cm.cn('block shrink-0')}
+            className={cm.cn(cm.display('block'), cm.flexShrink(0))}
             aria-label={APP_NAME}
           >
             <BrandWordmark as="span" size="md" />
           </Link>
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+            )}
+          >
             <ThemeToggle />
           </div>
         </div>
@@ -160,9 +183,15 @@ export function LedgerLayout() {
         navLabel={navLabel}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         footer={
-          <span className={cm.cn('inline-flex [&_button]:min-h-[44px] [&_button]:min-w-[44px]')}>
+          <span
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.when({ descendants: 'button' }).minH({ px: 44 }),
+              cm.when({ descendants: 'button' }).minW({ px: 44 }),
+            )}
+          >
             <UserMenu />
           </span>
         }
@@ -170,7 +199,7 @@ export function LedgerLayout() {
         <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>{navItems}</ul>
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="w-full overflow-y-auto">
+      <ResponsiveAppShell.Content className={cm.cn(cm.w('full'), cm.overflow('auto', 'y'))}>
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

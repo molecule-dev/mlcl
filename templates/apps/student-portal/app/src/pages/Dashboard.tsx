@@ -43,12 +43,23 @@ export function Dashboard() {
       >
         <div>
           <p
-            className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('status.today', {}, { defaultValue: 'Today' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'dashboard.greeting',
@@ -56,7 +67,9 @@ export function Dashboard() {
               { defaultValue: 'Hi {{name}}, ready for class?' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.subtitle',
               {},
@@ -74,43 +87,76 @@ export function Dashboard() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors font-semibold',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.fontWeight('semibold'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             description
           </span>
           {t('dashboard.viewReportCard', {}, { defaultValue: 'View report card' })}
         </Link>
       </header>
 
-      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), 'items-start')}>
-        <div className={cm.cn('col-span-12 lg:col-span-8')}>
+      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), cm.alignItems('start'))}>
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
           <GpaHeroCard />
         </div>
-        <div className={cm.cn('col-span-12 lg:col-span-4 self-stretch')}>
+        <div
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.alignSelf('stretch'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.flex({ direction: 'col', gap: 'md' }),
-              'h-full rounded-2xl bg-surface-container-lowest shadow-sm',
+              cm.h('full'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.weekFocusEyebrow', {}, { defaultValue: 'Week focus' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t(
                 'dashboard.weekFocusTitle',
                 {},
                 { defaultValue: 'Bring up Algebra II by 4 points' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'dashboard.weekFocusBody',
                 {},
@@ -124,11 +170,17 @@ export function Dashboard() {
               to="/assignments"
               className={cm.cn(
                 cm.textSize('sm'),
-                'mt-auto inline-flex items-center gap-1 font-bold text-primary hover:underline',
+                cm.sp('mt', 'auto'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.weekFocusCta', {}, { defaultValue: 'See full plan' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -139,25 +191,40 @@ export function Dashboard() {
       <SubjectStatsTriad />
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <div className={cm.cn('col-span-12 lg:col-span-7')}>
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(7))}>
           <TodayScheduleStrip />
         </div>
-        <div className={cm.cn('col-span-12 lg:col-span-5')}>
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(5))}>
           <section
             data-mol-id="dashboard-upcoming"
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
             <header
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
             >
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('dashboard.assignmentsTitle', {}, { defaultValue: 'Up next this week' })}
               </h2>
               <Link
                 to="/assignments"
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-primary hover:underline',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.assignmentsLink', {}, { defaultValue: 'See all' })}
@@ -170,7 +237,7 @@ export function Dashboard() {
                     cm.sp('py', 8),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(

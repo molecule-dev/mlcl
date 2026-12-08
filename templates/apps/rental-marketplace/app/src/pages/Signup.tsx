@@ -65,21 +65,28 @@ export function Signup() {
       )}
       footer={
         <>
-          <span className="text-on-surface-variant">
+          <span className={cm.textColor('on-surface-variant')}>
             {t(
               'auth.login.alreadyHaveAccount',
               {},
               { defaultValue: 'Already have an account?' },
             )}{' '}
           </span>
-          <Link to="/login" className={'text-accent-on-surface font-bold hover:underline'}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.textColor('accent-on-surface'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-        <div className={cm.cn('grid grid-cols-2 gap-3')}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
           <FieldWithLabel label={t('form.firstName', {}, { defaultValue: 'First name' })}>
             <input
               type="text"
@@ -91,7 +98,15 @@ export function Signup() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'w-full bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                cm.w('full'),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
               )}
             />
           </FieldWithLabel>
@@ -106,7 +121,15 @@ export function Signup() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'w-full bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                cm.w('full'),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
               )}
             />
           </FieldWithLabel>
@@ -122,7 +145,15 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'w-full bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+              cm.w('full'),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
             )}
           />
         </FieldWithLabel>
@@ -137,7 +168,15 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'w-full bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+              cm.w('full'),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
             )}
           />
         </FieldWithLabel>
@@ -154,7 +193,15 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'w-full bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+              cm.w('full'),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
             )}
           />
         </FieldWithLabel>
@@ -165,7 +212,11 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {mismatch
@@ -186,13 +237,20 @@ export function Signup() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-            'w-full rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isPending
             ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </button>
@@ -211,7 +269,9 @@ function FieldWithLabel({ label, children }: { label: string; children: React.Re
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

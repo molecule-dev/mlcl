@@ -16,7 +16,12 @@ function LoginOAuthButtons() {
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'w-full border border-outline-variant/40 font-sans-ui hover:bg-surface-container-low transition-colors',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            'font-sans-ui',
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
           data-mol-id="button-oauth-google"
           type="button"
@@ -58,7 +63,12 @@ function LoginOAuthButtons() {
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'w-full border border-outline-variant/40 font-sans-ui hover:bg-surface-container-low transition-colors',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            'font-sans-ui',
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
           data-mol-id="button-oauth-github"
           type="button"

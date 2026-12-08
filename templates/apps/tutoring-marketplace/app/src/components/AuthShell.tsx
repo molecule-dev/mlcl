@@ -40,14 +40,30 @@ export function AuthShell({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -left-32 -top-32 w-[28rem] h-[28rem] rounded-full blur-3xl opacity-40',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -32),
+          cm.offset('top', -32),
+          cm.w({ rem: 28 }),
+          cm.h({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.opacity(40),
         )}
         style={{ backgroundColor: 'var(--chalk-booked-light)' }}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-24 top-40 w-72 h-72 rounded-full blur-3xl opacity-50',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', 40),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.opacity(50),
         )}
         style={{ backgroundColor: 'var(--chalk-top-rated-light)' }}
       />
@@ -56,7 +72,8 @@ export function AuthShell({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -71,14 +88,19 @@ export function AuthShell({
           cm.flex1,
           cm.sp('px', 6),
           cm.sp('py', 8),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.stack(6))}>
           <AuthShellCard
             outerClassName={cm.cn(cm.w('full'))}
             surfaceClassName={cm.cn(
-              'bg-surface-container-lowest rounded-3xl shadow-xl border border-outline-variant/15',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
             className={cm.cn(cm.sp('p', 8), cm.stack(6))}
           >
@@ -88,7 +110,9 @@ export function AuthShell({
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded-2xl shadow-md mx-auto',
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('md'),
+                  cm.sp('mx', 'auto'),
                 )}
                 style={{
                   width: 56,
@@ -99,7 +123,11 @@ export function AuthShell({
               >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-on-primary text-3xl')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('on-primary'),
+                    cm.textSize('3xl'),
+                  )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   edit_note
@@ -109,7 +137,9 @@ export function AuthShell({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {eyebrow ??
@@ -123,13 +153,16 @@ export function AuthShell({
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('3xl'),
-                  'font-display tracking-tight',
+                  cm.fontFamily('display'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {heading}
               </h1>
               {subheading && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{subheading}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {subheading}
+                </p>
               )}
             </div>
             {children}
@@ -139,7 +172,7 @@ export function AuthShell({
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span>{footerLeft}</span>

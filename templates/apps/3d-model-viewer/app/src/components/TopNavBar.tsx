@@ -17,18 +17,34 @@ function TopNavBar() {
           cm.fontWeight('semibold'),
           cm.sp('pb', 1),
           cm.textSize('sm'),
-          'text-primary border-b-2 border-primary font-inter tracking-tight',
+          cm.textColor('primary'),
+          cm.borderWidth(2, 'bottom'),
+          cm.borderColor('primary'),
+          'font-inter',
+          cm.letterSpacing('tight'),
         )
       : cm.cn(
           cm.sp('pb', 1),
           cm.textSize('sm'),
-          'text-foreground-secondary font-inter tracking-tight transition-colors hover:text-primary',
+          cm.textColor('foreground-secondary'),
+          'font-inter',
+          cm.letterSpacing('tight'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )
   return (
     <header
       className={cm.cn(
         cm.w('full'),
-        'fixed top-0 z-50 bg-surface/70 backdrop-blur-xl bg-surface-secondary/50 shadow-sm transition-all duration-200',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 70),
+        cm.backdropBlur('xl'),
+        cm.bgColor('surface-secondary', 50),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.duration(200),
       )}
     >
       <div
@@ -44,13 +60,23 @@ function TopNavBar() {
           <Link
             className={cm.cn(
               cm.textSize('2xl'),
-              'font-black tracking-tighter text-foreground transition-opacity hover:opacity-80',
+              cm.fontWeight('black'),
+              cm.letterSpacing('tighter'),
+              cm.textColor('foreground'),
+              cm.transition('opacity'),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
             to="/"
           >
             {t('topNavBar.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </Link>
-          <nav className={cm.cn('hidden md:flex gap-6')}>
+          <nav
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.gap(6),
+            )}
+          >
             <Link className={navLinkClass('/models')} to="/models">
               {t('topNavBar.showcase', {}, { defaultValue: 'Showcase' })}
             </Link>
@@ -70,7 +96,12 @@ function TopNavBar() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'primary-gradient text-on-primary rounded-xl hover:shadow-ambient transform hover:scale-[0.98] transition-all',
+                'primary-gradient',
+                cm.textColor('on-primary'),
+                cm.cornerRadius('xl'),
+                'hover:shadow-ambient',
+                cm.when({ on: 'hover' }).scale({ ratio: 0.98 }),
+                cm.transition('all'),
               )}
               to="/dashboard"
             >
@@ -82,7 +113,11 @@ function TopNavBar() {
                 className={cm.cn(
                   cm.fontWeight('medium'),
                   cm.textSize('sm'),
-                  'hidden md:block text-foreground-secondary hover:text-primary transition-colors',
+                  cm.display('hidden'),
+                  cm.when({ from: 'md' }).display('block'),
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 to="/login"
               >
@@ -94,7 +129,12 @@ function TopNavBar() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'primary-gradient text-on-primary rounded-xl hover:shadow-ambient transform hover:scale-[0.98] transition-all',
+                  'primary-gradient',
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('xl'),
+                  'hover:shadow-ambient',
+                  cm.when({ on: 'hover' }).scale({ ratio: 0.98 }),
+                  cm.transition('all'),
                 )}
                 to="/signup"
               >

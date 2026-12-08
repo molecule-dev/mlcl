@@ -198,7 +198,9 @@ export function Search() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('search.eyebrow', {}, { defaultValue: 'Spaces' })}
@@ -208,7 +210,7 @@ export function Search() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight',
+              cm.lineHeight('tight'),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
           >
@@ -216,7 +218,9 @@ export function Search() {
               ? t('search.headingForQuery', { q }, { defaultValue: 'Spaces for "{{q}}"' })
               : t('search.heading', {}, { defaultValue: 'Curated spaces' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {loading
               ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
               : t(
@@ -240,10 +244,21 @@ export function Search() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'min-h-[40px] uppercase tracking-widest rounded-full transition-colors',
+              cm.minH({ px: 40 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               typeFilter === p.value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(`search.type.${p.value}`, {}, { defaultValue: p.label })}
@@ -263,16 +278,30 @@ export function Search() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'min-h-[40px] uppercase tracking-widest rounded-full transition-colors',
+              cm.minH({ px: 40 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               priceFilter === p.value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(`search.price.${p.value}`, {}, { defaultValue: p.label })}
           </button>
         ))}
-        <span aria-hidden="true" className={'h-6 w-px bg-outline-variant mx-2'} />
+        <span
+          aria-hidden="true"
+          className={cm.cn(cm.h(6), cm.w('px'), cm.bgColor('outline-variant'), cm.sp('mx', 2))}
+        />
         {FEATURES.map((f) => (
           <button
             key={f}
@@ -283,10 +312,24 @@ export function Search() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'min-h-[40px] rounded-full transition-colors',
+              cm.minH({ px: 40 }),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               featureFilters.has(f)
-                ? 'bg-accent/20 text-primary border border-accent'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(
+                    cm.bgColor('accent', 20),
+                    cm.textColor('primary'),
+                    cm.borderWidth(),
+                    cm.borderColor('accent'),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {f}
@@ -294,16 +337,40 @@ export function Search() {
         ))}
       </div>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8')}>
-        <div className={'lg:col-span-7 xl:col-span-8'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-5')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(5),
+              )}
+            >
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className={cm.cn('aspect-[4/3] rounded-2xl bg-surface-container animate-pulse')}
+                  className={cm.cn(
+                    cm.aspectRatio([4, 3]),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container'),
+                    cm.animation('pulse'),
+                  )}
                 />
               ))}
             </div>
@@ -316,7 +383,11 @@ export function Search() {
               )}
             >
               <span
-                className="material-symbols-outlined text-6xl text-on-surface-variant"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('6xl'),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 travel_explore
@@ -324,7 +395,13 @@ export function Search() {
               <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('search.empty', {}, { defaultValue: 'No spaces match your filters.' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('sm'),
+                )}
+              >
                 {t(
                   'search.emptyHint',
                   { appName: APP_NAME },
@@ -336,7 +413,14 @@ export function Search() {
               </p>
             </div>
           ) : (
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-5')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(5),
+              )}
+            >
               {visible.map((v) => (
                 <div
                   key={v.id}
@@ -354,14 +438,29 @@ export function Search() {
           )}
         </div>
 
-        <aside className={'lg:col-span-5 xl:col-span-4'}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
+        >
           <div
             className={cm.cn(
-              'relative aspect-square lg:aspect-auto lg:h-[640px] rounded-2xl overflow-hidden sticky top-24 bg-gradient-to-br from-primary/15 to-accent/15',
+              cm.position('relative'),
+              cm.aspectRatio('square'),
+              cm.when({ from: 'lg' }).aspectRatio('auto'),
+              cm.when({ from: 'lg' }).h({ px: 640 }),
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
+              cm.position('sticky'),
+              cm.offset('top', 24),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 15),
+              cm.gradientTo('accent', 15),
             )}
           >
             <div
-              className="absolute inset-0 opacity-40"
+              className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(40))}
               aria-hidden="true"
               style={{
                 backgroundImage:
@@ -386,10 +485,23 @@ export function Search() {
                     cm.sp('py', 1),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'absolute rounded-full shadow-md transition-all tabular-nums',
+                    cm.position('absolute'),
+                    cm.cornerRadius('full'),
+                    cm.shadow('md'),
+                    cm.transition('all'),
+                    cm.tabularNumbers,
                     isActive
-                      ? 'bg-accent text-on-primary scale-125 z-20'
-                      : 'bg-surface text-primary hover:scale-110',
+                      ? cm.cn(
+                          cm.bgColor('accent'),
+                          cm.textColor('on-primary'),
+                          cm.scale(125),
+                          cm.zIndex(20),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).scale(110),
+                        ),
                   )}
                   style={{ top: `${top}%`, left: `${left}%` }}
                   aria-label={t(
@@ -404,13 +516,19 @@ export function Search() {
             })}
             <div
               className={cm.cn(
-                'absolute bottom-4 left-4 right-4',
+                cm.position('absolute'),
+                cm.offset('bottom', 4),
+                cm.offset('left', 4),
+                cm.offset('right', 4),
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('p', 3),
-                'bg-surface/95 backdrop-blur-md rounded-xl shadow-lg',
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.shadow('lg'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 map
               </span>
               <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>

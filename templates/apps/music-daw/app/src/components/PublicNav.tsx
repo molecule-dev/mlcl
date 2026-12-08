@@ -22,19 +22,29 @@ export function PublicNav() {
   const isAuthenticated = useIsAuthenticated()
 
   const ctaClass = cm.cn(
-    'px-5 py-2 font-semibold rounded-full transition-colors',
-    'bg-[var(--daw-primary)] text-[var(--color-on-primary)]',
-    'shadow-[0_0_15px_color-mix(in_oklab,var(--daw-primary)_40%,transparent)]',
-    'hover:bg-[var(--daw-primary-hover)]',
+    cm.sp('px', 5),
+    cm.sp('py', 2),
+    cm.fontWeight('semibold'),
+    cm.cornerRadius('full'),
+    cm.transition('colors'),
+    cm.bgColor({ var: '--daw-primary' }),
+    cm.textColor({ var: '--color-on-primary' }),
+    cm.shadow({ x: 0, y: 0, blur: 15, color: { var: '--daw-primary' }, alpha: 40 }),
+    cm.when({ on: 'hover' }).bgColor({ var: '--daw-primary-hover' }),
   )
 
   return (
     <nav
       data-mol-id="public-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-[var(--fugue-bg)]/80 backdrop-blur-md border-b',
-        'border-[color-mix(in_oklab,var(--daw-primary)_20%,transparent)]',
-        'shadow-[0_0_15px_color-mix(in_oklab,var(--daw-primary)_10%,transparent)]',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor({ var: '--fugue-bg' }, 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor({ var: '--daw-primary' }, undefined, 20),
+        cm.shadow({ x: 0, y: 0, blur: 15, color: { var: '--daw-primary' }, alpha: 10 }),
       )}
     >
       <div
@@ -46,7 +56,7 @@ export function PublicNav() {
           cm.mxAuto,
         )}
       >
-        <Link to="/" data-mol-id="public-nav-brand" className={cm.cn('shrink-0')}>
+        <Link to="/" data-mol-id="public-nav-brand" className={cm.cn(cm.flexShrink(0))}>
           <BrandWordmark as="span" />
         </Link>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -60,7 +70,10 @@ export function PublicNav() {
                 to="/login"
                 data-mol-id="public-nav-login"
                 className={cm.cn(
-                  'text-sm font-medium text-on-surface-variant hover:text-on-surface',
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}

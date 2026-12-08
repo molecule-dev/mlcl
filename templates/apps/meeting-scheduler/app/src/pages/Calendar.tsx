@@ -37,11 +37,41 @@ interface VisualEvent {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  scheduled: 'border-emerald-500 bg-emerald-500/10 text-success',
-  pending: 'border-amber-500 bg-amber-500/10 text-warning',
-  cancelled: 'border-rose-500 bg-rose-500/10 text-error',
-  completed: 'border-border-secondary bg-slate-500/10 text-foreground',
-  no_show: 'border-border-secondary bg-slate-500/10 text-foreground',
+  get scheduled() {
+    return getClassMap().cn(
+      getClassMap().borderColor('emerald-500'),
+      getClassMap().bgColor('emerald-500', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().borderColor('amber-500'),
+      getClassMap().bgColor('amber-500', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(
+      getClassMap().borderColor('rose-500'),
+      getClassMap().bgColor('rose-500', 10),
+      getClassMap().textColor('error'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().borderColor('border-secondary'),
+      getClassMap().bgColor('slate-500', 10),
+      getClassMap().textColor('foreground'),
+    )
+  },
+  get no_show() {
+    return getClassMap().cn(
+      getClassMap().borderColor('border-secondary'),
+      getClassMap().bgColor('slate-500', 10),
+      getClassMap().textColor('foreground'),
+    )
+  },
 }
 
 function startOfWeek(d: Date) {
@@ -131,17 +161,29 @@ export function Calendar() {
   }, [bookings, eventTypes, monday])
 
   return (
-    <div className={cm.cn(cm.stack(6), cm.sp('p', 8), 'max-w-[1440px] mx-auto')}>
+    <div className={cm.cn(cm.stack(6), cm.sp('p', 8), cm.maxW({ px: 1440 }), cm.sp('mx', 'auto'))}>
       <header
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
       >
         <div className={cm.stack(2)}>
           <p
-            className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('calendar.eyebrow', {}, { defaultValue: 'Schedule grid' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {monthLabel}
           </h1>
         </div>
@@ -150,7 +192,9 @@ export function Calendar() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
-              'gap-1 bg-surface-container-low rounded-full',
+              cm.gap(1),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('full'),
             )}
           >
             {(['week', 'day'] as const).map((v) => (
@@ -163,10 +207,16 @@ export function Calendar() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'rounded-full uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   view === v
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {t(`calendar.view.${v}`, {}, { defaultValue: v })}
@@ -186,10 +236,13 @@ export function Calendar() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               chevron_left
             </span>
           </button>
@@ -202,7 +255,13 @@ export function Calendar() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'rounded-full uppercase tracking-widest border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('status.today', {}, { defaultValue: 'Today' })}
@@ -220,10 +279,13 @@ export function Calendar() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               chevron_right
             </span>
           </button>
@@ -237,10 +299,15 @@ export function Calendar() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
             cm.sp('p', 4),
-            'bg-error/10 border border-error/30 rounded-2xl',
+            cm.bgColor('error', 10),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.cornerRadius('2xl'),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}>
+            {error}
+          </p>
           <button
             type="button"
             data-testid="calendar-retry"
@@ -250,7 +317,14 @@ export function Calendar() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-widest border border-error/40 text-error hover:bg-error/10 transition-colors',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error', 10),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -259,7 +333,7 @@ export function Calendar() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('calendar.loading', {}, { defaultValue: 'Loading bookings…' })}
         </p>
       ) : null}
@@ -268,15 +342,22 @@ export function Calendar() {
         data-testid="calendar-grid"
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-3xl shadow-sm overflow-hidden',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         {/* The 7-day grid is wider than a 390px viewport — scroll it
             horizontally instead of crushing the day columns to ~40px. */}
-        <div className="overflow-x-auto -m-2 p-2">
-          <div className="min-w-[640px]">
+        <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('m', -2), cm.sp('p', 2))}>
+          <div className={cm.minW({ px: 640 })}>
             <div
-              className={cm.cn('grid border-b border-outline-variant/40')}
+              className={cm.cn(
+                cm.display('grid'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+              )}
               style={{ gridTemplateColumns: '64px repeat(7, minmax(0, 1fr))' }}
             >
               <div />
@@ -286,7 +367,11 @@ export function Calendar() {
                   <div key={i} className={cm.cn(cm.sp('py', 3), cm.textCenter)}>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {d.toLocaleDateString(undefined, { weekday: 'short' })}
@@ -294,8 +379,9 @@ export function Calendar() {
                     <p
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'font-extrabold tabular-nums',
-                        isToday ? 'text-primary' : 'text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                        isToday ? cm.textColor('primary') : cm.textColor('on-surface'),
                       )}
                     >
                       {d.getDate()}
@@ -306,7 +392,7 @@ export function Calendar() {
             </div>
 
             <div
-              className={cm.cn('relative grid')}
+              className={cm.cn(cm.position('relative'), cm.display('grid'))}
               style={{ gridTemplateColumns: '64px repeat(7, minmax(0, 1fr))' }}
             >
               {hours.map((h) => (
@@ -316,7 +402,13 @@ export function Calendar() {
                     cm.textRight,
                     cm.sp('pr', 2),
                     cm.sp('pt', 2),
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant border-t border-outline-variant/30',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                   style={{ height: 60 }}
                 >
@@ -327,7 +419,11 @@ export function Calendar() {
               {days.map((_day, dayIdx) => (
                 <div
                   key={`col-${dayIdx}`}
-                  className={cm.cn('relative border-l border-outline-variant/30')}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.borderWidth(undefined, 'left'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                  )}
                   style={{
                     gridColumn: dayIdx + 2,
                     gridRow: `1 / span ${hours.length}`,
@@ -337,7 +433,10 @@ export function Calendar() {
                   {hours.map((_h, i) => (
                     <div
                       key={`slot-${dayIdx}-${i}`}
-                      className={cm.cn('border-t border-outline-variant/20')}
+                      className={cm.cn(
+                        cm.borderWidth(undefined, 'top'),
+                        cm.borderColor('outline-variant', undefined, 20),
+                      )}
                       style={{ height: 60 }}
                     />
                   ))}
@@ -355,15 +454,39 @@ export function Calendar() {
                           to={`/bookings/${e.id}`}
                           data-testid={`calendar-event-${e.id}`}
                           className={cm.cn(
-                            'absolute left-1 right-1 rounded-lg border-l-4 px-2 py-1 shadow-sm overflow-hidden block hover:shadow-md transition-shadow',
+                            cm.position('absolute'),
+                            cm.offset('left', 1),
+                            cm.offset('right', 1),
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(4, 'left'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 1),
+                            cm.shadow('sm'),
+                            cm.overflow('hidden'),
+                            cm.display('block'),
+                            cm.when({ on: 'hover' }).shadow('md'),
+                            cm.transition('shadow'),
                             STATUS_TONE[e.status] ?? STATUS_TONE.scheduled,
                           )}
                           style={{ top: startMin, height: heightPx }}
                         >
-                          <p className={cm.cn(cm.textSize('xs'), 'font-bold truncate')}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textTruncate,
+                            )}
+                          >
                             {e.title}
                           </p>
-                          <p className={cm.cn('text-[10px] font-mono tabular-nums opacity-80')}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize({ px: 10 }),
+                              cm.fontFamily('mono'),
+                              cm.tabularNumbers,
+                              cm.opacity(80),
+                            )}
+                          >
                             {new Date(
                               `1970-01-01T${String(Math.floor(e.startHour)).padStart(2, '0')}:${String(Math.round((e.startHour % 1) * 60)).padStart(2, '0')}:00`,
                             ).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
@@ -384,7 +507,7 @@ export function Calendar() {
               cm.sp('mt', 4),
               cm.textSize('sm'),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('calendar.empty', {}, { defaultValue: 'No bookings on the calendar this week.' })}

@@ -13,9 +13,15 @@ interface ModalProps {
 }
 
 const SIZE_CLASS: Record<NonNullable<ModalProps['size']>, string> = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
+  get sm() {
+    return getClassMap().maxW('md')
+  },
+  get md() {
+    return getClassMap().maxW('lg')
+  },
+  get lg() {
+    return getClassMap().maxW('2xl')
+  },
 }
 
 /**
@@ -52,7 +58,9 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       aria-label={title}
       data-testid="modal"
       className={cm.cn(
-        'fixed inset-0 z-50',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 4),
       )}
@@ -60,22 +68,43 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={cm.cn('absolute inset-0 bg-foreground/50 backdrop-blur-sm')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.bgColor('foreground', 50),
+          cm.backdropBlur('sm'),
+        )}
       />
       <div
         className={cm.cn(
-          'relative w-full',
+          cm.position('relative'),
+          cm.w('full'),
           SIZE_CLASS[size],
           cm.stack(4),
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface text-on-surface shadow-2xl',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          cm.shadow('2xl'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }))}>
           <div className={cm.stack(1)}>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>{title}</h2>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
+              {title}
+            </h2>
             {description && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{description}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                {description}
+              </p>
             )}
           </div>
           <button
@@ -83,12 +112,17 @@ export function Modal({ open, onClose, title, description, size = 'md', children
             onClick={onClose}
             aria-label={t('common.close', {}, { defaultValue: 'Close' })}
             className={cm.cn(
-              'h-8 w-8 rounded-full',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('full'),
               cm.flex({ align: 'center', justify: 'center' }),
-              'text-on-surface-variant hover:bg-background-secondary hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('background-secondary'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="close">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="close">
               close
             </span>
           </button>

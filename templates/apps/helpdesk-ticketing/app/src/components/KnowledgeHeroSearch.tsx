@@ -16,17 +16,23 @@ function KnowledgeHeroSearch({
         className={cm.cn(
           cm.textSize('4xl'),
           cm.sp('mb', 6),
-          'font-extrabold tracking-tight text-on-surface',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
         data-mol-id="hero-title"
       >
         {t('knowledgeHeroSearch.heading', {}, { defaultValue: 'How can we help you today?' })}
       </h2>
-      <div className={cm.cn('relative group')} data-mol-id="search-input-group">
+      <div className={cm.cn(cm.position('relative'), 'group')} data-mol-id="search-input-group">
         <div
           className={cm.cn(
             cm.flex({ align: 'center' }),
-            'absolute inset-y-0 left-5 pointer-events-none text-outline',
+            cm.position('absolute'),
+            cm.inset(0, 'y'),
+            cm.offset('left', 5),
+            cm.pointerEvents('none'),
+            cm.textColor('outline'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="search">
@@ -39,7 +45,16 @@ function KnowledgeHeroSearch({
             cm.sp('pr', 6),
             cm.sp('py', 5),
             cm.textSize('lg'),
-            'pl-14 bg-surface-container-lowest border-none rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-none focus:ring-2 focus:ring-primary/20 transition-all',
+            cm.sp('pl', 14),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderStyle('none'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('slate-200', 50),
+            cm.when({ dark: true }).shadow('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
           )}
           data-mol-id="search-input"
           placeholder={t(

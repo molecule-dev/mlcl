@@ -90,7 +90,9 @@ export function ThreadView() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'h-full bg-surface-container-lowest overflow-hidden',
+          cm.h('full'),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-mol-id="page-thread"
       >
@@ -98,7 +100,11 @@ export function ThreadView() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 6),
-            'h-14 border-b border-outline-variant/40 bg-surface shrink-0',
+            cm.h(14),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.flexShrink(0),
           )}
         >
           <Link
@@ -107,17 +113,22 @@ export function ThreadView() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             data-mol-id="thread-back"
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('meridian.thread.back', {}, { defaultValue: 'Back to Inbox' })}
           </Link>
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'xs' }),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             <button
               disabled={!id}
@@ -128,7 +139,9 @@ export function ThreadView() {
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.cursorPointer,
-                'rounded-full hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -144,7 +157,9 @@ export function ThreadView() {
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.cursorPointer,
-                'rounded-full hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -160,7 +175,9 @@ export function ThreadView() {
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.cursorPointer,
-                'rounded-full hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <span
@@ -174,7 +191,7 @@ export function ThreadView() {
           </div>
         </header>
 
-        <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 8), 'overflow-y-auto')}>
+        <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 8), cm.overflow('auto', 'y'))}>
           <div
             className={cm.cn(cm.maxW('4xl'), cm.mxAuto, cm.flex({ direction: 'col', gap: 'lg' }))}
           >
@@ -183,14 +200,20 @@ export function ThreadView() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('meridian.thread.eyebrow', { id: id ?? '' }, { defaultValue: 'Thread #{{id}}' })}
               </p>
               <h1
                 className={cm.cn(
-                  'text-3xl font-extrabold tracking-tight text-on-surface leading-tight',
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('tight'),
                 )}
                 data-mol-id="thread-subject"
               >
@@ -202,7 +225,10 @@ export function ThreadView() {
             </header>
 
             {error && (
-              <p className="text-error text-sm" data-mol-id="thread-error">
+              <p
+                className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}
+                data-mol-id="thread-error"
+              >
                 {error}
               </p>
             )}
@@ -236,7 +262,10 @@ export function ThreadView() {
             })}
 
             {!loading && thread.length === 0 && !error && (
-              <p className="text-on-surface-variant text-sm" data-mol-id="thread-empty">
+              <p
+                className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+                data-mol-id="thread-empty"
+              >
                 {t('meridian.thread.empty', {}, { defaultValue: 'No messages in this thread.' })}
               </p>
             )}

@@ -145,19 +145,34 @@ export function Integrations() {
   }
 
   return (
-    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1200px] mx-auto')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}>
       <header className={cm.stack(2)}>
-        <p className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('nav.connections', {}, { defaultValue: 'Connections' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
         </h1>
         <p
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant/80 max-w-2xl',
+            cm.textColor('on-surface-variant', 80),
+            cm.maxW('2xl'),
           )}
         >
           {t(
@@ -170,7 +185,7 @@ export function Integrations() {
           )}
         </p>
         {connected.pending ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
           </p>
         ) : null}
@@ -178,7 +193,7 @@ export function Integrations() {
           <p
             role="alert"
             data-testid="integrations-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
@@ -186,7 +201,7 @@ export function Integrations() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : null}
@@ -196,13 +211,21 @@ export function Integrations() {
           <h2
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(`integrations.category.${cat.key}`, {}, { defaultValue: cat.label })}
           </h2>
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {INTEGRATIONS.filter((i) => i.category === cat.key).map((i) => {
               const isConnected = !!connected.value[i.key]
@@ -213,7 +236,12 @@ export function Integrations() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.flex({ direction: 'col' }),
-                    'gap-5 bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform',
+                    cm.gap(5),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.transition('transform'),
                   )}
                 >
                   <div className={cm.flex({ justify: 'between', align: 'start' })}>
@@ -222,12 +250,12 @@ export function Integrations() {
                         cm.sp('p', 3),
                         cm.roundedFull,
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'shadow-sm',
+                        cm.shadow('sm'),
                       )}
                       style={{ backgroundColor: `${i.tint}1f`, color: i.tint }}
                     >
                       <span
-                        className={'material-symbols-outlined text-xl'}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                         aria-hidden="true"
                       >
@@ -241,10 +269,18 @@ export function Integrations() {
                         cm.sp('py', 1),
                         cm.roundedFull,
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         isConnected
-                          ? 'bg-success-container text-on-success-container'
-                          : 'bg-surface-container text-on-surface-variant',
+                          ? cm.cn(
+                              cm.bgColor('success-container'),
+                              cm.textColor('on-success-container'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                            ),
                       )}
                     >
                       {isConnected
@@ -253,13 +289,20 @@ export function Integrations() {
                     </span>
                   </div>
                   <div className={cm.stack(2)}>
-                    <h3 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {i.name}
                     </h3>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {t(`integrations.${i.key}.blurb`, {}, { defaultValue: i.blurb })}
@@ -274,10 +317,19 @@ export function Integrations() {
                       cm.roundedFull,
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'transition-colors',
+                      cm.transition('colors'),
                       isConnected
-                        ? 'border border-error/40 text-error hover:bg-error-container/30'
-                        : 'text-white hover:shadow-md hover:shadow-primary/30',
+                        ? cm.cn(
+                            cm.borderWidth(),
+                            cm.borderColor('error', undefined, 40),
+                            cm.textColor('error'),
+                            cm.when({ on: 'hover' }).bgColor('error-container', 30),
+                          )
+                        : cm.cn(
+                            cm.textColor('white'),
+                            cm.when({ on: 'hover' }).shadow('md'),
+                            cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                          ),
                     )}
                     style={
                       !isConnected

@@ -24,22 +24,42 @@ const KIND_PRESENTATION: Record<QueueKind, { icon: string; label: string; tone: 
   'flagged-post': {
     icon: 'flag',
     label: 'Flagged post',
-    tone: 'bg-error-light text-error',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+      )
+    },
   },
   'pending-thread': {
     icon: 'hourglass_top',
     label: 'Pending thread',
-    tone: 'bg-warning-light text-warning',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
   },
   'reported-user': {
     icon: 'person_alert',
     label: 'Reported user',
-    tone: 'bg-[var(--color-moderator-light)] text-[var(--color-moderator)]',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-moderator-light' }),
+        getClassMap().textColor({ var: '--color-moderator' }),
+      )
+    },
   },
   'ban-appeal': {
     icon: 'gavel',
     label: 'Ban appeal',
-    tone: 'bg-border text-foreground',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('border'),
+        getClassMap().textColor('foreground'),
+      )
+    },
   },
 }
 
@@ -53,26 +73,51 @@ const ACTIONS: Array<{
     key: 'approve',
     defaultLabel: 'Approve',
     icon: 'check',
-    className: 'bg-success text-white hover:bg-success/90',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success'),
+        getClassMap().textColor('white'),
+        getClassMap().when({ on: 'hover' }).bgColor('success', 90),
+      )
+    },
   },
   {
     key: 'hide',
     defaultLabel: 'Hide',
     icon: 'visibility_off',
-    className:
-      'bg-surface-container hover:bg-surface-container-high text-on-surface-variant border border-outline-variant/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().when({ on: 'hover' }).bgColor('surface-container-high'),
+        getClassMap().textColor('on-surface-variant'),
+        getClassMap().borderWidth(),
+        getClassMap().borderColor('outline-variant', undefined, 40),
+      )
+    },
   },
   {
     key: 'lock',
     defaultLabel: 'Lock thread',
     icon: 'lock',
-    className: 'bg-border hover:bg-border-secondary text-foreground',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('border'),
+        getClassMap().when({ on: 'hover' }).bgColor('border-secondary'),
+        getClassMap().textColor('foreground'),
+      )
+    },
   },
   {
     key: 'ban',
     defaultLabel: 'Ban user',
     icon: 'block',
-    className: 'bg-error text-on-error hover:bg-error/90',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error'),
+        getClassMap().textColor('on-error'),
+        getClassMap().when({ on: 'hover' }).bgColor('error', 90),
+      )
+    },
   },
 ]
 
@@ -166,13 +211,19 @@ export function ModerationQueue() {
   return (
     <div className={cm.cn(cm.stack(6))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(2)}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-[0.3em] text-primary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.3 }),
+              cm.textColor('primary'),
             )}
           >
             {t('moderationQueue.eyebrow', {}, { defaultValue: 'Moderator workspace' })}
@@ -181,7 +232,8 @@ export function ModerationQueue() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -190,7 +242,7 @@ export function ModerationQueue() {
               { defaultValue: 'Moderation queue · {{count}} open items' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'moderationQueue.subtitle',
               {},
@@ -205,10 +257,24 @@ export function ModerationQueue() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-2xl bg-warning-light border border-warning/30 text-warning text-xs leading-relaxed max-w-md',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('warning-light'),
+            cm.borderWidth(),
+            cm.borderColor('warning', undefined, 30),
+            cm.textColor('warning'),
+            cm.textSize('xs'),
+            cm.lineHeight('relaxed'),
+            cm.maxW('md'),
           )}
         >
-          <p className={cm.cn(cm.fontWeight('bold'), 'uppercase tracking-widest mb-1')}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('moderationQueue.sla', {}, { defaultValue: 'Live SLA' })}
           </p>
           {t(
@@ -224,18 +290,28 @@ export function ModerationQueue() {
 
       {/* Shift-progress card: live count of this session's resolutions. */}
       <section
-        className={cm.cn(cm.sp('p', 5), 'rounded-2xl bg-primary text-on-primary overflow-hidden')}
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.overflow('hidden'),
+        )}
         data-mol-id="moderation-shift-status"
       >
         <h2
-          className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.fontWeight('bold'), 'mb-2')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'xs' }),
+            cm.fontWeight('bold'),
+            cm.sp('mb', 2),
+          )}
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden>
             local_police
           </span>
           {t('moderationQueue.shift.title', {}, { defaultValue: 'Shift active' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-primary/85 mb-4')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-primary', 85), cm.sp('mb', 4))}>
           {t(
             'moderationQueue.shift.body',
             { count: resolvedCount.toLocaleString() },
@@ -244,13 +320,32 @@ export function ModerationQueue() {
             },
           )}
         </p>
-        <div className={cm.cn('w-full h-1.5 rounded-full bg-surface/25 mb-1')}>
+        <div
+          className={cm.cn(
+            cm.w('full'),
+            cm.h(1.5),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 25),
+            cm.sp('mb', 1),
+          )}
+        >
           <div
-            className={cm.cn('h-1.5 rounded-full bg-secondary transition-all')}
+            className={cm.cn(
+              cm.h(1.5),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary'),
+              cm.transition('all'),
+            )}
             style={{ width: `${goalPct}%` }}
           />
         </div>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-primary/75 text-right')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-primary', 75),
+            cm.textAlign('right'),
+          )}
+        >
           {t(
             'moderationQueue.shift.goal',
             { pct: goalPct },
@@ -259,7 +354,7 @@ export function ModerationQueue() {
         </p>
       </section>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         {(
           [
             { key: 'all', defaultLabel: 'All', icon: 'apps' },
@@ -280,24 +375,44 @@ export function ModerationQueue() {
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-2 text-xs uppercase tracking-widest transition-colors min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
                 active
-                  ? 'bg-primary text-on-primary shadow-sm shadow-primary/30'
-                  : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('sm'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
             >
-              <span className="material-symbols-outlined text-[14px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden>
                 {f.icon}
               </span>
               {t(`moderationQueue.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
-              <span className="tabular-nums opacity-80">{counts[f.key] ?? 0}</span>
+              <span className={cm.cn(cm.tabularNumbers, cm.opacity(80))}>{counts[f.key] ?? 0}</span>
             </button>
           )
         })}
       </div>
 
       {error && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')} role="alert">
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -321,23 +436,41 @@ export function ModerationQueue() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ direction: 'col', gap: 'md' }),
-                  'rounded-2xl bg-surface-container-lowest border transition-all',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.transition('all'),
                   decision
-                    ? 'border-success/30 bg-success-light/40 opacity-90'
-                    : 'border-outline-variant/30 hover:shadow-md',
+                    ? cm.cn(
+                        cm.borderColor('success', undefined, 30),
+                        cm.bgColor('success-light', 40),
+                        cm.opacity(90),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.when({ on: 'hover' }).shadow('md'),
+                      ),
                 )}
               >
-                <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                <header
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                >
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       presentation.tone,
                     )}
                   >
-                    <span className="material-symbols-outlined text-[12px]" aria-hidden>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden>
                       {presentation.icon}
                     </span>
                     {t(
@@ -352,7 +485,12 @@ export function ModerationQueue() {
                         cm.sp('px', 2),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'py-0.5 text-[10px] uppercase tracking-widest bg-error-light text-error',
+                        cm.sp('py', 0.5),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('error-light'),
+                        cm.textColor('error'),
                       )}
                     >
                       {t(
@@ -363,7 +501,7 @@ export function ModerationQueue() {
                     </span>
                   )}
                   <span className={cm.cn(cm.flex1)} />
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {formatRelative(item.flagged_at)}
                   </span>
                 </header>
@@ -372,7 +510,8 @@ export function ModerationQueue() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      'text-on-surface tracking-tight',
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {item.title}
@@ -381,7 +520,8 @@ export function ModerationQueue() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                       style={{ fontFamily: 'var(--mol-font-serif, Georgia, serif)' }}
                     >
@@ -392,7 +532,8 @@ export function ModerationQueue() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.textSize('xs'),
-                      'text-on-surface-variant flex-wrap',
+                      cm.textColor('on-surface-variant'),
+                      cm.flexWrap('wrap'),
                     )}
                   >
                     {item.reason && (
@@ -416,7 +557,10 @@ export function ModerationQueue() {
                     {item.subject && (
                       <Link
                         to={`/u/${item.subject.username}`}
-                        className={cm.cn('text-primary hover:underline')}
+                        className={cm.cn(
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                        )}
                       >
                         {`@${item.subject.username}`}
                       </Link>
@@ -424,14 +568,20 @@ export function ModerationQueue() {
                     {item.thread && (
                       <Link
                         to={`/t/${item.thread.slug ?? item.thread.id}`}
-                        className={cm.cn('text-on-surface-variant hover:text-primary truncate')}
+                        className={cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.textTruncate,
+                        )}
                       >
                         ↗ {item.thread.title}
                       </Link>
                     )}
                   </div>
                 </div>
-                <footer className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                <footer
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                >
                   {decision ? (
                     <span
                       className={cm.cn(
@@ -439,10 +589,20 @@ export function ModerationQueue() {
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'inline-flex items-center gap-1 text-xs uppercase tracking-widest bg-success-light text-success',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('success-light'),
+                        cm.textColor('success'),
                       )}
                     >
-                      <span className="material-symbols-outlined text-[14px]" aria-hidden>
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                        aria-hidden
+                      >
                         check_circle
                       </span>
                       {t(
@@ -462,11 +622,22 @@ export function ModerationQueue() {
                           cm.sp('py', 1),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'inline-flex items-center gap-2 text-xs uppercase tracking-widest transition-colors min-h-10 md:min-h-0',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(2),
+                          cm.textSize('xs'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.transition('colors'),
+                          cm.minH(10),
+                          cm.when({ from: 'md' }).minH(0),
                           action.className,
                         )}
                       >
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden>
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                          aria-hidden
+                        >
                           {action.icon}
                         </span>
                         {t(

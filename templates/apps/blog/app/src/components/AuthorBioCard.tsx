@@ -45,27 +45,45 @@ function AuthorBioCard() {
   const bio = post?.author_bio || bioFromOauth || null
 
   return (
-    <section className={cm.cn(cm.mxAuto, 'max-w-[680px]', 'mb-20')} data-mol-id="post-author-card">
+    <section
+      className={cm.cn(cm.mxAuto, cm.maxW({ px: 680 }), cm.sp('mb', 20))}
+      data-mol-id="post-author-card"
+    >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'xl' }),
           cm.sp('p', 8),
-          'bg-surface-container-low rounded-xl md:flex-row md:items-start',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('start'),
         )}
       >
         <div
           aria-hidden="true"
-          className={cm.cn(cm.w(24), cm.h(24), cm.roundedFull, 'bg-surface-container-high')}
+          className={cm.cn(
+            cm.w(24),
+            cm.h(24),
+            cm.roundedFull,
+            cm.bgColor('surface-container-high'),
+          )}
         />
-        <div className={cm.cn(cm.flex1, cm.textCenter, 'md:text-left')}>
+        <div className={cm.cn(cm.flex1, cm.textCenter, cm.when({ from: 'md' }).textAlign('left'))}>
           <div
             className={cm.cn(
               cm.flex({ direction: 'col', justify: 'between', gap: 'md' }),
               cm.sp('mb', 3),
-              'md:flex-row md:items-center',
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.when({ from: 'md' }).alignItems('center'),
             )}
           >
-            <h3 className={cm.cn(cm.textSize('2xl'), 'font-headline font-extrabold')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontFamily('headline'),
+                cm.fontWeight('extrabold'),
+              )}
+            >
               {t(
                 'authorBioCard.byline',
                 { name: displayName },
@@ -78,7 +96,9 @@ function AuthorBioCard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mb', 4),
-                'font-body text-on-surface-variant leading-relaxed',
+                cm.fontFamily('body'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
               data-mol-id="post-author-bio"
             >

@@ -37,20 +37,29 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'h-6 w-6' : size === 'lg' ? 'h-8 w-8' : 'h-7 w-7'
-  const iconSize = size === 'sm' ? 'text-sm' : 'text-base'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.h(6), cm.w(6))
+      : size === 'lg'
+        ? cm.cn(cm.h(8), cm.w(8))
+        : cm.cn(cm.h(7), cm.w(7))
+  const iconSize = size === 'sm' ? cm.textSize('sm') : cm.textSize('base')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'rounded-lg shadow-md shrink-0 text-white',
+          cm.cornerRadius('lg'),
+          cm.shadow('md'),
+          cm.flexShrink(0),
+          cm.textColor('white'),
         )}
         style={{
           background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
@@ -60,9 +69,12 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          'italic font-light tracking-tight whitespace-nowrap',
+          cm.italic,
+          cm.fontWeight('light'),
+          cm.letterSpacing('tight'),
+          cm.whiteSpace('nowrap'),
           textSize,
-          invert ? 'text-surface' : 'text-on-surface',
+          invert ? cm.textColor('surface') : cm.textColor('on-surface'),
         )}
         style={{ fontFamily: 'var(--font-headline)' }}
       >
@@ -72,7 +84,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

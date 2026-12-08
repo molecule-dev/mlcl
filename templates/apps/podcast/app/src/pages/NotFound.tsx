@@ -20,7 +20,8 @@ export function NotFound() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-container-low text-on-surface',
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
       )}
     >
       <main
@@ -28,33 +29,42 @@ export function NotFound() {
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.flex1,
           cm.sp('p', 8),
-          'text-center space-y-4',
+          cm.textAlign('center'),
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '404 — signal lost' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t(
             'notFound.heading',
             { app: APP_NAME },
             { defaultValue: "This page isn't in {{app}}'s feed" },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.maxW('md'))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('md'))}>
           {t(
             'notFound.body',
             {},
             { defaultValue: 'The page you were looking for may have been moved or removed.' },
           )}
         </p>
-        <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }) + ' justify-center'}>
+        <div
+          className={
+            cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }) +
+            ' ' +
+            cm.justifyContent('center')
+          }
+        >
           <Link
             to="/discover"
             className={cm.cn(
@@ -62,7 +72,9 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
             )}
           >
             {t('notFound.browseCta', {}, { defaultValue: 'Browse shows' })}
@@ -74,7 +86,9 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border-2 border-outline-variant',
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('outline-variant'),
             )}
           >
             {t('notFound.homeCta', {}, { defaultValue: 'Go home' })}

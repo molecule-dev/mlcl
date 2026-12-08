@@ -91,17 +91,30 @@ export function Calendar() {
   return (
     <div className={cm.stack(8)} data-testid="calendar-root">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.stack(1)}>
-          <span className={cm.cn('text-[11px] font-black uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
           </span>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -115,7 +128,9 @@ export function Calendar() {
               { defaultValue: 'Calendar — week of {{week}}' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'calendar.body',
               {},
@@ -131,13 +146,20 @@ export function Calendar() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(3))}
+      >
         <StatPill
           icon="event"
           tone="primary"
@@ -161,14 +183,19 @@ export function Calendar() {
       <section
         data-testid="calendar-grid"
         className={cm.cn(
-          'overflow-x-auto rounded-2xl bg-surface-container-lowest border border-outline-variant/10',
+          cm.overflow('auto', 'x'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
         )}
       >
-        <div className={cm.cn('min-w-[920px]')}>
+        <div className={cm.cn(cm.minW({ px: 920 }))}>
           <div
             className={cm.cn(
               cm.grid({ cols: 7, gap: 'none' }),
-              'border-b border-outline-variant/15',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             {DAY_LABELS.map((day, idx) => {
@@ -180,13 +207,17 @@ export function Calendar() {
                   className={cm.cn(
                     cm.sp('p', 3),
                     cm.stack(0),
-                    'text-center',
-                    idx === (new Date().getDay() + 6) % 7 && 'bg-primary-container/40',
+                    cm.textAlign('center'),
+                    idx === (new Date().getDay() + 6) % 7 && cm.bgColor('primary-container', 40),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`calendar.day_${day}`, {}, { defaultValue: day })}
@@ -195,7 +226,9 @@ export function Calendar() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      idx === (new Date().getDay() + 6) % 7 ? 'text-primary' : 'text-on-surface',
+                      idx === (new Date().getDay() + 6) % 7
+                        ? cm.textColor('primary')
+                        : cm.textColor('on-surface'),
                     )}
                   >
                     {date.getDate()}
@@ -204,7 +237,7 @@ export function Calendar() {
               )
             })}
           </div>
-          <div className={cm.cn(cm.grid({ cols: 7, gap: 'none' }), 'min-h-[280px]')}>
+          <div className={cm.cn(cm.grid({ cols: 7, gap: 'none' }), cm.minH({ px: 280 }))}>
             {DAY_LABELS.map((_, dayIdx) => {
               const dayEvents = eventsThisWeek.filter((e) => e.day === dayIdx).slice(0, 6)
               return (
@@ -213,12 +246,22 @@ export function Calendar() {
                   className={cm.cn(
                     cm.sp('p', 2),
                     cm.stack(2),
-                    'border-r border-outline-variant/10 last:border-r-0',
+                    cm.borderWidth(undefined, 'right'),
+                    cm.borderColor('outline-variant', undefined, 10),
+                    cm.when({ last: true }).borderWidth(0, 'right'),
                   )}
                   data-testid={`calendar-column-${dayIdx}`}
                 >
                   {dayEvents.length === 0 ? (
-                    <div className={cm.cn('text-[10px] text-on-surface-variant/60 italic')}>—</div>
+                    <div
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('on-surface-variant', 60),
+                        cm.italic,
+                      )}
+                    >
+                      —
+                    </div>
                   ) : (
                     dayEvents.map((e) => (
                       <Link
@@ -228,24 +271,31 @@ export function Calendar() {
                         className={cm.cn(
                           cm.sp('px', 2),
                           cm.sp('py', 1.5),
-                          'rounded-lg shadow-sm overflow-hidden block',
+                          cm.cornerRadius('lg'),
+                          cm.shadow('sm'),
+                          cm.overflow('hidden'),
+                          cm.display('block'),
                           e.kind === 'class'
-                            ? 'bg-primary text-on-primary'
-                            : 'bg-secondary text-on-secondary',
+                            ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                            : cm.cn(cm.bgColor('secondary'), cm.textColor('on-secondary')),
                         )}
                       >
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'leading-tight',
+                            cm.lineHeight('tight'),
                           )}
                         >
                           {e.title}
                         </p>
                         <p
                           className={cm.cn(
-                            'text-[10px] uppercase tracking-widest opacity-90 font-bold',
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.opacity(90),
+                            cm.fontWeight('bold'),
                           )}
                         >
                           {e.kind}
@@ -272,21 +322,25 @@ export function Calendar() {
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('calendar.agendaTitle', {}, { defaultValue: "Today's agenda" })}
         </h2>
         <div className={cm.stack(3)} data-testid="calendar-agenda">
           {loading ? (
-            <div className={cm.cn(cm.sp('p', 4), 'text-on-surface-variant')}>
+            <div className={cm.cn(cm.sp('p', 4), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </div>
           ) : todayEvents.length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-lowest text-on-surface-variant text-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
               )}
             >
               {t('calendar.noToday', {}, { defaultValue: 'Nothing on the agenda today.' })}

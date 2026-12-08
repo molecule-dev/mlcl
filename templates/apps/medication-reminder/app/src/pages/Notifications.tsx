@@ -103,7 +103,8 @@ export function Notifications() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mb', 6),
-          'gap-4 flex-wrap',
+          cm.gap(4),
+          cm.flexWrap('wrap'),
         )}
       >
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
@@ -119,7 +120,10 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {marking
@@ -133,17 +137,17 @@ export function Notifications() {
         )}
       </header>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('notifications.empty', {}, { defaultValue: 'No notifications.' })}
         </p>
       ) : (
-        <div className="max-w-3xl">
+        <div className={cm.maxW('3xl')}>
           <NotificationFeed
             items={items}
             ariaLabel={t('notifications.heading', {}, { defaultValue: 'Notifications' })}

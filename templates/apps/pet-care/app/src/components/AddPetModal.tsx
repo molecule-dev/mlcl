@@ -118,9 +118,12 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
     <div
       role="presentation"
       className={cm.cn(
-        'fixed inset-0 z-50',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
         cm.flex({ align: 'center', justify: 'center' }),
-        'bg-foreground/50 p-4',
+        cm.bgColor('foreground', 50),
+        cm.sp('p', 4),
       )}
       data-mol-id="modal-add-pet"
       onClick={(e) => {
@@ -133,7 +136,13 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
         aria-labelledby="add-pet-title"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-xl w-full max-w-md max-h-[90vh] overflow-auto',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('xl'),
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.maxH({ vh: 90 }),
+          cm.overflow('auto'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
@@ -146,7 +155,8 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
             className={cm.cn(
               'material-symbols-outlined',
               cm.sp('p', 1),
-              'rounded-full hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
             aria-label={t('common.close', {}, { defaultValue: 'Close' })}
           >
@@ -165,7 +175,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.name', {}, { defaultValue: 'Name' })}
@@ -180,7 +192,10 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
@@ -190,7 +205,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('addPet.species', {}, { defaultValue: 'Species' })}
@@ -204,7 +221,10 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             >
               {SPECIES.map((s) => (
@@ -220,7 +240,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('addPet.breed', {}, { defaultValue: 'Breed (optional)' })}
@@ -234,7 +256,10 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
@@ -244,7 +269,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('addPet.dob', {}, { defaultValue: 'Date of birth (optional)' })}
@@ -259,7 +286,10 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
@@ -269,7 +299,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('addPet.photo', {}, { defaultValue: 'Photo URL (optional)' })}
@@ -285,7 +317,10 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
@@ -294,7 +329,10 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-error-container bg-error-container rounded-lg p-3',
+                cm.textColor('on-error-container'),
+                cm.bgColor('error-container'),
+                cm.cornerRadius('lg'),
+                cm.sp('p', 3),
               )}
               role="alert"
             >
@@ -311,7 +349,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg text-on-surface-variant hover:bg-surface-container',
+                cm.cornerRadius('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -324,7 +364,9 @@ export function AddPetModal({ open, onClose, onCreated }: Props) {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-lg text-white disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 background:

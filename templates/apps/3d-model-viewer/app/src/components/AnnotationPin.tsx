@@ -21,7 +21,10 @@ function AnnotationPin() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center' }),
         cm.cursorPointer,
-        'absolute top-[30%] left-[45%] group',
+        cm.position('absolute'),
+        cm.offset('top', { percent: 30 }),
+        cm.offset('left', { percent: 45 }),
+        'group',
       )}
       onClick={() => setSelected((s) => !s)}
     >
@@ -33,32 +36,75 @@ function AnnotationPin() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'bg-tertiary border-2 text-on-tertiary font-label shadow-[0_0_15px_rgba(245,158,11,0.5)] z-10 group-hover:scale-110 transition-transform',
-          selected ? 'border-tertiary ring-2 ring-tertiary/60' : 'border-surface',
+          cm.bgColor('tertiary'),
+          cm.borderWidth(2),
+          cm.textColor('on-tertiary'),
+          cm.fontFamily('label'),
+          cm.shadow({ x: 0, y: 0, blur: 15, color: { rgb: [245, 158, 11], alpha: 0.5 } }),
+          cm.zIndex(10),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
+          selected
+            ? cm.cn(cm.borderColor('tertiary'), cm.ring(2), cm.ringColor('tertiary', 60))
+            : cm.borderColor('surface'),
         )}
       >
         {t('annotationPin.pinNumber', { number: 1 }, { defaultValue: '{{number}}' })}
       </div>
       <div
-        className={cm.cn(cm.h(16), 'w-[1px] border-l border-dashed border-tertiary/50 -mt-2 z-0')}
+        className={cm.cn(
+          cm.h(16),
+          cm.w({ px: 1 }),
+          cm.borderWidth(undefined, 'left'),
+          cm.borderStyle('dashed'),
+          cm.borderColor('tertiary', undefined, 50),
+          cm.sp('mt', -2),
+          cm.zIndex(0),
+        )}
       ></div>
       <div
         className={cm.cn(
           cm.sp('p', 3),
-          selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
-          'absolute top-8 left-4 bg-surface-container-highest/90 backdrop-blur-md border border-outline-variant/15 rounded-lg shadow-2xl shadow-black/40 min-w-[150px] transition-all duration-200 pointer-events-none z-20',
+          selected
+            ? cm.opacity(100)
+            : cm.cn(cm.opacity(0), cm.when({ group: 'hover' }).opacity(100)),
+          cm.position('absolute'),
+          cm.offset('top', 8),
+          cm.offset('left', 4),
+          cm.bgColor('surface-container-highest', 90),
+          cm.backdropBlur('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.cornerRadius('lg'),
+          cm.shadow('2xl'),
+          cm.shadowColor('black', 40),
+          cm.minW({ px: 150 }),
+          cm.transition('all'),
+          cm.duration(200),
+          cm.pointerEvents('none'),
+          cm.zIndex(20),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 1),
-            'font-label text-tertiary block uppercase tracking-wider',
+            cm.fontFamily('label'),
+            cm.textColor('tertiary'),
+            cm.display('block'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('annotationPin.regionLabel', {}, { defaultValue: 'Horn Base' })}
         </span>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-body')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('body'),
+          )}
+        >
           {t(
             'annotationPin.stressPointNote',
             { level: 3 },

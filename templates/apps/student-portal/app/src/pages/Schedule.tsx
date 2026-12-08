@@ -8,29 +8,103 @@ import { unwrapList } from '../lib/unwrap.js'
 
 /** Per-subject block tint, the legend dot, and the accent bar color (read by `cm.accentCard({ tone: 'custom' })`). */
 const SUBJECT_STYLE: Record<string, { bg: string; dot: string; accent: string }> = {
-  math: { bg: 'bg-blue-500/10', dot: 'bg-blue-500', accent: 'var(--color-blue-500)' },
-  science: { bg: 'bg-green-600/10', dot: 'bg-green-600', accent: 'var(--color-green-600)' },
-  english: { bg: 'bg-violet-500/10', dot: 'bg-violet-500', accent: 'var(--color-violet-500)' },
-  history: { bg: 'bg-amber-500/10', dot: 'bg-amber-500', accent: 'var(--color-amber-500)' },
-  art: { bg: 'bg-pink-500/10', dot: 'bg-pink-500', accent: 'var(--color-pink-500)' },
-  pe: { bg: 'bg-teal-500/10', dot: 'bg-teal-500', accent: 'var(--color-teal-500)' },
-  language: { bg: 'bg-orange-500/10', dot: 'bg-orange-500', accent: 'var(--color-orange-500)' },
+  math: {
+    get bg() {
+      return getClassMap().bgColor('blue-500', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('blue-500')
+    },
+    accent: 'var(--color-blue-500)',
+  },
+  science: {
+    get bg() {
+      return getClassMap().bgColor('green-600', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('green-600')
+    },
+    accent: 'var(--color-green-600)',
+  },
+  english: {
+    get bg() {
+      return getClassMap().bgColor('violet-500', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('violet-500')
+    },
+    accent: 'var(--color-violet-500)',
+  },
+  history: {
+    get bg() {
+      return getClassMap().bgColor('amber-500', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('amber-500')
+    },
+    accent: 'var(--color-amber-500)',
+  },
+  art: {
+    get bg() {
+      return getClassMap().bgColor('pink-500', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('pink-500')
+    },
+    accent: 'var(--color-pink-500)',
+  },
+  pe: {
+    get bg() {
+      return getClassMap().bgColor('teal-500', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('teal-500')
+    },
+    accent: 'var(--color-teal-500)',
+  },
+  language: {
+    get bg() {
+      return getClassMap().bgColor('orange-500', 10)
+    },
+    dot: 'bg-orange-500',
+    accent: 'var(--color-orange-500)',
+  },
   other: {
-    bg: 'bg-gray-500/10',
-    dot: 'bg-border-secondary',
+    get bg() {
+      return getClassMap().bgColor('gray-500', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('border-secondary')
+    },
     accent: 'var(--color-border-secondary)',
   },
 }
 
 const SUBJECT_LABEL: Record<string, string> = {
-  math: 'text-blue-700',
-  science: 'text-success',
-  english: 'text-violet-700',
-  history: 'text-warning',
-  art: 'text-pink-700',
-  pe: 'text-teal-700',
-  language: 'text-orange-700',
-  other: 'text-foreground',
+  get math() {
+    return getClassMap().textColor('blue-700')
+  },
+  get science() {
+    return getClassMap().textColor('success')
+  },
+  get english() {
+    return getClassMap().textColor('violet-700')
+  },
+  get history() {
+    return getClassMap().textColor('warning')
+  },
+  get art() {
+    return getClassMap().textColor('pink-700')
+  },
+  get pe() {
+    return getClassMap().textColor('teal-700')
+  },
+  get language() {
+    return getClassMap().textColor('orange-700')
+  },
+  get other() {
+    return getClassMap().textColor('foreground')
+  },
 }
 
 interface Period {
@@ -140,16 +214,29 @@ export function Schedule() {
       >
         <div>
           <p
-            className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('schedule.eyebrow', {}, { defaultValue: 'Spring term' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('schedule.title', {}, { defaultValue: 'Weekly schedule' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'schedule.subtitle',
               {},
@@ -164,7 +251,8 @@ export function Schedule() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
-            'rounded-full bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           {DAYS.map((d, i) => (
@@ -177,10 +265,17 @@ export function Schedule() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('xs'),
-                'rounded-full font-bold uppercase tracking-widest transition-colors',
+                cm.cornerRadius('full'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 activeDay === i
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {t(`schedule.day.${d.toLowerCase()}`, {}, { defaultValue: d })}
@@ -191,19 +286,24 @@ export function Schedule() {
 
       <section
         ref={gridScrollRef}
-        className={cm.cn(cm.sp('p', 5), 'rounded-2xl overflow-x-auto bg-[--color-schedule-card]')}
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.cornerRadius('2xl'),
+          cm.overflow('auto', 'x'),
+          cm.bgColor({ var: '--color-schedule-card' }),
+        )}
       >
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('schedule.loading', {}, { defaultValue: 'Loading schedule…' })}
           </p>
         ) : periods.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('schedule.empty', {}, { defaultValue: 'No classes scheduled.' })}
           </p>
         ) : (
           <div
-            className={cm.cn('grid')}
+            className={cm.cn(cm.display('grid'))}
             style={{ gridTemplateColumns: '120px repeat(5, minmax(180px, 1fr))', gap: '12px' }}
           >
             <div />
@@ -213,8 +313,11 @@ export function Schedule() {
                 className={cm.cn(
                   cm.textCenter,
                   cm.sp('py', 2),
-                  'text-[10px] font-black uppercase tracking-widest',
-                  activeDay === i ? 'text-primary' : 'text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  activeDay === i ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`schedule.day.${d.toLowerCase()}`, {}, { defaultValue: d })}
@@ -229,7 +332,13 @@ export function Schedule() {
       </section>
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('schedule.legendTitle', {}, { defaultValue: 'Subject legend' })}
         </h2>
         <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'sm' }))}>
@@ -241,7 +350,11 @@ export function Schedule() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full bg-surface-container-low font-bold uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-low'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 tone,
               )}
             >
@@ -275,16 +388,40 @@ function PeriodRow({
           cm.flex({ direction: 'col' }),
           cm.sp('px', 3),
           cm.sp('py', 4),
-          'rounded-xl bg-surface text-on-surface',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       >
-        <span className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {period.label}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'font-bold tabular-nums text-on-surface mt-1')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+            cm.sp('mt', 1),
+          )}
+        >
           {period.start}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'tabular-nums text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {period.end}
         </span>
       </div>
@@ -298,7 +435,12 @@ function PeriodRow({
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.textSize('xs'),
-                'rounded-xl bg-surface/60 text-on-surface-variant border border-dashed border-outline-variant/40',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface', 60),
+                cm.textColor('on-surface-variant'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               {t('schedule.empty', {}, { defaultValue: 'Free' })}
@@ -311,22 +453,33 @@ function PeriodRow({
             className={cm.cn(
               cm.sp('p', 3),
               cm.accentCard({ tone: 'custom' }),
-              'rounded-xl shadow-sm transition-shadow hover:shadow-md',
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+              cm.transition('shadow'),
+              cm.when({ on: 'hover' }).shadow('md'),
               SUBJECT_STYLE[block.subject]?.bg ?? '',
-              activeDay === i ? 'ring-2 ring-primary/30' : '',
+              activeDay === i ? cm.cn(cm.ring(2), cm.ringColor('primary', 30)) : '',
             )}
             style={{
               ['--mol-accent' as string]:
                 SUBJECT_STYLE[block.subject]?.accent ?? 'var(--color-border-secondary)',
             }}
           >
-            <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {block.className}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {block.teacher} · {block.room}
             </p>
-            <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'mt-2')}>{block.subject}</p>
+            <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.sp('mt', 2))}>
+              {block.subject}
+            </p>
           </div>
         )
       })}

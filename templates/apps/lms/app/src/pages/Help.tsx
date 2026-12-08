@@ -28,7 +28,7 @@ export function Help() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'))}>
             {t('help.studentsTitle', {}, { defaultValue: 'For students' })}
           </h2>
-          <ul className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+          <ul className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}>
             <li>
               {t(
                 'help.studentsItem1',
@@ -81,7 +81,10 @@ export function Help() {
           </h2>
           <div className={cm.flex({ gap: 4, align: 'center' })}>
             <LegalModalLinks
-              linkClassName={cm.cn('text-primary hover:underline')}
+              linkClassName={cm.cn(
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               appName={APP_NAME}
               loadContent={loadContent}
               privacyLabel={t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}

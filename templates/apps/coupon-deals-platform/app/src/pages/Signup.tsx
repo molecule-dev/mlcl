@@ -99,7 +99,9 @@ export function Signup() {
             to="/login"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:underline underline-offset-4',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -110,11 +112,11 @@ export function Signup() {
       <form
         data-mol-id="signup-form"
         onSubmit={handleSubmit}
-        className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+        className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
       >
         {error && <AuthAlert tone="error">{error}</AuthAlert>}
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2')}>
+        <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(2))}>
           <AuthTextField
             id="firstName"
             label={t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -174,7 +176,7 @@ export function Signup() {
           label={t('signup.submit', {}, { defaultValue: 'Create account and start saving' })}
         />
 
-        <p className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'signup.legalPrefix',
             {},
@@ -183,7 +185,11 @@ export function Signup() {
           <button
             type="button"
             onClick={openTerms}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
           </button>{' '}
@@ -191,7 +197,11 @@ export function Signup() {
           <button
             type="button"
             onClick={openPrivacy}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
           </button>

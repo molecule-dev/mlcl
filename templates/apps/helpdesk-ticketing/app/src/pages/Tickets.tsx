@@ -145,7 +145,16 @@ function Tickets() {
     >
       {/* Content Canvas — the top bar is in flow (sticky), so no fixed-bar
           clearance offsets are needed. */}
-      <section className={cm.cn(cm.flex1, cm.stack(10), 'px-4 md:p-8 pt-4 md:pt-8')}>
+      <section
+        className={cm.cn(
+          cm.flex1,
+          cm.stack(10),
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.sp('pt', 4),
+          cm.when({ from: 'md' }).sp('pt', 8),
+        )}
+      >
         {/* Filter Bar */}
         <TicketsFilterBar
           statusFilter={statusFilter}

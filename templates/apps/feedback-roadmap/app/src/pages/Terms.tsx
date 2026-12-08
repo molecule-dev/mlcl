@@ -118,14 +118,20 @@ export function Terms() {
           >
             <h2
               id={section.titleKey}
-              className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(section.titleKey, {}, { defaultValue: section.titleDefault })}
             </h2>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant leading-relaxed whitespace-pre-wrap',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+                cm.whiteSpace('pre-wrap'),
               )}
             >
               {t(section.bodyKey, {}, { defaultValue: section.bodyDefault })}
@@ -138,17 +144,26 @@ export function Terms() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'xs' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface-container-low/40',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low', 40),
           )}
         >
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t(
               'terms.officeTitle',
               { appName: APP_NAME },
               { defaultValue: '{{appName}} Legal & Compliance Office' },
             )}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'terms.officeBody',
               {},

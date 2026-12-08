@@ -19,19 +19,79 @@ interface Notification {
 }
 
 const TYPE_THEME: Record<string, { icon: string; tint: string }> = {
-  booking_request: { icon: 'pending_actions', tint: 'text-accent-on-surface' },
-  booking_confirmed: { icon: 'event_available', tint: 'text-success' },
-  booking_cancelled: { icon: 'event_busy', tint: 'text-error' },
-  host_message: { icon: 'forum', tint: 'text-primary-dark' },
+  booking_request: {
+    icon: 'pending_actions',
+    get tint() {
+      return getClassMap().textColor('accent-on-surface')
+    },
+  },
+  booking_confirmed: {
+    icon: 'event_available',
+    get tint() {
+      return getClassMap().textColor('success')
+    },
+  },
+  booking_cancelled: {
+    icon: 'event_busy',
+    get tint() {
+      return getClassMap().textColor('error')
+    },
+  },
+  host_message: {
+    icon: 'forum',
+    get tint() {
+      return getClassMap().textColor('primary-dark')
+    },
+  },
   message: { icon: 'forum', tint: 'text-primary-dark' },
-  price_drop: { icon: 'trending_down', tint: 'text-error' },
-  review_received: { icon: 'reviews', tint: 'text-warning' },
-  payout: { icon: 'payments', tint: 'text-success' },
-  trip_reminder: { icon: 'luggage', tint: 'text-primary-dark' },
-  security_alert: { icon: 'shield_lock', tint: 'text-error' },
-  welcome: { icon: 'auto_awesome', tint: 'text-primary-dark' },
-  editor_pick: { icon: 'star', tint: 'text-warning' },
-  system: { icon: 'info', tint: 'text-on-surface-variant' },
+  price_drop: {
+    icon: 'trending_down',
+    get tint() {
+      return getClassMap().textColor('error')
+    },
+  },
+  review_received: {
+    icon: 'reviews',
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  payout: {
+    icon: 'payments',
+    get tint() {
+      return getClassMap().textColor('success')
+    },
+  },
+  trip_reminder: {
+    icon: 'luggage',
+    get tint() {
+      return getClassMap().textColor('primary-dark')
+    },
+  },
+  security_alert: {
+    icon: 'shield_lock',
+    get tint() {
+      return getClassMap().textColor('error')
+    },
+  },
+  welcome: {
+    icon: 'auto_awesome',
+    get tint() {
+      return getClassMap().textColor('primary-dark')
+    },
+  },
+  editor_pick: {
+    icon: 'star',
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  system: {
+    icon: 'info',
+    get tint() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
 }
 
 function themeFor(type: string): { icon: string; tint: string } {
@@ -144,7 +204,9 @@ export function Notifications() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('nav.activity', {}, { defaultValue: 'Activity' })}
@@ -154,13 +216,14 @@ export function Notifications() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'notifications.subheading',
             { count: unreadCount },
@@ -175,7 +238,8 @@ export function Notifications() {
               cm.sp('mt', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary-dark hover:underline',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('common.markAllAsRead', {}, { defaultValue: 'Mark all as read' })}
@@ -194,10 +258,20 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(`notifications.filter.${f}`, {}, { defaultValue: FILTER_LABEL[f] })}
@@ -206,9 +280,9 @@ export function Notifications() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('notifications.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
@@ -220,7 +294,11 @@ export function Notifications() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             notifications_off
@@ -237,7 +315,14 @@ export function Notifications() {
             const cardClass = cm.cn(
               cm.sp('p', 4),
               cm.flex({ align: 'start', gap: 'md' }),
-              'block bg-surface rounded-2xl shadow-sm hover:shadow-md transition-all w-full text-left',
+              cm.display('block'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('all'),
+              cm.w('full'),
+              cm.textAlign('left'),
               cm.accentCard({ tone: 'custom' }),
             )
             // The bar stays laid out on read rows so the cards line up; it only shows while unread.
@@ -252,7 +337,8 @@ export function Notifications() {
                     cm.h(11),
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'shrink-0 bg-surface-container-low',
+                    cm.flexShrink(0),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <span
@@ -262,7 +348,7 @@ export function Notifications() {
                     {n.icon ?? theme.icon}
                   </span>
                 </span>
-                <div className={'flex-1 min-w-0'}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                     <p
                       className={cm.cn(cm.fontWeight('bold'))}
@@ -273,7 +359,9 @@ export function Notifications() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant tabular-nums shrink-0',
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                        cm.flexShrink(0),
                       )}
                     >
                       {fmtRelative(iso)}
@@ -284,7 +372,8 @@ export function Notifications() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {n.body}

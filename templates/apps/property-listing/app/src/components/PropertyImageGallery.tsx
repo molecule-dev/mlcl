@@ -61,17 +61,30 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
   const thumbs = photos.length > 1 ? photos.slice(1, 5) : []
   return (
     <section
-      className={cm.cn(cm.grid({ cols: 12, gap: 'md' }), cm.sp('mb', 12), 'h-auto md:h-[500px]')}
+      className={cm.cn(
+        cm.grid({ cols: 12, gap: 'md' }),
+        cm.sp('mb', 12),
+        cm.h('auto'),
+        cm.when({ from: 'md' }).h({ px: 500 }),
+      )}
       data-mol-id="gallery-section"
     >
       <div
         className={cm.cn(
-          'col-span-12 md:col-span-8 relative rounded-xl overflow-hidden group h-64 sm:h-80 md:h-full',
+          cm.columnSpan(12),
+          cm.when({ from: 'md' }).columnSpan(8),
+          cm.position('relative'),
+          cm.cornerRadius('xl'),
+          cm.overflow('hidden'),
+          'group',
+          cm.h(64),
+          cm.when({ from: 'sm' }).h(80),
+          cm.when({ from: 'md' }).h('full'),
         )}
       >
         <button
           type="button"
-          className={cm.cn(cm.w('full'), cm.h('full'), cm.cursorPointer, 'block')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.cursorPointer, cm.display('block'))}
           onClick={() => setIsLightboxOpen(true)}
           aria-label={
             count > 1
@@ -84,7 +97,10 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-700 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(700),
+              cm.when({ group: 'hover' }).scale(105),
             )}
             src={heroSrc}
           />
@@ -95,7 +111,12 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.roundedFull,
-              'absolute top-6 left-6 bg-surface/80 backdrop-blur-md shadow-lg',
+              cm.position('absolute'),
+              cm.offset('top', 6),
+              cm.offset('left', 6),
+              cm.bgColor('surface', 80),
+              cm.backdropBlur('md'),
+              cm.shadow('lg'),
             )}
           >
             <span
@@ -103,7 +124,7 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                 cm.textPrimary,
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'font-headline',
+                cm.fontFamily('headline'),
               )}
             >
               {fmtPrice(price)}
@@ -116,8 +137,19 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
       {count > 1 && (
         <div
           className={cm.cn(
-            'col-span-12 md:hidden flex gap-2 overflow-x-auto pb-1 -mt-2',
-            '[&>button]:shrink-0 [&>button]:w-20 [&>button]:h-16 [&>button]:relative [&>button]:rounded-lg [&>button]:overflow-hidden',
+            cm.columnSpan(12),
+            cm.hiddenFrom('md'),
+            cm.display('flex'),
+            cm.gap(2),
+            cm.overflow('auto', 'x'),
+            cm.sp('pb', 1),
+            cm.sp('mt', -2),
+            cm.when({ children: 'button' }).flexShrink(0),
+            cm.when({ children: 'button' }).w(20),
+            cm.when({ children: 'button' }).h(16),
+            cm.when({ children: 'button' }).position('relative'),
+            cm.when({ children: 'button' }).cornerRadius('lg'),
+            cm.when({ children: 'button' }).overflow('hidden'),
           )}
           data-mol-id="gallery-mobile-strip"
         >
@@ -133,11 +165,14 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                 { defaultValue: 'Show photo {{index}} of {{count}}' },
               )}
               aria-current={i === activePhoto}
-              className={cm.cn('block', i === activePhoto ? 'ring-2 ring-primary' : 'opacity-70')}
+              className={cm.cn(
+                cm.display('block'),
+                i === activePhoto ? cm.cn(cm.ring(2), cm.ringColor('primary')) : cm.opacity(70),
+              )}
             >
               <img
                 alt=""
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 src={photo}
               />
             </button>
@@ -148,16 +183,31 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
         <div
           className={cm.cn(
             cm.grid({ cols: 2, gap: 'md' }),
-            'hidden md:grid col-span-4 grid-rows-2',
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('grid'),
+            cm.columnSpan(4),
+            cm.gridRows(2),
           )}
         >
           {thumbs.map((photo, i) => {
             const isLast = i === thumbs.length - 1 && photos.length > 5
             return (
-              <div key={i} className={cm.cn('relative rounded-xl overflow-hidden')}>
+              <div
+                key={i}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.cornerRadius('xl'),
+                  cm.overflow('hidden'),
+                )}
+              >
                 <button
                   type="button"
-                  className={cm.cn(cm.w('full'), cm.h('full'), cm.cursorPointer, 'block')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.cursorPointer,
+                    cm.display('block'),
+                  )}
                   onClick={() => setActivePhoto(i + 1)}
                   aria-label={t(
                     'gallery.showPhotoN',
@@ -174,7 +224,8 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                     className={cm.cn(
                       cm.w('full'),
                       cm.h('full'),
-                      `object-cover${isLast ? ' blur-[2px] brightness-50' : ''}`,
+                      cm.objectFit('cover'),
+                      isLast && cm.cn(cm.blur({ px: 2 }), cm.brightness(50)),
                     )}
                     src={photo}
                   />
@@ -185,7 +236,9 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                     className={cm.cn(
                       cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
                       cm.fontWeight('semibold'),
-                      'absolute inset-0 text-white',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.textColor('white'),
                     )}
                     onClick={() => setIsLightboxOpen(true)}
                   >
@@ -220,7 +273,10 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('p', 4),
-            'fixed inset-0 z-50 bg-foreground/95',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.bgColor('foreground', 95),
           )}
         >
           <button
@@ -230,7 +286,11 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
               cm.textSize('3xl'),
               cm.sp('p', 2),
               cm.roundedFull,
-              'absolute top-4 right-4 text-inverse-on-surface hover:bg-surface/10',
+              cm.position('absolute'),
+              cm.offset('top', 4),
+              cm.offset('right', 4),
+              cm.textColor('inverse-on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 10),
             )}
             onClick={() => setIsLightboxOpen(false)}
           >
@@ -245,7 +305,18 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                 className={cm.cn(
                   cm.sp('p', 2),
                   cm.roundedFull,
-                  'absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 text-inverse-on-surface hover:bg-surface/10 min-w-11 min-h-11 flex items-center justify-center',
+                  cm.position('absolute'),
+                  cm.offset('left', 2),
+                  cm.when({ from: 'sm' }).offset('left', 4),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('inverse-on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.minW(11),
+                  cm.minH(11),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 onClick={() => showPhoto(activePhoto - 1)}
               >
@@ -260,7 +331,18 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                 className={cm.cn(
                   cm.sp('p', 2),
                   cm.roundedFull,
-                  'absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 text-inverse-on-surface hover:bg-surface/10 min-w-11 min-h-11 flex items-center justify-center',
+                  cm.position('absolute'),
+                  cm.offset('right', 2),
+                  cm.when({ from: 'sm' }).offset('right', 4),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('inverse-on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.minW(11),
+                  cm.minH(11),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 onClick={() => showPhoto(activePhoto + 1)}
               >
@@ -272,7 +354,12 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
           )}
           <img
             alt={t('gallery.lightboxAlt', {}, { defaultValue: 'Full gallery view' })}
-            className={cm.cn(cm.maxW('full'), 'relative max-h-full object-contain')}
+            className={cm.cn(
+              cm.maxW('full'),
+              cm.position('relative'),
+              cm.maxH('full'),
+              cm.objectFit('contain'),
+            )}
             src={heroSrc}
           />
           {count > 1 && (
@@ -282,7 +369,12 @@ function PropertyImageGallery({ photos: photosProp, title: titleProp, price }: G
                 cm.sp('py', 1),
                 cm.textSize('sm'),
                 cm.roundedFull,
-                'absolute bottom-4 left-1/2 -translate-x-1/2 bg-surface/20 text-inverse-on-surface',
+                cm.position('absolute'),
+                cm.offset('bottom', 4),
+                cm.offset('left', '1/2'),
+                cm.translateX('-1/2'),
+                cm.bgColor('surface', 20),
+                cm.textColor('inverse-on-surface'),
               )}
               data-mol-id="gallery-counter"
             >

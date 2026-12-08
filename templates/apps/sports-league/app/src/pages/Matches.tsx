@@ -199,17 +199,40 @@ export function Matches() {
   ]
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('matches.eyebrow', {}, { defaultValue: 'Matchday' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('matches.title', {}, { defaultValue: 'Matches' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {loading
             ? t('matches.loading', {}, { defaultValue: 'Pulling the slate…' })
             : t(
@@ -227,7 +250,11 @@ export function Matches() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('p', 1),
-          'rounded-full bg-surface-container-lowest border border-outline-variant/40 w-fit',
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.w('fit'),
         )}
       >
         {filters.map((f) => (
@@ -240,10 +267,14 @@ export function Matches() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'text-on-surface-variant hover:bg-surface-container-low',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  ),
             )}
           >
             {f.label}
@@ -251,7 +282,14 @@ export function Matches() {
         ))}
       </div>
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'xl' }).gridColumns(3),
+        )}
+      >
         {filtered.map((m) => (
           <MatchCard key={m.id} match={m} />
         ))}
@@ -261,7 +299,8 @@ export function Matches() {
               cm.sp('py', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'col-span-full text-on-surface-variant',
+              cm.columnSpan('full'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

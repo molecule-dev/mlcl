@@ -66,15 +66,27 @@ function ConversationListPanel({
       <header
         className={cm.cn(
           cm.sp('p', 4),
-          'border-b border-[color:var(--color-border)] sticky top-0 bg-surface z-10',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor({ var: '--color-border' }),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.bgColor('surface'),
+          cm.zIndex(10),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
         </h2>
       </header>
       {rows.length === 0 ? (
-        <p className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('conversationDetail.empty', {}, { defaultValue: 'No conversations yet.' })}
         </p>
       ) : (
@@ -323,25 +335,40 @@ function ConversationDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('p', 5),
-              'flex-wrap gap-3 border-b border-[color:var(--color-border)] bg-surface',
+              cm.flexWrap('wrap'),
+              cm.gap(3),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface'),
             )}
           >
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0 flex-1')}>
+            <div
+              className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0), cm.flexFactor(1))}
+            >
               <h1
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface truncate',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
                 )}
               >
                 {headerSubject}
               </h1>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTruncate,
+                )}
+              >
                 {conversation?.visitor_email || ''}
                 {conversation?.visitor_email && conversation?.priority ? ' · ' : ''}
                 {conversation?.priority ? `priority ${conversation.priority}` : ''}
               </p>
             </div>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
               <StatusPill
                 variant={
                   conversation?.status === 'closed'
@@ -364,7 +391,10 @@ function ConversationDetail() {
                   cm.sp('py', 1),
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'rounded-md bg-surface-secondary border border-[color:var(--color-border)]',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface-secondary'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
                 )}
               >
                 <option value="low">{t('priority.low', {}, { defaultValue: 'Low' })}</option>
@@ -385,7 +415,12 @@ function ConversationDetail() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'rounded-md bg-success/10 text-[var(--color-status-success-text)] hover:bg-success/15 transition-colors disabled:opacity-50',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('success', 10),
+                  cm.textColor({ var: '--color-status-success-text' }),
+                  cm.when({ on: 'hover' }).bgColor('success', 15),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {conversation?.status === 'closed'
@@ -400,7 +435,8 @@ function ConversationDetail() {
               cm.flex({ direction: 'col', gap: 4 }),
               cm.sp('p', 6),
               cm.flex1,
-              'overflow-y-auto bg-surface-secondary',
+              cm.overflow('auto', 'y'),
+              cm.bgColor('surface-secondary'),
             )}
             aria-label={t(
               'conversationDetail.threadAria',
@@ -414,18 +450,20 @@ function ConversationDetail() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'rounded bg-[var(--color-status-error-bg)] text-[var(--color-status-error-text)]',
+                  cm.cornerRadius('default'),
+                  cm.bgColor({ var: '--color-status-error-bg' }),
+                  cm.textColor({ var: '--color-status-error-text' }),
                 )}
               >
                 {error}
               </div>
             )}
             {loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('conversationDetail.loading', {}, { defaultValue: 'Loading messages…' })}
               </p>
             ) : messages.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'conversationDetail.noMessages',
                   {},
@@ -461,10 +499,12 @@ function ConversationDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 3 }),
               cm.sp('p', 5),
-              'border-t border-[color:var(--color-border)] bg-surface',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface'),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
               {[
                 {
                   key: 'reply' as const,
@@ -489,8 +529,12 @@ function ConversationDetail() {
                     cm.textSize('xs'),
                     cm.roundedFull,
                     composeMode === tab.key
-                      ? 'bg-primary text-white'
-                      : 'bg-surface-secondary text-on-surface-variant hover:text-primary',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                      : cm.cn(
+                          cm.bgColor('surface-secondary'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                 >
                   <span
@@ -508,7 +552,14 @@ function ConversationDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 2 }),
                 cm.sp('p', 4),
-                'rounded-xl border border-[color:var(--color-border)] bg-surface-secondary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-shadow',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
+                cm.bgColor('surface-secondary'),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
+                cm.when({ on: 'focus-within' }).ring(2),
+                cm.when({ on: 'focus-within' }).ringColor('primary', 15),
+                cm.transition('shadow'),
               )}
             >
               <textarea
@@ -536,7 +587,13 @@ function ConversationDetail() {
                 className={cm.cn(
                   cm.sp('p', 0),
                   cm.textSize('sm'),
-                  'w-full resize-none bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface',
+                  cm.w('full'),
+                  cm.resize('none'),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(0),
+                  cm.textColor('on-surface'),
                 )}
               />
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'end' }))}>
@@ -549,7 +606,15 @@ function ConversationDetail() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'rounded-md bg-gradient-to-r from-primary to-secondary text-white shadow-sm hover:shadow-md transition-all disabled:opacity-50',
+                    cm.cornerRadius('md'),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('secondary'),
+                    cm.textColor('white'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {sending

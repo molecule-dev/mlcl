@@ -34,18 +34,34 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
         textSize,
-        'font-black tracking-tighter leading-none truncate min-w-0',
-        footer ? 'text-[var(--daw-primary)]' : 'text-on-surface',
+        cm.fontWeight('black'),
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        cm.textTruncate,
+        cm.minW(0),
+        footer ? cm.textColor({ var: '--daw-primary' }) : cm.textColor('on-surface'),
         footer
           ? undefined
-          : "after:content-[''] after:ml-2 after:inline-block after:w-2 after:h-2" +
-              ' after:rounded-full after:bg-[var(--daw-secondary)] after:animate-pulse',
+          : cm.cn(
+              cm.when({ part: 'after' }).content(''),
+              cm.when({ part: 'after' }).sp('ml', 2),
+              cm.when({ part: 'after' }).display('inline-block'),
+              cm.when({ part: 'after' }).w(2),
+              cm.when({ part: 'after' }).h(2),
+            ) +
+              ' ' +
+              cm.cn(
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).bgColor({ var: '--daw-secondary' }),
+                cm.when({ part: 'after' }).animation('pulse'),
+              ),
       )}
     >
       {APP_NAME}
@@ -53,7 +69,12 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" data-mol-id="brand-wordmark-link" aria-label={APP_NAME} className="shrink-0">
+    <Link
+      to="/"
+      data-mol-id="brand-wordmark-link"
+      aria-label={APP_NAME}
+      className={cm.flexShrink(0)}
+    >
       {mark}
     </Link>
   )

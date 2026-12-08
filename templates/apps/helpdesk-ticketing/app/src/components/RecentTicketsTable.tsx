@@ -18,8 +18,22 @@ const PRIORITY_BADGE: Record<
   string,
   { cls: string; style?: { backgroundColor: string; color: string } }
 > = {
-  critical: { cls: 'bg-error-container text-on-error-container' },
-  high: { cls: 'bg-tertiary-fixed text-on-tertiary-fixed-variant' },
+  critical: {
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container'),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
+  },
+  high: {
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-fixed'),
+        getClassMap().textColor('on-tertiary-fixed-variant'),
+      )
+    },
+  },
   medium: {
     cls: '',
     style: {
@@ -27,15 +41,49 @@ const PRIORITY_BADGE: Record<
       color: 'var(--color-priority-medium-text)',
     },
   },
-  low: { cls: 'bg-success-light text-success' },
+  low: {
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
 }
 const STATUS_BADGE: Record<string, string> = {
-  open: 'bg-primary text-on-primary',
-  pending: 'bg-primary/20 text-primary',
-  on_hold: 'bg-surface-container-high text-on-surface-variant',
-  resolved: 'bg-secondary text-on-secondary',
-  solved: 'bg-secondary text-on-secondary',
-  closed: 'bg-surface-container-high text-on-surface-variant',
+  get open() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 20),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get on_hold() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get resolved() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary'),
+      getClassMap().textColor('on-secondary'),
+    )
+  },
+  get solved() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary'),
+      getClassMap().textColor('on-secondary'),
+    )
+  },
+  get closed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 type TranslateFn = (
@@ -82,7 +130,10 @@ function RecentTicketsTable({
     <section
       className={cm.cn(
         cm.stack(4),
-        'bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
       )}
     >
       <div
@@ -92,22 +143,40 @@ function RecentTicketsTable({
           cm.sp('pt', 8),
         )}
       >
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {t('recentTicketsTable.title', {}, { defaultValue: 'Recent Tickets' })}
         </h3>
-        <Link to="/tickets" className={cm.cn('text-sm font-bold text-primary hover:underline')}>
+        <Link
+          to="/tickets"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('recentTicketsTable.viewAll', {}, { defaultValue: 'View All' })}
         </Link>
       </div>
-      <div className={cm.cn('overflow-x-auto')}>
-        <table className={cm.cn(cm.w('full'), 'text-left border-collapse')}>
+      <div className={cm.cn(cm.overflow('auto', 'x'))}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
           <thead>
-            <tr className={cm.cn('bg-surface-container-low border-b border-outline-variant/10')}>
+            <tr
+              className={cm.cn(
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 10),
+              )}
+            >
               <th
                 className={cm.cn(
                   cm.sp('px', 8),
                   cm.sp('py', 4),
-                  'text-[10px] font-black text-on-surface-variant uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('recentTicketsTable.colTicketId', {}, { defaultValue: 'Ticket #' })}
@@ -116,7 +185,11 @@ function RecentTicketsTable({
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 4),
-                  'text-[10px] font-black text-on-surface-variant uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('recentTicketsTable.colSubject', {}, { defaultValue: 'Subject' })}
@@ -125,7 +198,11 @@ function RecentTicketsTable({
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 4),
-                  'text-[10px] font-black text-on-surface-variant uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('recentTicketsTable.colRequester', {}, { defaultValue: 'Requester' })}
@@ -135,7 +212,11 @@ function RecentTicketsTable({
                   cm.sp('px', 4),
                   cm.sp('py', 4),
                   cm.textCenter,
-                  'text-[10px] font-black text-on-surface-variant uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('form.priority', {}, { defaultValue: 'Priority' })}
@@ -145,7 +226,11 @@ function RecentTicketsTable({
                   cm.sp('px', 4),
                   cm.sp('py', 4),
                   cm.textCenter,
-                  'text-[10px] font-black text-on-surface-variant uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -154,20 +239,29 @@ function RecentTicketsTable({
                 className={cm.cn(
                   cm.sp('px', 8),
                   cm.sp('py', 4),
-                  'text-[10px] font-black text-on-surface-variant uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('recentTicketsTable.colUpdated', {}, { defaultValue: 'Updated' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-surface-container')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} aria-hidden="true">
                   <td colSpan={6} className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
                     <div
-                      className={cm.cn(cm.h(4), 'bg-surface-container-low rounded animate-pulse')}
+                      className={cm.cn(
+                        cm.h(4),
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('default'),
+                        cm.animation('pulse'),
+                      )}
                     />
                   </td>
                 </tr>
@@ -177,15 +271,22 @@ function RecentTicketsTable({
                 const p = ticket.priority?.toLowerCase() || 'medium'
                 const s = ticket.status?.toLowerCase() || 'open'
                 const pb = PRIORITY_BADGE[p] || {
-                  cls: 'bg-surface-container-high text-on-surface-variant',
+                  cls: cm.cn(
+                    cm.bgColor('surface-container-high'),
+                    cm.textColor('on-surface-variant'),
+                  ),
                 }
-                const sc = STATUS_BADGE[s] || 'bg-surface-container-high text-on-surface-variant'
+                const sc =
+                  STATUS_BADGE[s] ||
+                  cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface-variant'))
                 return (
                   <tr
                     key={ticket.id}
                     className={cm.cn(
                       cm.cursorPointer,
-                      'hover:bg-surface-container-low transition-colors group',
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                      'group',
                     )}
                     onClick={() => navigate(`/tickets/${ticket.id}`)}
                   >
@@ -195,7 +296,7 @@ function RecentTicketsTable({
                         cm.sp('py', 5),
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'text-foreground-tertiary',
+                        cm.textColor('foreground-tertiary'),
                       )}
                     >
                       {t(
@@ -209,7 +310,8 @@ function RecentTicketsTable({
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-on-surface line-clamp-1',
+                          cm.textColor('on-surface'),
+                          cm.lineClamp(1),
                         )}
                       >
                         {ticket.subject}
@@ -220,7 +322,7 @@ function RecentTicketsTable({
                         cm.sp('px', 4),
                         cm.sp('py', 5),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {ticket.requester || t('common.notAvailable', {}, { defaultValue: '—' })}
@@ -231,7 +333,9 @@ function RecentTicketsTable({
                           cm.sp('px', 3),
                           cm.sp('py', 1),
                           cm.roundedFull,
-                          'text-[10px] font-black uppercase',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
                           pb.cls,
                         )}
                         style={pb.style}
@@ -249,7 +353,9 @@ function RecentTicketsTable({
                           cm.sp('px', 3),
                           cm.sp('py', 1),
                           cm.roundedFull,
-                          'text-[10px] font-black uppercase',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
                           sc,
                         )}
                       >
@@ -268,7 +374,7 @@ function RecentTicketsTable({
                         cm.sp('py', 5),
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'text-foreground-secondary',
+                        cm.textColor('foreground-secondary'),
                       )}
                     >
                       {formatTimeAgo(ticket.updated_at || ticket.created_at, t)}
@@ -285,7 +391,7 @@ function RecentTicketsTable({
                     cm.sp('py', 10),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(

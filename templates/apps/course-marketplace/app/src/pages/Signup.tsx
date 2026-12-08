@@ -74,27 +74,37 @@ export function Signup() {
       )}
       footer={
         <>
-          <span className={cm.cn('text-on-surface-variant')}>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t('signup.haveAccount', {}, { defaultValue: 'Already a learner?' })}
           </span>{' '}
           <Link
             to="/login"
-            className={
-              'text-primary hover:text-primary-container hover:underline decoration-2 underline-offset-4 transition-all'
-            }
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.decorationThickness(2),
+              cm.underlineOffset(4),
+              cm.transition('all'),
+            )}
           >
             {t('signup.signIn', {}, { defaultValue: 'Sign in instead' })}
           </Link>
         </>
       }
     >
-      <form className={cm.cn('space-y-5')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.spaceBetween(5, 'vertical'))} onSubmit={handleSubmit}>
         {error && (
           <div
             role="alert"
             data-mol-id="signup-error"
             className={cm.cn(
-              'px-4 py-3 rounded-xl bg-error-container text-on-error-container text-sm',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.textSize('sm'),
             )}
           >
             {error}
@@ -104,15 +114,26 @@ export function Signup() {
           <label
             htmlFor="name"
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('form.fullName', {}, { defaultValue: 'Full name' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
               aria-hidden="true"
             >
@@ -125,9 +146,27 @@ export function Signup() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('signup.fullNamePlaceholder', {}, { defaultValue: 'Ada Lovelace' })}
-              className={
-                'w-full pl-12 pr-4 py-3.5 bg-surface-container-low rounded-xl text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:shadow-[inset_0_0_0_2px_rgba(75,8,201,0.4)] transition-all'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('pl', 12),
+                cm.sp('pr', 4),
+                cm.sp('py', 3.5),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline'),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).shadow({
+                  inset: true,
+                  x: 0,
+                  y: 0,
+                  blur: 0,
+                  spread: 2,
+                  color: { rgb: [75, 8, 201], alpha: 0.4 },
+                }),
+                cm.transition('all'),
+              )}
             />
           </div>
         </div>
@@ -135,15 +174,26 @@ export function Signup() {
           <label
             htmlFor="email"
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
               aria-hidden="true"
             >
@@ -156,9 +206,27 @@ export function Signup() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="scholar@institution.edu"
-              className={
-                'w-full pl-12 pr-4 py-3.5 bg-surface-container-low rounded-xl text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:shadow-[inset_0_0_0_2px_rgba(75,8,201,0.4)] transition-all'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('pl', 12),
+                cm.sp('pr', 4),
+                cm.sp('py', 3.5),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline'),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).shadow({
+                  inset: true,
+                  x: 0,
+                  y: 0,
+                  blur: 0,
+                  spread: 2,
+                  color: { rgb: [75, 8, 201], alpha: 0.4 },
+                }),
+                cm.transition('all'),
+              )}
             />
           </div>
         </div>
@@ -166,15 +234,26 @@ export function Signup() {
           <label
             htmlFor="password"
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
               aria-hidden="true"
             >
@@ -192,9 +271,27 @@ export function Signup() {
                 {},
                 { defaultValue: 'At least 8 characters' },
               )}
-              className={
-                'w-full pl-12 pr-12 py-3.5 bg-surface-container-low rounded-xl text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:shadow-[inset_0_0_0_2px_rgba(75,8,201,0.4)] transition-all'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('pl', 12),
+                cm.sp('pr', 12),
+                cm.sp('py', 3.5),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline'),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).shadow({
+                  inset: true,
+                  x: 0,
+                  y: 0,
+                  blur: 0,
+                  spread: 2,
+                  color: { rgb: [75, 8, 201], alpha: 0.4 },
+                }),
+                cm.transition('all'),
+              )}
             />
             <button
               type="button"
@@ -205,16 +302,24 @@ export function Signup() {
                   ? t('signup.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('signup.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={
-                'absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('right', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className={cm.cn('material-symbols-outlined')}>
                 {showPassword ? 'visibility_off' : 'visibility'}
               </span>
             </button>
           </div>
-          <p className={cm.cn('mt-2 text-xs text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'signup.passwordHint',
               {},
@@ -222,21 +327,46 @@ export function Signup() {
             )}
           </p>
         </div>
-        <label className={cm.cn('flex items-start gap-3 cursor-pointer text-sm')}>
+        <label
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('start'),
+            cm.gap(3),
+            cm.cursor('pointer'),
+            cm.textSize('sm'),
+          )}
+        >
           <input
             type="checkbox"
             checked={agree}
             onChange={(e) => setAgree(e.target.checked)}
-            className={
-              'mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary/40 border-outline-variant/30 bg-surface-container-low'
-            }
+            className={cm.cn(
+              cm.sp('mt', 0.5),
+              cm.w(4),
+              cm.h(4),
+              cm.cornerRadius('default'),
+              cm.textColor('primary'),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-low'),
+            )}
           />
-          <span className={cm.cn('text-on-surface-variant font-medium leading-snug')}>
+          <span
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('medium'),
+              cm.lineHeight('snug'),
+            )}
+          >
             {t('signup.agreePrefix', {}, { defaultValue: 'I agree to the' })}{' '}
             <button
               type="button"
               onClick={openTerms}
-              className={'text-primary font-bold hover:underline'}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
             </button>{' '}
@@ -244,7 +374,11 @@ export function Signup() {
             <button
               type="button"
               onClick={openPrivacy}
-              className={'text-primary font-bold hover:underline'}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
             </button>
@@ -256,7 +390,19 @@ export function Signup() {
           data-mol-id="btn-signup"
           disabled={loading}
           className={cm.cn(
-            'w-full py-3.5 px-4 bg-primary-container text-on-primary font-bold rounded-xl shadow-[0px_8px_24px_rgba(99,54,224,0.25)] hover:bg-primary hover:-translate-y-0.5 active:scale-[0.98] transition-all disabled:opacity-70',
+            cm.w('full'),
+            cm.sp('py', 3.5),
+            cm.sp('px', 4),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('bold'),
+            cm.cornerRadius('xl'),
+            cm.shadow({ x: 0, y: 8, blur: 24, color: { rgb: [99, 54, 224], alpha: 0.25 } }),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(70),
           )}
         >
           {loading
@@ -264,7 +410,7 @@ export function Signup() {
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
         </button>
       </form>
-      <div className={cm.cn('mt-6')}>
+      <div className={cm.cn(cm.sp('mt', 6))}>
         <OAuthButtons />
       </div>
       {modals}

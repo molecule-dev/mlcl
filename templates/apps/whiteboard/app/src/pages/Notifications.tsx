@@ -212,7 +212,14 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'bg-surface-container text-on-surface rounded-xl border border-outline-variant/40 hover:bg-surface-container-high transition-colors disabled:opacity-50',
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('common.markAllAsRead', {}, { defaultValue: 'Mark all as read' })}
@@ -228,7 +235,9 @@ export function Notifications() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -239,7 +248,11 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('p', 1),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'bg-surface-container-low rounded-2xl border border-outline-variant/30 w-fit',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.w('fit'),
           )}
         >
           {(
@@ -261,13 +274,21 @@ export function Notifications() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest rounded-xl transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
                 tab === tabDef.id
-                  ? 'bg-surface text-on-surface shadow-sm'
-                  : 'text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>{tabDef.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                {tabDef.icon}
+              </span>
               {t(`notifications.tab.${tabDef.id}`, {}, { defaultValue: tabDef.label })}
             </button>
           ))}
@@ -280,10 +301,17 @@ export function Notifications() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 40 }), cm.textColor('primary'))}
+            >
               inbox
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
@@ -310,7 +338,9 @@ export function Notifications() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -335,7 +365,12 @@ export function Notifications() {
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'md' }),
                         cm.sp('p', 4),
-                        'rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
@@ -344,11 +379,12 @@ export function Notifications() {
                           cm.w(10),
                           cm.h(10),
                           cm.roundedFull,
-                          'text-white shrink-0',
+                          cm.textColor('white'),
+                          cm.flexShrink(0),
                         )}
                         style={{ backgroundColor: item.iconColor }}
                       >
-                        <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                           {item.icon}
                         </span>
                       </span>
@@ -357,19 +393,24 @@ export function Notifications() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {item.title}
                         </span>
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {item.body}
                         </span>
                       </div>
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {relativeTime(item.timestamp)}

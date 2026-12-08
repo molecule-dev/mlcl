@@ -81,11 +81,19 @@ export function Discover() {
             cm.flex({ align: 'center' }),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'rounded-full bg-surface-container-lowest border border-outline-variant shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.shadow('sm'),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+            cm.transition('all'),
           )}
         >
           <span
-            className={cm.cn(cm.sp('mr', 3), 'material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.sp('mr', 3), cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             aria-hidden="true"
           >
             search
@@ -104,7 +112,13 @@ export function Discover() {
               cm.fontWeight('medium'),
               // min-w-0: a width:100% input in a nowrap flex row otherwise
               // pins the pill's min-content far past a 390px viewport.
-              'min-w-0 flex-1 bg-transparent border-none outline-none text-on-surface placeholder:text-on-surface-variant/60',
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
             data-mol-id="discover-search"
           />
@@ -117,7 +131,7 @@ export function Discover() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             data-mol-id="discover-result-count"
           >
@@ -135,18 +149,23 @@ export function Discover() {
 
         {error ? (
           <div
-            className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-error')}
+            className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('error'))}
             data-mol-id="discover-error"
           >
             {error}
           </div>
         ) : !loading && campaigns.length === 0 ? (
           <div
-            className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
             data-mol-id="discover-empty"
           >
             <span
-              className="material-symbols-outlined text-5xl text-on-surface-variant/40 block"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant', 40),
+                cm.display('block'),
+              )}
               aria-hidden="true"
             >
               explore_off
@@ -156,7 +175,7 @@ export function Discover() {
                 cm.textSize('base'),
                 cm.fontWeight('semibold'),
                 cm.sp('mt', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('discover.empty.title', {}, { defaultValue: 'No campaigns match your search' })}
@@ -171,7 +190,12 @@ export function Discover() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {campaigns.map((c) => (
               <CampaignCard key={c.id} campaign={toCardData(c)} />

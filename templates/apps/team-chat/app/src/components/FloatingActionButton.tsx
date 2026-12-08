@@ -17,11 +17,23 @@ function FloatingActionButton({ onClick }: FloatingActionButtonProps) {
         cm.w(14),
         cm.h(14),
         cm.roundedFull,
-        'fixed bottom-8 right-8 bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-2xl hover:scale-110 active:scale-95 transition-all z-50',
+        cm.position('fixed'),
+        cm.offset('bottom', 8),
+        cm.offset('right', 8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('on-primary'),
+        cm.shadow('2xl'),
+        cm.when({ on: 'hover' }).scale(110),
+        cm.when({ on: 'active' }).scale(95),
+        cm.transition('all'),
+        cm.zIndex(50),
         // Below 768px the FAB hovers over the quick-action cards / "View All"
         // link it duplicates (create-channel is the top quick action there),
         // so it stays desktop-only.
-        'hidden md:flex',
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
       )}
     >
       <span

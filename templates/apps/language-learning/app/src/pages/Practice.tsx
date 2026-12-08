@@ -25,9 +25,24 @@ interface CheckResponse {
 }
 
 const DIFF_TINT: Record<string, string> = {
-  beginner: 'bg-success-container/40 text-success',
-  intermediate: 'bg-secondary-container/40 text-secondary',
-  advanced: 'bg-error-container/40 text-error',
+  get beginner() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container', 40),
+      getClassMap().textColor('success'),
+    )
+  },
+  get intermediate() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container', 40),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get advanced() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container', 40),
+      getClassMap().textColor('error'),
+    )
+  },
 }
 
 function levelToDifficulty(level: string): 'beginner' | 'intermediate' | 'advanced' {
@@ -211,7 +226,7 @@ export function Practice() {
       <div
         className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.maxW('5xl'), cm.mxAuto, cm.textCenter)}
       >
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {t('practice.loading', {}, { defaultValue: 'Loading phrases…' })}
         </p>
       </div>
@@ -234,7 +249,9 @@ export function Practice() {
           {t('practice.empty', {}, { defaultValue: 'No phrases available yet.' })}
         </p>
         {loadError && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{loadError}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {loadError}
+          </p>
         )}
       </div>
     )
@@ -245,13 +262,27 @@ export function Practice() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.cn(cm.flex({ direction: 'col', align: 'start', gap: 'sm' }))}>
-        <p className={cm.cn('font-bold uppercase tracking-widest text-xs text-primary')}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize('xs'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('practice.eyebrow', {}, { defaultValue: 'Speaking practice' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('practice.heading', {}, { defaultValue: 'Read it. Record it. Refine it.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'practice.subheading',
             {},
@@ -263,30 +294,55 @@ export function Practice() {
         </p>
       </header>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { px: 320 }]),
+          cm.alignItems('start'),
+        )}
+      >
         <section
           data-testid="practice-stage"
           className={cm.cn(
             cm.sp('p', 10),
-            'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary-dark to-primary-light text-white shadow-2xl shadow-primary/30',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary-dark'),
+            cm.gradientTo('primary-light'),
+            cm.textColor('white'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 30),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ justify: 'between', align: 'start' }),
               cm.sp('mb', 8),
-              'relative z-10',
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             <div>
               <p
                 className={cm.cn(
-                  'font-black uppercase tracking-widest text-[10px] text-primary-fixed/90 mb-1',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('primary-fixed', 90),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('practice.lessonLabel', {}, { defaultValue: 'Lesson' })}
               </p>
-              <p className={cm.cn('text-sm font-bold opacity-90')} data-testid="practice-lesson">
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.opacity(90))}
+                data-testid="practice-lesson"
+              >
                 <span aria-hidden="true">{phrase.flag} </span>
                 {phrase.lesson_title}
               </p>
@@ -298,7 +354,10 @@ export function Practice() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               {t(`practice.difficulty.${difficulty}`, {}, { defaultValue: difficulty })}
@@ -309,7 +368,11 @@ export function Practice() {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.sp('mb', 4),
-              'relative z-10 font-extrabold tracking-tight leading-snug',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('snug'),
             )}
             data-testid="practice-prompt"
           >
@@ -320,7 +383,10 @@ export function Practice() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.sp('mb', 10),
-                'relative z-10 italic opacity-90',
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.italic,
+                cm.opacity(90),
               )}
               data-testid="practice-answer"
             >
@@ -328,13 +394,26 @@ export function Practice() {
             </p>
           )}
 
-          <div className={cm.cn('relative z-10 flex items-end gap-1 h-24 mb-10')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.display('flex'),
+              cm.alignItems('end'),
+              cm.gap(1),
+              cm.h(24),
+              cm.sp('mb', 10),
+            )}
+          >
             {waveformBars.map((h, i) => (
               <span
                 key={i}
                 className={cm.cn(
-                  'flex-1 rounded-full bg-surface/70 transition-all',
-                  recording ? 'animate-pulse' : '',
+                  cm.flexFactor(1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 70),
+                  cm.transition('all'),
+                  recording ? cm.animation('pulse') : '',
                 )}
                 style={{ height: `${recording ? h : Math.max(8, h / 3)}%` }}
               />
@@ -344,7 +423,8 @@ export function Practice() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'lg', justify: 'center' }),
-              'relative z-10',
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             <button
@@ -362,7 +442,12 @@ export function Practice() {
                 cm.h(14),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'bg-surface/20 backdrop-blur-md text-white hover:bg-surface/30 transition-colors disabled:opacity-50',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 30),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -380,14 +465,20 @@ export function Practice() {
                 cm.h(20),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'shadow-2xl transition-transform disabled:opacity-50',
+                cm.shadow('2xl'),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(50),
                 recording
-                  ? 'bg-secondary text-white scale-110'
-                  : 'bg-surface text-primary hover:scale-105',
+                  ? cm.cn(cm.bgColor('secondary'), cm.textColor('white'), cm.scale(110))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).scale(105),
+                    ),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-4xl')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -404,7 +495,11 @@ export function Practice() {
                 cm.h(14),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'bg-surface/20 backdrop-blur-md text-white hover:bg-surface/30 transition-colors',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 30),
+                cm.transition('colors'),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -419,7 +514,9 @@ export function Practice() {
                 cm.textSize('xs'),
                 cm.sp('mt', 4),
                 cm.textCenter,
-                'text-white/80 relative z-10',
+                cm.textColor('white', 80),
+                cm.position('relative'),
+                cm.zIndex(10),
               )}
             >
               {synthError}
@@ -428,12 +525,26 @@ export function Practice() {
 
           <div
             className={cm.cn(
-              'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           />
           <div
             className={cm.cn(
-              'absolute right-12 top-12 w-20 h-20 rounded-full bg-secondary/40 blur-2xl',
+              cm.position('absolute'),
+              cm.offset('right', 12),
+              cm.offset('top', 12),
+              cm.w(20),
+              cm.h(20),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 40),
+              cm.blur('2xl'),
             )}
           />
         </section>
@@ -442,7 +553,13 @@ export function Practice() {
           data-testid="practice-tips"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-[2rem] bg-surface-container-lowest border border-outline-variant/20 shadow-sm lg:sticky lg:top-24',
+            cm.cornerRadius({ rem: 2 }),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 24),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
@@ -450,7 +567,12 @@ export function Practice() {
               aria-hidden="true"
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container shrink-0',
+                cm.w(9),
+                cm.h(9),
+                cm.cornerRadius('full'),
+                cm.bgColor('secondary-container'),
+                cm.textColor('on-secondary-container'),
+                cm.flexShrink(0),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -491,9 +613,18 @@ export function Practice() {
               <li key={tip.key} className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}>
                 <span
                   aria-hidden="true"
-                  className={cm.cn('w-2 h-2 rounded-full bg-primary mt-2 shrink-0')}
+                  className={cm.cn(
+                    cm.w(2),
+                    cm.h(2),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.sp('mt', 2),
+                    cm.flexShrink(0),
+                  )}
                 />
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{tip.body}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {tip.body}
+                </p>
               </li>
             ))}
           </ul>
@@ -505,25 +636,37 @@ export function Practice() {
           data-testid="practice-feedback"
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 4))}>
             <div>
               <p
                 className={cm.cn(
-                  'font-black uppercase tracking-widest text-[10px] text-on-surface-variant',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('practice.scoreLabel', {}, { defaultValue: 'Result' })}
               </p>
               <p
-                className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tabular-nums')}
+                className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.tabularNumbers)}
                 data-testid="practice-xp"
               >
                 +{feedback.xp}
                 <span
-                  className={cm.cn(cm.textSize('lg'), cm.sp('ml', 1), 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.sp('ml', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   XP
                 </span>
@@ -536,10 +679,11 @@ export function Practice() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.roundedFull,
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 feedback.correct
-                  ? 'bg-success-container text-on-success-container'
-                  : 'bg-error-container text-on-error-container',
+                  ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                  : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
               )}
             >
               {feedback.correct
@@ -548,7 +692,7 @@ export function Practice() {
             </span>
           </div>
           {feedback.explanation && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {feedback.explanation}
             </p>
           )}
@@ -565,7 +709,8 @@ export function Practice() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               DIFF_TINT[d] ?? '',
             )}
           >

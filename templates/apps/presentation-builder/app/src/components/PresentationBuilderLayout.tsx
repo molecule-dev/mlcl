@@ -89,8 +89,19 @@ export function PresentationBuilderLayout({
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
               active
-                ? 'bg-primary-fixed/40 text-primary border-l-4 border-primary rounded-r-lg'
-                : 'text-on-surface-variant hover:bg-surface-container/50 rounded-lg transition-colors',
+                ? cm.cn(
+                    cm.bgColor('primary-fixed', 40),
+                    cm.textColor('primary'),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('primary'),
+                    cm.cornerRadius('lg', 'right'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                    cm.cornerRadius('lg'),
+                    cm.transition('colors'),
+                  ),
             )}
           >
             <span
@@ -116,7 +127,15 @@ export function PresentationBuilderLayout({
         cm.sp('py', 3),
         cm.fontWeight('bold'),
         cm.sp('mb', 3),
-        'bg-gradient-to-br from-primary to-secondary text-white rounded-xl shadow-md shadow-primary/30 active:scale-[0.98] transition-transform',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
+        cm.textColor('white'),
+        cm.cornerRadius('xl'),
+        cm.shadow('md'),
+        cm.shadowColor('primary', 30),
+        cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+        cm.transition('transform'),
         extra,
       )}
     >
@@ -135,7 +154,11 @@ export function PresentationBuilderLayout({
         cm.sp('py', 2),
         cm.fontWeight('semibold'),
         cm.textSize('sm'),
-        'w-full text-on-surface-variant hover:bg-surface-container/50 rounded-lg transition-colors',
+        cm.w('full'),
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+        cm.cornerRadius('lg'),
+        cm.transition('colors'),
         extra,
       )}
     >
@@ -150,7 +173,7 @@ export function PresentationBuilderLayout({
     // always-dark slide-canvas token instead.
     return (
       <div
-        className={cm.cn(cm.minH('screen'), 'text-white')}
+        className={cm.cn(cm.minH('screen'), cm.textColor('white'))}
         style={{ backgroundColor: 'var(--color-slide-canvas-deep)' }}
       >
         {children}
@@ -174,7 +197,7 @@ export function PresentationBuilderLayout({
   // drawer closes itself on navigation (shell-owned), so links carry no
   // onClick close.
   const navBody = (
-    <div className={cm.cn(cm.flex1, cm.sp('px', 3), cm.stack(1), 'overflow-y-auto')}>
+    <div className={cm.cn(cm.flex1, cm.sp('px', 3), cm.stack(1), cm.overflow('auto', 'y'))}>
       {navItems}
     </div>
   )
@@ -187,7 +210,7 @@ export function PresentationBuilderLayout({
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth={260} className="antialiased">
+    <ResponsiveAppShell sidebarWidth={260} className={cm.antialiased}>
       {/*
         Mobile top bar (< md). The desktop brand row lives in the sidebar, so
         this bar only exists below the breakpoint — it hosts the shell's menu
@@ -197,7 +220,7 @@ export function PresentationBuilderLayout({
         <ResponsiveAppShell.TopBar
           mobileOnly
           brand={
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
               <BrandWordmark as="span" />
             </div>
           }
@@ -225,7 +248,15 @@ export function PresentationBuilderLayout({
               cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
               cm.sp('px', 8),
               cm.sp('py', 5),
-              'hidden md:flex sticky top-0 z-20 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/30',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.zIndex(20),
+              cm.bgColor('surface', 80),
+              cm.backdropBlur('xl'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <div className={cm.stack(1)}>
@@ -233,7 +264,10 @@ export function PresentationBuilderLayout({
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {eyebrow}
@@ -242,7 +276,9 @@ export function PresentationBuilderLayout({
               <h1
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {title ?? APP_NAME}
@@ -254,7 +290,14 @@ export function PresentationBuilderLayout({
             </div>
           </header>
         )}
-        <div className={cm.cn(cm.flex1, isCanvas ? '' : 'p-4 md:p-8')}>{children}</div>
+        <div
+          className={cm.cn(
+            cm.flex1,
+            isCanvas ? '' : cm.cn(cm.sp('p', 4), cm.when({ from: 'md' }).sp('p', 8)),
+          )}
+        >
+          {children}
+        </div>
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>
   )

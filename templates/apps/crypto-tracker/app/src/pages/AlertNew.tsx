@@ -57,7 +57,14 @@ export function AlertNew() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto)}>
-      <Link to="/alerts" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+      <Link
+        to="/alerts"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('nav.alerts', {}, { defaultValue: 'Alerts' })}
       </Link>
       <h1
@@ -66,10 +73,18 @@ export function AlertNew() {
         {t('alertNew.heading', {}, { defaultValue: 'New alert' })}
       </h1>
 
-      <form onSubmit={onSubmit} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
-        <label className="block">
+      <form
+        onSubmit={onSubmit}
+        className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
+      >
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('alertNew.symbol', {}, { defaultValue: 'Coin (symbol)' })}
           </span>
@@ -82,14 +97,23 @@ export function AlertNew() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md uppercase',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.textTransform('uppercase'),
             )}
           />
         </label>
 
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('alertNew.condition', {}, { defaultValue: 'Condition' })}
           </span>
@@ -99,7 +123,10 @@ export function AlertNew() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {CONDITIONS.map((c) => (
@@ -110,9 +137,14 @@ export function AlertNew() {
           </select>
         </label>
 
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('alertNew.threshold', {}, { defaultValue: 'Threshold' })}
           </span>
@@ -125,13 +157,19 @@ export function AlertNew() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md tabular-nums',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.tabularNumbers,
             )}
           />
         </label>
 
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}>
+            {error}
+          </p>
         ) : null}
 
         <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'end' }), cm.sp('pt', 2))}>
@@ -141,7 +179,10 @@ export function AlertNew() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -153,7 +194,10 @@ export function AlertNew() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting

@@ -88,7 +88,7 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('dashboard.loading', {}, { defaultValue: 'Loading\u2026' })}
       </div>
     )
@@ -105,22 +105,38 @@ export function Dashboard() {
         })}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('status.thisWeek', {}, { defaultValue: 'This week' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(greeting.key, { name: firstName }, { defaultValue: greeting.defaultValue })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface')}>
+          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), cm.textColor('on-surface'))}>
             {t('dashboard.heading', {}, { defaultValue: 'Your hiring momentum' })}
           </p>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -137,10 +153,19 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add
           </span>
           {t('dashboard.postJobCta', {}, { defaultValue: 'Post a job' })}
@@ -150,7 +175,13 @@ export function Dashboard() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error/10 text-error font-semibold')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.fontWeight('semibold'),
+          )}
         >
           {error}
         </div>
@@ -213,15 +244,21 @@ export function Dashboard() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <section className={cm.cn('lg:col-span-8')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8))}>
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
           >
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('dashboard.recentJobsEyebrow', {}, { defaultValue: 'Fresh on the board' })}
@@ -230,7 +267,9 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.sp('mt', 1),
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.recentJobsHeading', {}, { defaultValue: 'Recently posted roles' })}
@@ -241,7 +280,12 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'inline-flex min-h-[32px] items-center text-primary hover:text-primary-container transition-colors',
+                cm.display('inline-flex'),
+                cm.minH({ px: 32 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('dashboard.viewAllJobs', {}, { defaultValue: 'All jobs \u2192' })}
@@ -253,7 +297,12 @@ export function Dashboard() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/30 text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -276,14 +325,24 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('dashboard.featuredCompaniesHeading', {}, { defaultValue: 'Hiring this week' })}
             </h2>
@@ -292,7 +351,12 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'inline-flex min-h-[32px] items-center text-primary hover:text-primary-container transition-colors',
+                cm.display('inline-flex'),
+                cm.minH({ px: 32 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('dashboard.viewAllCompanies', {}, { defaultValue: 'All \u2192' })}
@@ -304,7 +368,7 @@ export function Dashboard() {
                 cm.sp('py', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.featuredCompaniesEmpty', {}, { defaultValue: 'No companies yet.' })}

@@ -59,14 +59,16 @@ export function SpacesIndex() {
   }, [http])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('spacesIndex.eyebrow', {}, { defaultValue: 'Knowledge spaces' })}
@@ -76,12 +78,14 @@ export function SpacesIndex() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('spacesIndex.heading', {}, { defaultValue: 'Spaces' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'spacesIndex.subtitle',
               {},
@@ -99,7 +103,14 @@ export function SpacesIndex() {
             cm.sp('py', 3),
             cm.fontWeight('extrabold'),
             cm.textSize('sm'),
-            'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
           )}
         >
           {t('spacesIndex.newCta', {}, { defaultValue: 'New space' })}
@@ -107,7 +118,13 @@ export function SpacesIndex() {
       </header>
 
       {loading && !loading && spaces.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('spacesIndex.loading', {}, { defaultValue: 'Loading spaces\u2026' })}
         </p>
       ) : !loading && spaces.length === 0 ? (
@@ -115,7 +132,11 @@ export function SpacesIndex() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.sp('px', 6),
-            'rounded-2xl bg-surface-container-lowest text-center ring-1 ring-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
           )}
         >
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>
@@ -125,7 +146,9 @@ export function SpacesIndex() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant max-w-md mx-auto',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
             )}
           >
             {t(
@@ -145,14 +168,26 @@ export function SpacesIndex() {
               cm.sp('py', 2),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'inline-block rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md',
+              cm.display('inline-block'),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
           >
             {t('spacesIndex.emptyCta', {}, { defaultValue: 'Create your first space' })}
           </Link>
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {spaces.map((s) => (
             <CairnSpaceCard
               key={s.id}

@@ -17,33 +17,75 @@ const ACCENT_CLASSES: Record<
 > = {
   primary: {
     accent: 'var(--color-blue-500)',
-    chip: 'bg-blue-100 text-blue-700',
-    icon: 'text-blue-600',
-    trend: 'text-blue-700',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('blue-100'),
+        getClassMap().textColor('blue-700'),
+      )
+    },
+    get icon() {
+      return getClassMap().textColor('blue-600')
+    },
+    get trend() {
+      return getClassMap().textColor('blue-700')
+    },
   },
   emerald: {
     accent: 'var(--color-emerald-500)',
-    chip: 'bg-success-light text-success',
-    icon: 'text-success',
-    trend: 'text-success',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+    get icon() {
+      return getClassMap().textColor('success')
+    },
+    get trend() {
+      return getClassMap().textColor('success')
+    },
   },
   violet: {
     accent: 'var(--color-violet-500)',
-    chip: 'bg-violet-100 text-violet-700',
-    icon: 'text-violet-600',
-    trend: 'text-violet-700',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('violet-100'),
+        getClassMap().textColor('violet-700'),
+      )
+    },
+    get icon() {
+      return getClassMap().textColor('violet-600')
+    },
+    get trend() {
+      return getClassMap().textColor('violet-700')
+    },
   },
   amber: {
     accent: 'var(--color-amber-500)',
-    chip: 'bg-warning-light text-warning',
-    icon: 'text-warning',
-    trend: 'text-warning',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+    get icon() {
+      return getClassMap().textColor('warning')
+    },
+    get trend() {
+      return getClassMap().textColor('warning')
+    },
   },
   rose: {
     accent: 'var(--color-rose-500)',
-    chip: 'bg-rose-100 text-error',
-    icon: 'text-error',
-    trend: 'text-error',
+    get chip() {
+      return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+    },
+    get icon() {
+      return getClassMap().textColor('error')
+    },
+    get trend() {
+      return getClassMap().textColor('error')
+    },
   },
 }
 
@@ -81,7 +123,12 @@ export function DurationKpiCard({
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-xl shadow-sm hover:-translate-y-0.5 transition-transform duration-200',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        cm.duration(200),
       )}
       style={{ ['--mol-accent' as string]: tone.accent }}
     >
@@ -89,7 +136,8 @@ export function DurationKpiCard({
         <span
           className={cm.cn(
             cm.sp('p', 2),
-            'material-symbols-outlined rounded-lg',
+            cm.iconGlyphFont,
+            cm.cornerRadius('lg'),
             tone.chip,
             tone.icon,
           )}
@@ -101,7 +149,10 @@ export function DurationKpiCard({
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[10px] uppercase tracking-widest font-black',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('black'),
               tone.trend,
             )}
           >
@@ -118,8 +169,9 @@ export function DurationKpiCard({
       <p
         className={cm.cn(
           cm.textSize('3xl'),
-          'font-extrabold text-foreground',
-          mono && 'font-mono tabular-nums',
+          cm.fontWeight('extrabold'),
+          cm.textColor('foreground'),
+          mono && cm.cn(cm.fontFamily('mono'), cm.tabularNumbers),
         )}
       >
         {t('durationKpiCard.value', { value }, { defaultValue: '{{value}}' })}

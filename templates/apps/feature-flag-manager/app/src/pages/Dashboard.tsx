@@ -144,7 +144,11 @@ export function Dashboard() {
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))} data-mol-id="page-dashboard">
       {/* Hero card */}
       <article
-        className={cm.cn('relative overflow-hidden rounded-[1.5rem]')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 1.5 }),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(135deg, var(--color-success-banner-border), rgba(139, 92, 246, 0.20))',
@@ -154,33 +158,65 @@ export function Dashboard() {
       >
         <div
           className={cm.cn(
-            'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -20),
+            cm.h(56),
+            cm.w(56),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: 'var(--color-success-banner-border)' }}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-20 -top-16 h-48 w-48 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('top', -16),
+            cm.h(48),
+            cm.w(48),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: 'rgba(139, 92, 246, 0.20)' }}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative p-7 md:p-10')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.sp('p', 7),
+            cm.when({ from: 'md' }).sp('p', 10),
+          )}
+        >
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-link)' }}
           >
             {t('dashboard.kicker', {}, { defaultValue: '// production · live' })}
           </p>
           <h1
             className={cm.cn(
-              'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface mb-2',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 2),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Flag operations' })}
           </h1>
-          <p className={cm.cn('text-on-surface-variant max-w-xl')}>
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.maxW('xl'))}>
             {t(
               'dashboard.subheading',
               {},
@@ -190,10 +226,21 @@ export function Dashboard() {
               },
             )}
           </p>
-          <div className={cm.cn('mt-7 flex items-baseline gap-4')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 7),
+              cm.display('flex'),
+              cm.alignItems('baseline'),
+              cm.gap(4),
+            )}
+          >
             <span
               className={cm.cn(
-                'font-mono text-6xl font-extrabold tracking-tighter text-on-surface',
+                cm.fontFamily('mono'),
+                cm.textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('on-surface'),
               )}
               style={{ fontVariantNumeric: 'tabular-nums' }}
               data-mol-id="dashboard-hero-active"
@@ -203,19 +250,35 @@ export function Dashboard() {
             <div>
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-widest backdrop-blur-md',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('widest'),
+                  cm.backdropBlur('md'),
                 )}
                 style={{
                   backgroundColor: 'rgba(255,255,255,0.10)',
                   color: 'var(--color-text-code)',
                 }}
               >
-                <span className={cm.cn('font-mono')}>{heroPct}%</span>
-                <span className={cm.cn('opacity-70 uppercase')}>
+                <span className={cm.cn(cm.fontFamily('mono'))}>{heroPct}%</span>
+                <span className={cm.cn(cm.opacity(70), cm.textTransform('uppercase'))}>
                   {t('dashboard.activePct', {}, { defaultValue: 'active' })}
                 </span>
               </span>
-              <p className={cm.cn('mt-1 font-mono text-xs text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'dashboard.activeOfTotal',
                   { active, total },
@@ -228,7 +291,14 @@ export function Dashboard() {
       </article>
 
       {/* KPI quad */}
-      <div className={cm.cn('grid gap-4 grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <KpiStatCard
           eyebrow={t('dashboard.kpi.total.eyebrow', {}, { defaultValue: 'Total flags' })}
           value={String(total)}
@@ -269,9 +339,20 @@ export function Dashboard() {
       {/* Two-column: recent flag changes + audit feed. min-w-0 on the grid
           items lets the truncating audit rows below shrink instead of
           stretching the track wider than a 390px viewport. */}
-      <div className={cm.cn('grid min-w-0 gap-6 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.minW(0),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <section
-          className={cm.cn('min-w-0 rounded-xl lg:col-span-2')}
+          className={cm.cn(
+            cm.minW(0),
+            cm.cornerRadius('xl'),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -280,39 +361,64 @@ export function Dashboard() {
           <header
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
-              'px-5 py-4 border-b',
+              cm.sp('px', 5),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
             )}
             style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
           >
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('status.live', {}, { defaultValue: 'Live' })}
               </p>
-              <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('dashboard.recent.heading', {}, { defaultValue: 'Recent flag changes' })}
               </h2>
             </div>
             <Link
               to="/flags"
               className={cm.cn(
-                'inline-flex min-h-[28px] items-center font-mono text-xs font-bold transition-colors hover:opacity-80',
+                cm.display('inline-flex'),
+                cm.minH({ px: 28 }),
+                cm.alignItems('center'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).opacity(80),
               )}
               style={{ color: 'var(--color-text-link)' }}
             >
               {t('dashboard.recent.viewAll', {}, { defaultValue: 'All flags →' })}
             </Link>
           </header>
-          <div className={cm.cn('p-4 space-y-3')} data-mol-id="dashboard-recent-flags">
+          <div
+            className={cm.cn(cm.sp('p', 4), cm.spaceBetween(3, 'vertical'))}
+            data-mol-id="dashboard-recent-flags"
+          >
             {loading ? (
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('dashboard.loading', {}, { defaultValue: 'Loading flags…' })}
               </p>
             ) : error ? (
-              <p className={cm.cn('text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+              <p
+                className={cm.cn(cm.textSize('sm'))}
+                style={{ color: 'var(--color-error-chip-text)' }}
+              >
                 {t(
                   'dashboard.error',
                   { message: error },
@@ -320,7 +426,7 @@ export function Dashboard() {
                 )}
               </p>
             ) : recent.length === 0 ? (
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.empty.flags',
                   {},
@@ -334,30 +440,47 @@ export function Dashboard() {
         </section>
 
         <section
-          className={cm.cn('min-w-0 rounded-xl')}
+          className={cm.cn(cm.minW(0), cm.cornerRadius('xl'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
           }}
         >
           <header
-            className={cm.cn('px-5 py-4 border-b')}
+            className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.borderWidth(undefined, 'bottom'))}
             style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.history', {}, { defaultValue: 'History' })}
             </p>
-            <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
             </h2>
           </header>
-          <ul className={cm.cn('py-1')} data-mol-id="dashboard-audit-feed">
+          <ul className={cm.cn(cm.sp('py', 1))} data-mol-id="dashboard-audit-feed">
             {audit.length === 0 && !loading ? (
-              <li className={cm.cn('px-5 py-3 text-sm text-on-surface-variant')}>
+              <li
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('dashboard.empty.audit', {}, { defaultValue: 'No activity yet.' })}
               </li>
             ) : (
@@ -371,7 +494,15 @@ export function Dashboard() {
           <Link
             to="/audit"
             className={cm.cn(
-              'block px-5 py-3 border-t font-mono text-xs font-bold transition-colors hover:opacity-80',
+              cm.display('block'),
+              cm.sp('px', 5),
+              cm.sp('py', 3),
+              cm.borderWidth(undefined, 'top'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
             style={{ borderColor: 'rgba(30, 41, 59, 0.7)', color: 'var(--color-text-link)' }}
           >

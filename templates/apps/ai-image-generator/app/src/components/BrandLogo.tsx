@@ -23,8 +23,13 @@ export function BrandLogo({ showTagline = true, to = '/', size = 'md' }: BrandLo
   const { t } = useTranslation()
 
   const glyphSize =
-    size === 'lg' ? 'w-12 h-12 text-2xl' : size === 'sm' ? 'w-8 h-8 text-base' : 'w-10 h-10 text-xl'
-  const wordmarkSize = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-base' : 'text-xl'
+    size === 'lg'
+      ? cm.cn(cm.w(12), cm.h(12), cm.textSize('2xl'))
+      : size === 'sm'
+        ? cm.cn(cm.w(8), cm.h(8), cm.textSize('base'))
+        : cm.cn(cm.w(10), cm.h(10), cm.textSize('xl'))
+  const wordmarkSize =
+    size === 'lg' ? cm.textSize('3xl') : size === 'sm' ? cm.textSize('base') : cm.textSize('xl')
 
   return (
     <SafeLink to={to} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'group')}>
@@ -32,7 +37,15 @@ export function BrandLogo({ showTagline = true, to = '/', size = 'md' }: BrandLo
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           glyphSize,
-          'rounded-xl bg-gradient-to-br from-primary to-secondary text-white shadow-lg shadow-primary/30 group-hover:shadow-primary/50 transition-shadow',
+          cm.cornerRadius('xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 30),
+          cm.when({ group: 'hover' }).shadowColor('primary', 50),
+          cm.transition('shadow'),
         )}
         aria-hidden="true"
       >
@@ -45,7 +58,13 @@ export function BrandLogo({ showTagline = true, to = '/', size = 'md' }: BrandLo
           className={cm.cn(
             cm.fontWeight('bold'),
             wordmarkSize,
-            'font-display tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary',
+            cm.fontFamily('display'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('transparent'),
+            cm.bgClip('text'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
           )}
         >
           {t('brand.name', {}, { defaultValue: APP_NAME })}
@@ -55,7 +74,8 @@ export function BrandLogo({ showTagline = true, to = '/', size = 'md' }: BrandLo
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant tracking-wide',
+              cm.textColor('on-surface-variant'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: APP_TAGLINE })}

@@ -39,17 +39,25 @@ function AdminDashboardTopNavBar() {
         // In-flow page header (AdminLayout's shared shell owns the sticky
         // chrome) — was `fixed top-0 right-0 left-64`, which orphaned it on
         // phones once the fixed rail went away.
-        'bg-surface border-b border-border shadow-sm',
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.shadow('sm'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1, 'gap-8')}>
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1, cm.gap(8))}>
+        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
         </h2>
-        <div className={cm.cn(cm.w('full'), cm.maxW('md'), 'relative group')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.position('relative'), 'group')}>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             search
@@ -62,7 +70,11 @@ function AdminDashboardTopNavBar() {
               cm.sp('py', 2),
               cm.roundedFull,
               cm.textSize('sm'),
-              'bg-surface-secondary border-none focus:ring-2 focus:ring-green-500 transition-all',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
+              cm.transition('all'),
             )}
             placeholder={t(
               'adminTopNav.searchPlaceholder',
@@ -75,13 +87,16 @@ function AdminDashboardTopNavBar() {
           />
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
         <button
           type="button"
           data-mol-id="admin-topnav-notifications"
           className={cm.cn(
             cm.sp('p', 2),
-            'relative text-foreground-secondary hover:text-success transition-colors',
+            cm.position('relative'),
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('success'),
+            cm.transition('colors'),
           )}
           onClick={() => navigate('/notifications')}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -90,14 +105,16 @@ function AdminDashboardTopNavBar() {
             notifications
           </span>
         </button>
-        <div className={cm.cn(cm.h(8), 'w-px', cm.sp('mx', 2), 'bg-border')}></div>
-        <div ref={profileRef} className={cm.cn('relative')}>
+        <div className={cm.cn(cm.h(8), cm.w('px'), cm.sp('mx', 2), cm.bgColor('border'))}></div>
+        <div ref={profileRef} className={cm.cn(cm.position('relative'))}>
           <button
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
               cm.roundedFull,
-              'gap-2 hover:bg-surface-secondary transition-colors',
+              cm.gap(2),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             onClick={() => setProfileOpen((o) => !o)}
             aria-expanded={profileOpen}
@@ -105,11 +122,11 @@ function AdminDashboardTopNavBar() {
           >
             <img
               alt={displayName}
-              className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+              className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
               src={avatarUrl(displayName)}
             />
             <span
-              className={cm.cn('material-symbols-outlined text-foreground-secondary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('foreground-secondary'))}
               data-icon="account_circle"
             >
               account_circle
@@ -120,7 +137,15 @@ function AdminDashboardTopNavBar() {
               className={cm.cn(
                 cm.sp('mt', 1),
                 cm.w(48),
-                'absolute right-0 top-full bg-surface rounded-lg shadow-lg border border-border z-50',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.offset('top', 'full'),
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.shadow('lg'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.zIndex(50),
               )}
             >
               <Link
@@ -130,7 +155,10 @@ function AdminDashboardTopNavBar() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'text-left text-foreground hover:bg-surface-secondary rounded-t-lg',
+                  cm.textAlign('left'),
+                  cm.textColor('foreground'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.cornerRadius('lg', 'top'),
                 )}
                 onClick={() => setProfileOpen(false)}
               >
@@ -143,7 +171,9 @@ function AdminDashboardTopNavBar() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'text-left text-foreground hover:bg-surface-secondary',
+                  cm.textAlign('left'),
+                  cm.textColor('foreground'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
                 )}
                 onClick={() => setProfileOpen(false)}
               >
@@ -155,7 +185,10 @@ function AdminDashboardTopNavBar() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'text-left text-error hover:bg-surface-secondary rounded-b-lg',
+                  cm.textAlign('left'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.cornerRadius('lg', 'bottom'),
                 )}
                 onClick={() => {
                   logout()

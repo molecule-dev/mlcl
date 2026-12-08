@@ -161,12 +161,19 @@ export function Settings() {
   }
 
   return (
-    <div data-mol-id="settings-page" className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-4xl', cm.mxAuto, cm.stack(8))}>
+    <div
+      data-mol-id="settings-page"
+      className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}
+    >
+      <div className={cm.cn(cm.maxW('4xl'), cm.mxAuto, cm.stack(8))}>
         <div>
           <h1
             className={cm.cn(
-              'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
+              cm.textColor('on-background'),
             )}
           >
             {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -187,7 +194,9 @@ export function Settings() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -196,16 +205,25 @@ export function Settings() {
 
         <section
           data-mol-id="settings-section-writing"
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 4),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               edit_note
             </span>
             {t('settings.writing.title', {}, { defaultValue: 'Writing preferences' })}
@@ -218,7 +236,8 @@ export function Settings() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.sp('mb', 2),
-                  'block text-on-surface',
+                  cm.display('block'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('settings.writing.tone', {}, { defaultValue: 'Default tone preset' })}
@@ -232,7 +251,16 @@ export function Settings() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-lg bg-surface-container-low border border-outline-variant text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.transition('colors'),
                 )}
               >
                 {TONES.map((tn) => (
@@ -304,7 +332,12 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors disabled:opacity-60',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {savingPrefs
@@ -314,7 +347,7 @@ export function Settings() {
               {savedAt !== null && !savingPrefs ? (
                 <span
                   data-mol-id="settings-saved"
-                  className={cm.cn(cm.textSize('sm'), 'text-primary')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('primary'))}
                 >
                   {t('common.saved', {}, { defaultValue: 'Saved' })}
                 </span>
@@ -325,16 +358,25 @@ export function Settings() {
 
         <section
           data-mol-id="settings-section-integrations"
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 4),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               extension
             </span>
             {t('settings.integrations.title', {}, { defaultValue: 'Publishing integrations' })}
@@ -349,7 +391,7 @@ export function Settings() {
           ) : integrations.length === 0 ? (
             <p
               data-mol-id="settings-integrations-empty"
-              className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}
+              className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.fontFamily('serif'), cm.italic)}
             >
               {t(
                 'settings.integrationsEmpty',
@@ -358,7 +400,7 @@ export function Settings() {
               )}
             </p>
           ) : (
-            <ul className="divide-y divide-outline-variant">
+            <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {integrations.map((it) => (
                 <li
                   key={it.key}
@@ -369,11 +411,18 @@ export function Settings() {
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
-                    <span className="material-symbols-outlined text-primary" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                      aria-hidden="true"
+                    >
                       {it.icon}
                     </span>
                     <span
-                      className={cm.cn(cm.fontWeight('semibold'), 'font-serif text-on-surface')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.fontFamily('serif'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t(`settings.integration.${it.key}`, {}, { defaultValue: it.label })}
                     </span>
@@ -389,10 +438,24 @@ export function Settings() {
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
                       cm.roundedFull,
-                      'uppercase tracking-widest border transition-colors disabled:opacity-60',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                       it.connected
-                        ? 'bg-success-container text-on-success-container border-success-container'
-                        : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary/30 hover:text-primary',
+                        ? cm.cn(
+                            cm.bgColor('success-container'),
+                            cm.textColor('on-success-container'),
+                            cm.borderColor('success-container'),
+                          )
+                        : cm.cn(
+                            cm.bgColor('surface'),
+                            cm.textColor('on-surface-variant'),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                          ),
                     )}
                   >
                     {busyKey === it.key
@@ -409,21 +472,32 @@ export function Settings() {
 
         <section
           data-mol-id="settings-section-language"
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 2),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               language
             </span>
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'common.chooseTheLanguage',
               {},
@@ -433,12 +507,24 @@ export function Settings() {
           <LanguagePicker />
         </section>
 
-        <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},
@@ -450,16 +536,25 @@ export function Settings() {
         </section>
         <section
           data-mol-id="settings-section-account"
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 4),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               person
             </span>
             {t('settings.account', {}, { defaultValue: 'Account' })}
@@ -472,7 +567,11 @@ export function Settings() {
             <div>
               <p
                 data-mol-id="settings-email"
-                className={cm.cn(cm.fontWeight('semibold'), 'font-serif text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.fontFamily('serif'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {user?.email ??
                   t('settings.account.unknownEmail', {}, { defaultValue: 'Email unavailable' })}
@@ -494,7 +593,12 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -518,9 +622,24 @@ function SettingToggle({ label, description, checked, onChange, dataMolId }: Set
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }))}>
-      <div className={cm.cn('flex-1')}>
-        <p className={cm.cn(cm.fontWeight('semibold'), 'font-serif text-on-surface')}>{label}</p>
-        <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'mt-1 leading-relaxed')}>
+      <div className={cm.cn(cm.flexFactor(1))}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.fontFamily('serif'),
+            cm.textColor('on-surface'),
+          )}
+        >
+          {label}
+        </p>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textMuted,
+            cm.sp('mt', 1),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {description}
         </p>
       </div>

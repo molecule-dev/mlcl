@@ -21,7 +21,11 @@ function HeaderNav() {
   const linkClass = cm.cn(
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'hidden md:inline text-on-surface-variant hover:text-primary transition-colors',
+    cm.display('hidden'),
+    cm.when({ from: 'md' }).display('inline'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
 
   return (
@@ -49,7 +53,9 @@ function HeaderNav() {
             aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             <Icon name="bell" size={20} />

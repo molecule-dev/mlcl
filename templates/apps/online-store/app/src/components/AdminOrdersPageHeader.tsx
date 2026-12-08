@@ -11,10 +11,17 @@ export default function AdminOrdersPageHeader() {
       data-mol-id="page-header"
     >
       <div>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-foreground tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('foreground'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('adminOrdersPageHeader.title', {}, { defaultValue: 'Orders' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), 'text-foreground-secondary')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textColor('foreground-secondary'))}>
           {t(
             'adminOrdersPageHeader.subtitle',
             {},
@@ -24,7 +31,21 @@ export default function AdminOrdersPageHeader() {
       </div>
       <Link
         className={cm.cn(
-          'flex items-center gap-2 px-4 py-2.5 bg-surface border border-border rounded-lg text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors shadow-sm',
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('px', 4),
+          cm.sp('py', 2.5),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.cornerRadius('lg'),
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.textColor('foreground'),
+          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+          cm.transition('colors'),
+          cm.shadow('sm'),
         )}
         data-mol-id="export-btn"
         to="/orders"

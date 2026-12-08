@@ -60,12 +60,42 @@ function questionsCount(questions: unknown): number {
 }
 
 const CATEGORY_CLASS: Record<string, string> = {
-  NPS: 'bg-primary/10 text-primary',
-  CSAT: 'bg-warning-light text-[color:var(--color-on-warning)]',
-  Employee: 'bg-secondary/10 text-secondary',
-  Product: 'bg-[var(--color-accent-purple-bg)] text-[color:var(--color-accent-purple)]',
-  Event: 'bg-success-light text-[color:var(--color-on-success)]',
-  General: 'bg-surface-secondary text-on-surface-variant',
+  get NPS() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get CSAT() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor({ var: '--color-on-warning' }),
+    )
+  },
+  get Employee() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get Product() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-accent-purple-bg' }),
+      getClassMap().textColor({ var: '--color-accent-purple' }),
+    )
+  },
+  get Event() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor({ var: '--color-on-success' }),
+    )
+  },
+  get General() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 export function Templates() {
@@ -139,15 +169,25 @@ export function Templates() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('templates.eyebrow', {}, { defaultValue: 'Get started fast' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('templates.heading', {}, { defaultValue: 'Survey templates' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'templates.subheading',
             {},
@@ -158,14 +198,17 @@ export function Templates() {
           )}
         </p>
         {error && (
-          <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+          <p
+            role="alert"
+            className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+          >
             {error}
           </p>
         )}
       </div>
 
       {templates === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('nav.loadingTemplates', {}, { defaultValue: 'Loading templates…' })}
         </p>
       ) : templates.length === 0 ? (
@@ -174,17 +217,21 @@ export function Templates() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 2 }),
             cm.sp('p', 8),
-            'rounded-xl bg-surface border border-[color:var(--color-border)] text-center',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 36 }}
             aria-hidden="true"
           >
             description
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'templates.empty',
               {},
@@ -196,7 +243,13 @@ export function Templates() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-2 lg:grid-cols-3')}>
+        <ul
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 4 }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {templates.map((tpl) => (
             <li key={tpl.id}>
               <article
@@ -204,7 +257,15 @@ export function Templates() {
                   cm.flex({ direction: 'col', gap: 4 }),
                   cm.sp('p', 6),
                   cm.h('full'),
-                  'rounded-xl bg-surface border border-[color:var(--color-border)] hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-sm',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
+                  cm.duration(200),
+                  cm.shadow('sm'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 2 }))}>
@@ -213,7 +274,11 @@ export function Templates() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(10),
                       cm.h(10),
-                      'rounded-md bg-gradient-to-br from-primary/15 to-secondary/15 text-primary',
+                      cm.cornerRadius('md'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary', 15),
+                      cm.gradientTo('secondary', 15),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span
@@ -229,7 +294,12 @@ export function Templates() {
                       cm.sp('px', 3),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'py-1 inline-flex items-center text-[10px] tracking-widest uppercase',
+                      cm.sp('py', 1),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.textSize({ px: 10 }),
+                      cm.letterSpacing('widest'),
+                      cm.textTransform('uppercase'),
                       CATEGORY_CLASS[tpl.category] ?? CATEGORY_CLASS.General,
                     )}
                   >
@@ -240,19 +310,21 @@ export function Templates() {
                   <h2
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'font-extrabold tracking-tight text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {tpl.name}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {tpl.description}
                   </p>
                 </div>
                 <footer
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-                    'mt-auto',
+                    cm.sp('mt', 'auto'),
                   )}
                 >
                   <span
@@ -260,7 +332,7 @@ export function Templates() {
                       cm.flex({ align: 'center', gap: 1 }),
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
@@ -286,7 +358,12 @@ export function Templates() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-md bg-primary text-white hover:opacity-90 transition-opacity disabled:opacity-60',
+                      cm.cornerRadius('md'),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.transition('opacity'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {applyingId === tpl.id

@@ -36,8 +36,10 @@ export function PersonCard({ person, isRoot = false, variant = 'tree' }: PersonC
         cm.flex({ align: 'center', justify: 'center' }),
         cm.roundedFull,
         cm.fontWeight('bold'),
-        isRoot ? 'text-white' : 'text-on-primary-container',
-        variant === 'tree' ? 'w-9 h-9 text-xs' : 'w-10 h-10 text-sm',
+        isRoot ? cm.textColor('white') : cm.textColor('on-primary-container'),
+        variant === 'tree'
+          ? cm.cn(cm.w(9), cm.h(9), cm.textSize('xs'))
+          : cm.cn(cm.w(10), cm.h(10), cm.textSize('sm')),
       )}
       style={{
         backgroundColor: isRoot ? 'var(--color-tree-root)' : 'var(--color-tree-root-bg)',
@@ -53,8 +55,8 @@ export function PersonCard({ person, isRoot = false, variant = 'tree' }: PersonC
     <p
       className={cm.cn(
         cm.fontWeight('semibold'),
-        'leading-tight',
-        deceased && 'text-on-surface-variant',
+        cm.lineHeight('tight'),
+        deceased && cm.textColor('on-surface-variant'),
       )}
       style={{ fontFamily: 'var(--mol-font-tree)' }}
     >
@@ -78,13 +80,25 @@ export function PersonCard({ person, isRoot = false, variant = 'tree' }: PersonC
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('p', 4),
-          'w-full rounded-xl bg-surface-container-lowest hover:shadow-md transition-all border border-outline-variant/10',
+          cm.w('full'),
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.when({ on: 'hover' }).shadow('md'),
+          cm.transition('all'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
         )}
       >
         {avatar}
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
           {nameLine}
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {years || t('personCard.yearsUnknown', {}, { defaultValue: 'Dates unknown' })}
           </p>
         </div>
@@ -104,14 +118,27 @@ export function PersonCard({ person, isRoot = false, variant = 'tree' }: PersonC
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
         cm.sp('p', 3),
-        'w-44 rounded-xl bg-surface-container-lowest hover:shadow-md transition-all border',
-        isRoot ? 'border-primary shadow-md' : 'border-outline-variant/40',
+        cm.w(44),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.borderWidth(),
+        isRoot
+          ? cm.cn(cm.borderColor('primary'), cm.shadow('md'))
+          : cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       {avatar}
       <div className={cm.cn(cm.textCenter)}>
         {nameLine}
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
+          )}
+        >
           {years || t('personCard.yearsUnknown', {}, { defaultValue: 'Dates unknown' })}
         </p>
       </div>

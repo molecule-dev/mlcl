@@ -12,13 +12,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getQueryClient, resetQueryClient, setProvider } from '@molecule/app-query'
 import { provider } from '@molecule/app-query-memory'
 import * as query from '@molecule/app-query-react'
+import { createEchoClassMap } from '@molecule/app-ui'
 
 const t = (_key: string, _values: unknown, options: { defaultValue: string }): string =>
   options.defaultValue
-const cm = new Proxy(
-  {},
-  { get: (_target, key) => (key === 'cn' ? (...values: string[]) => values.join(' ') : () => '') },
-)
+const cm = createEchoClassMap()
 let http: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> }
 beforeEach(() => {
   setProvider(provider)

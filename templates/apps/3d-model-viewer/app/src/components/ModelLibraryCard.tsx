@@ -67,7 +67,16 @@ function ModelLibraryCard({
         to={model?.id != null ? `/models/${model.id}` : '/models'}
         className={cm.cn(
           cm.w('full'),
-          'block relative aspect-[16/10] bg-on-background rounded-xl overflow-hidden outline outline-1 outline-white/10 outline-offset-[-1px]',
+          cm.display('block'),
+          cm.position('relative'),
+          cm.aspectRatio([16, 10]),
+          cm.bgColor('on-background'),
+          cm.cornerRadius('xl'),
+          cm.overflow('hidden'),
+          cm.outline(),
+          cm.outline(1),
+          cm.outlineColor('white', 10),
+          cm.outlineOffset(-1),
         )}
       >
         <img
@@ -75,7 +84,10 @@ function ModelLibraryCard({
           className={cm.cn(
             cm.w('full'),
             cm.h('full'),
-            'object-cover transition-transform duration-500 group-hover:scale-[1.03]',
+            cm.objectFit('cover'),
+            cm.transition('transform'),
+            cm.duration(500),
+            cm.when({ group: 'hover' }).scale({ ratio: 1.03 }),
           )}
           src={imgSrc}
         />
@@ -85,7 +97,16 @@ function ModelLibraryCard({
             cm.roundedFull,
             cm.fontWeight('bold'),
             cm.sp('py', 1),
-            'absolute top-3 right-3 bg-primary-container text-on-primary-container text-[10px] px-2.5 uppercase tracking-wider shadow-sm',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.textSize({ px: 10 }),
+            cm.sp('px', 2.5),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.shadow('sm'),
           )}
         >
           {fmt}
@@ -95,10 +116,23 @@ function ModelLibraryCard({
             cm.roundedFull,
             cm.flex({ align: 'center' }),
             cm.sp('py', 1),
-            'absolute bottom-3 left-3 bg-surface-container-lowest/80 backdrop-blur-md text-on-surface font-mono text-[11px] px-2.5 gap-1.5 border border-outline-variant/20',
+            cm.position('absolute'),
+            cm.offset('bottom', 3),
+            cm.offset('left', 3),
+            cm.bgColor('surface-container-lowest', 80),
+            cm.backdropBlur('md'),
+            cm.textColor('on-surface'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.sp('px', 2.5),
+            cm.gap(1.5),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
-          <span className={cm.cn(cm.w(1.5), cm.h(1.5), cm.roundedFull, 'bg-success')}></span>
+          <span
+            className={cm.cn(cm.w(1.5), cm.h(1.5), cm.roundedFull, cm.bgColor('success'))}
+          ></span>
           {triCount}
         </div>
       </Link>
@@ -109,32 +143,50 @@ function ModelLibraryCard({
               className={cm.cn(
                 cm.fontWeight('medium'),
                 cm.textSize('sm'),
-                'text-on-surface tracking-tight group-hover:text-primary transition-colors',
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {title}
             </h3>
           </Link>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {meta}
           </p>
         </div>
-        <div ref={menuRef} className="relative">
+        <div ref={menuRef} className={cm.position('relative')}>
           <button
             className={cm.cn(
               cm.sp('p', 1),
-              'text-on-surface-variant hover:text-on-surface rounded-md hover:bg-surface-container transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
             onClick={() => setMenuOpen((o) => !o)}
           >
-            <span className="material-symbols-outlined text-[20px]">more_vert</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>more_vert</span>
           </button>
           {menuOpen && (
             <div
               className={cm.cn(
                 cm.sp('py', 1),
                 cm.sp('mt', 1),
-                'absolute right-0 top-full z-10 bg-surface-container border border-outline/20 rounded-lg shadow-lg min-w-[140px]',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.offset('top', 'full'),
+                cm.zIndex(10),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
+                cm.cornerRadius('lg'),
+                cm.shadow('lg'),
+                cm.minW({ px: 140 }),
               )}
             >
               <ConfirmButton

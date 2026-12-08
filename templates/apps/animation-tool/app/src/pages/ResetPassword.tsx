@@ -56,9 +56,18 @@ export function ResetPassword() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-lg focus:outline-none transition-colors',
+    cm.cornerRadius('lg'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.transition('colors'),
   )
-  const labelClass = cm.cn(cm.textSize('xs'), 'block font-mono uppercase tracking-widest mb-1.5')
+  const labelClass = cm.cn(
+    cm.textSize('xs'),
+    cm.display('block'),
+    cm.fontFamily('mono'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.sp('mb', 1.5),
+  )
 
   return (
     <VivaceAuthShell
@@ -71,7 +80,7 @@ export function ResetPassword() {
       footer={
         <Link
           to="/login"
-          className={'font-medium transition-colors'}
+          className={cm.cn(cm.fontWeight('medium'), cm.transition('colors'))}
           style={{ color: 'var(--anim-primary)' }}
         >
           {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -122,7 +131,7 @@ export function ResetPassword() {
           <p
             role="alert"
             data-mol-id="reset-error"
-            className={cm.cn(cm.textSize('xs'), 'font-mono')}
+            className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
             style={{ color: 'var(--anim-danger)' }}
           >
             {error}
@@ -139,7 +148,10 @@ export function ResetPassword() {
             cm.sp('px', 4),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-            'rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           style={{
             background:
@@ -152,7 +164,7 @@ export function ResetPassword() {
               ? t('common.updatingEllipsis', {}, { defaultValue: 'Updating…' })
               : t('auth.resetPassword.button', {}, { defaultValue: 'Reset password' })}
           </span>
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>lock_reset</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>lock_reset</span>
         </button>
       </form>
     </VivaceAuthShell>

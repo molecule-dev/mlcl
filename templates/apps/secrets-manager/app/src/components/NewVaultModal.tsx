@@ -56,7 +56,15 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
       role="presentation"
       data-mol-id="new-vault-modal"
       className={cm.cn(
-        'fixed inset-0 z-50 flex items-center justify-center bg-bg/70 p-6 backdrop-blur-sm',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        'bg-bg/70',
+        cm.sp('p', 6),
+        cm.backdropBlur('sm'),
       )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -66,18 +74,40 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-vault-title"
-        className={cm.cn('w-full max-w-md')}
+        className={cm.cn(cm.w('full'), cm.maxW('md'))}
       >
         <form
           onSubmit={submit}
           className={cm.cn(
-            'flex max-h-[calc(100vh-3rem)] w-full flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-surface p-6 shadow-xl',
+            cm.display('flex'),
+            cm.maxH('[calc(100vh-3rem)]'),
+            cm.w('full'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+            cm.overflow('auto', 'y'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 6),
+            cm.shadow('xl'),
           )}
         >
-          <div className={cm.cn('flex items-center justify-between')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+            )}
+          >
             <h2
               id="new-vault-title"
-              className={cm.cn('font-headline text-lg font-semibold text-text')}
+              className={cm.cn(
+                cm.fontFamily('headline'),
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                'text-text',
+              )}
             >
               {t('vaults.new.title', {}, { defaultValue: 'New vault' })}
             </h2>
@@ -95,7 +125,14 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
 
           <label
             className={cm.cn(
-              'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
             )}
           >
             {t('form.name', {}, { defaultValue: 'Name' })}
@@ -107,14 +144,34 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
               required
               maxLength={120}
               className={cm.cn(
-                'h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.h(9),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </label>
 
           <label
             className={cm.cn(
-              'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
             )}
           >
             {t('vaults.new.environment', {}, { defaultValue: 'Environment' })}
@@ -123,7 +180,20 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
               onChange={(e) => setEnvironment(e.target.value as (typeof ENVIRONMENTS)[number])}
               data-mol-id="new-vault-environment"
               className={cm.cn(
-                'h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.h(9),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             >
               {ENVIRONMENTS.map((env) => (
@@ -136,7 +206,14 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
 
           <label
             className={cm.cn(
-              'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
             )}
           >
             {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
@@ -147,7 +224,20 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
               maxLength={2000}
               rows={3}
               className={cm.cn(
-                'w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </label>
@@ -156,19 +246,48 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
             <p
               data-mol-id="new-vault-error"
               className={cm.cn(
-                'rounded border border-error/40 bg-error/10 px-3 py-2 font-mono text-xs text-error',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.bgColor('error', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {error}
             </p>
           ) : null}
 
-          <div className={cm.cn('flex items-center justify-end gap-2')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={onClose}
               className={cm.cn(
-                'inline-flex h-8 items-center rounded border border-border bg-surface px-3 font-headline text-xs font-semibold text-text transition-colors hover:border-primary hover:text-primary',
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.alignItems('center'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                'text-text',
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -178,7 +297,21 @@ export function NewVaultModal({ onClose, onCreated }: NewVaultModalProps) {
               disabled={submitting || !name.trim()}
               data-mol-id="new-vault-submit"
               className={cm.cn(
-                'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60',
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {submitting

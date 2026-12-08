@@ -195,19 +195,32 @@ export function BookingCheckout() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !property ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('bookingCheckout.notFound', {}, { defaultValue: 'Property not found.' })}
         </p>
       ) : (
         <form onSubmit={placeBooking} className={cm.grid({ cols: 12, gap: 'lg' })}>
-          <div className={'col-span-12 lg:col-span-7 space-y-6'}>
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+          <div
+            className={cm.cn(
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(7),
+              cm.spaceBetween(6, 'vertical'),
+            )}
+          >
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('bookingCheckout.tripHeading', {}, { defaultValue: 'Your trip' })}
               </h2>
@@ -225,12 +238,12 @@ export function BookingCheckout() {
                   type="date"
                 />
               </div>
-              <label className="block mt-3">
+              <label className={cm.cn(cm.display('block'), cm.sp('mt', 3))}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block',
+                    cm.display('block'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -242,7 +255,10 @@ export function BookingCheckout() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -253,12 +269,12 @@ export function BookingCheckout() {
                 </select>
               </label>
               {rooms.length > 1 ? (
-                <label className="block mt-3">
+                <label className={cm.cn(cm.display('block'), cm.sp('mt', 3))}>
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'block',
+                      cm.display('block'),
                       cm.sp('mb', 1),
                     )}
                   >
@@ -270,7 +286,10 @@ export function BookingCheckout() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'w-full border border-outline-variant rounded-md',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
                     )}
                   >
                     {rooms.map((r) => (
@@ -283,7 +302,14 @@ export function BookingCheckout() {
               ) : null}
             </section>
 
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('bookingCheckout.guestHeading', {}, { defaultValue: 'Lead guest' })}
               </h2>
@@ -313,11 +339,18 @@ export function BookingCheckout() {
               </div>
             </section>
 
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('nav.paymentMethod', {}, { defaultValue: 'Payment method' })}
               </h2>
-              <div className={'space-y-2'}>
+              <div className={cm.spaceBetween(2, 'vertical')}>
                 {(['card', 'apple_pay', 'google_pay'] as const).map((method) => (
                   <label
                     key={method}
@@ -325,7 +358,10 @@ export function BookingCheckout() {
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'border border-outline-variant rounded-md cursor-pointer',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.cursor('pointer'),
                     )}
                   >
                     <input
@@ -355,36 +391,46 @@ export function BookingCheckout() {
             </section>
           </div>
 
-          <aside className={'col-span-12 lg:col-span-5'}>
+          <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(5))}>
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface rounded-xl shadow-sm sticky top-24 space-y-3',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.position('sticky'),
+                cm.offset('top', 24),
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
               <div className={cm.flex({ gap: 'sm' })}>
                 <div
-                  className={
-                    'aspect-[4/3] w-24 bg-surface-variant rounded-md overflow-hidden flex-shrink-0'
-                  }
+                  className={cm.cn(
+                    cm.aspectRatio([4, 3]),
+                    cm.w(24),
+                    cm.bgColor('surface-variant'),
+                    cm.cornerRadius('md'),
+                    cm.overflow('hidden'),
+                    cm.flexShrink(0),
+                  )}
                 >
                   {property.thumbnail_url ? (
                     <img
                       src={property.thumbnail_url}
                       alt=""
-                      className={'h-full w-full object-cover'}
+                      className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
                     />
                   ) : null}
                 </div>
-                <div className={'min-w-0'}>
+                <div className={cm.minW(0)}>
                   <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                     {property.name}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {property.city}, {property.country}
                   </p>
                   {selectedRoom ? (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {selectedRoom.name}
                     </p>
                   ) : null}
@@ -393,9 +439,10 @@ export function BookingCheckout() {
               <dl
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'space-y-1',
+                  cm.spaceBetween(1, 'vertical'),
                   cm.sp('pt', 3),
-                  'border-t border-outline-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -425,14 +472,15 @@ export function BookingCheckout() {
                   cm.sp('pt', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('lg'),
-                  'border-t border-outline-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
                 <span data-testid="booking-total">{fmt(total)}</span>
               </div>
               {submitError ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
                   {submitError}
                 </p>
               ) : null}
@@ -445,7 +493,14 @@ export function BookingCheckout() {
                   cm.sp('py', 3),
                   cm.sp('mt', 4),
                   cm.fontWeight('semibold'),
-                  'block w-full text-center bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-50',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('center'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -477,8 +532,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -488,7 +550,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>

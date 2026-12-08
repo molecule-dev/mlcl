@@ -26,9 +26,15 @@ const COVER_GRADIENTS = [
 ]
 
 const ASPECT_CLASSES: Record<SamplePhoto['aspect'], string> = {
-  tall: 'row-span-2 aspect-[3/4]',
-  wide: 'col-span-2 aspect-[16/10]',
-  square: 'aspect-square',
+  get tall() {
+    return getClassMap().cn(getClassMap().rowSpan(2), getClassMap().aspectRatio([3, 4]))
+  },
+  get wide() {
+    return getClassMap().cn(getClassMap().columnSpan(2), getClassMap().aspectRatio([16, 10]))
+  },
+  get square() {
+    return getClassMap().aspectRatio('square')
+  },
 }
 
 function fmtBytes(bytes: number): string {
@@ -58,26 +64,54 @@ export function PhotoTile({ photo, activeId, href, onSelect }: PhotoTileProps) {
   const tile = (
     <div
       className={cm.cn(
-        'relative w-full h-full overflow-hidden rounded-md group transition-shadow duration-300',
+        cm.position('relative'),
+        cm.w('full'),
+        cm.h('full'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('md'),
+        'group',
+        cm.transition('shadow'),
+        cm.duration(300),
         isActive
-          ? 'ring-2 ring-[var(--photo-accent)] ring-offset-2 ring-offset-[var(--photo-canvas-bg)] shadow-lg'
-          : 'hover:shadow-lg',
+          ? cm.cn(
+              cm.ring(2),
+              cm.ringColor({ var: '--photo-accent' }),
+              cm.ringOffset(2),
+              cm.ringOffsetColor({ var: '--photo-canvas-bg' }),
+              cm.shadow('lg'),
+            )
+          : cm.when({ on: 'hover' }).shadow('lg'),
       )}
       style={{ background: gradient }}
     >
       <div
         className={cm.cn(
-          'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.16)_1px,transparent_0)] [background-size:18px_18px] opacity-60',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.appStyle('photo-dot-grid-16'),
+          cm.opacity(60),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute inset-0 flex items-center justify-center pointer-events-none')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.pointerEvents('none'),
+        )}
         aria-hidden="true"
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined text-[64px] text-white/35 group-hover:scale-105 transition-transform duration-300',
+            cm.iconGlyphFont,
+            cm.textSize({ px: 64 }),
+            cm.textColor('white', 35),
+            cm.when({ group: 'hover' }).scale(105),
+            cm.transition('transform'),
+            cm.duration(300),
           )}
         >
           image
@@ -85,23 +119,57 @@ export function PhotoTile({ photo, activeId, href, onSelect }: PhotoTileProps) {
       </div>
       <div
         className={cm.cn(
-          'absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent',
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 0),
+          cm.h('2/3'),
+          cm.gradientDirection('t'),
+          cm.gradientFrom('black', 80),
+          cm.gradientVia('black', 20),
+          cm.gradientTo('transparent'),
           // Touch has no hover — keep the metadata visible below md.
-          'opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300',
+          cm.opacity(100),
+          cm.when({ from: 'md' }).opacity(0),
+          cm.when({ from: 'md', group: 'hover' }).opacity(100),
+          cm.transition('opacity'),
+          cm.duration(300),
         )}
       />
       <div
         className={cm.cn(
-          'absolute inset-x-0 bottom-0 p-3',
-          'opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300',
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 0),
+          cm.sp('p', 3),
+          cm.opacity(100),
+          cm.when({ from: 'md' }).opacity(0),
+          cm.when({ from: 'md', group: 'hover' }).opacity(100),
+          cm.transition('opacity'),
+          cm.duration(300),
         )}
       >
-        <p className={cm.cn('text-sm font-bold text-white line-clamp-1 tracking-tight')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.lineClamp(1),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {photo.title}
         </p>
         <div
           className={cm.cn(
-            'flex items-center gap-2 text-[10px] text-white/85 font-mono uppercase tracking-widest mt-0.5',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.textSize({ px: 10 }),
+            cm.textColor('white', 85),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mt', 0.5),
           )}
         >
           <span>
@@ -114,7 +182,20 @@ export function PhotoTile({ photo, activeId, href, onSelect }: PhotoTileProps) {
       {photo.edited_at && (
         <span
           className={cm.cn(
-            'absolute top-2 left-2 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest text-white bg-foreground/55 backdrop-blur rounded',
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('left', 2),
+            cm.sp('px', 2),
+            cm.sp('py', 0.5),
+            cm.textSize({ px: 9 }),
+            cm.fontFamily('mono'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white'),
+            cm.bgColor('foreground', 55),
+            cm.backdropBlur(),
+            cm.cornerRadius('default'),
           )}
         >
           {t('photoTile.edited', {}, { defaultValue: 'Edited' })}
@@ -124,7 +205,7 @@ export function PhotoTile({ photo, activeId, href, onSelect }: PhotoTileProps) {
   )
 
   return (
-    <li className={cm.cn(aspectClass, 'min-h-0')}>
+    <li className={cm.cn(aspectClass, cm.minH(0))}>
       {onSelect ? (
         <button
           type="button"
@@ -134,7 +215,7 @@ export function PhotoTile({ photo, activeId, href, onSelect }: PhotoTileProps) {
             { title: photo.title },
             { defaultValue: 'Open {{title}}' },
           )}
-          className={cm.cn('block w-full h-full text-left')}
+          className={cm.cn(cm.display('block'), cm.w('full'), cm.h('full'), cm.textAlign('left'))}
         >
           {tile}
         </button>
@@ -146,7 +227,7 @@ export function PhotoTile({ photo, activeId, href, onSelect }: PhotoTileProps) {
             { title: photo.title },
             { defaultValue: 'Open {{title}}' },
           )}
-          className={cm.cn('block w-full h-full')}
+          className={cm.cn(cm.display('block'), cm.w('full'), cm.h('full'))}
         >
           {tile}
         </Link>

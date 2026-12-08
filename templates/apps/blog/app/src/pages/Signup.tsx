@@ -90,21 +90,19 @@ function Signup() {
           cm.sp('pb', 12),
           cm.sp('px', 6),
           cm.flex1,
-          'pt-24',
+          cm.sp('pt', 24),
         )}
       >
-        <div
-          className={cm.cn(
-            'max-w-[440px]',
-            cm.w('full'),
-            'animate-in fade-in slide-in-from-bottom-4 duration-700',
-          )}
-        >
+        <div className={cm.cn(cm.maxW({ px: 440 }), cm.w('full'), cm.enter(), cm.duration(700))}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 10))}>
             <h1
               className={cm.cn(
                 cm.sp('mb', 2),
-                'font-headline text-[2.5rem] leading-tight tracking-tight text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textSize({ rem: 2.5 }),
+                cm.lineHeight('tight'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('signup.title', {}, { defaultValue: 'Join us.' })}
@@ -112,7 +110,9 @@ function Signup() {
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'font-sans-ui text-on-surface-variant tracking-wide',
+                'font-sans-ui',
+                cm.textColor('on-surface-variant'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('auth.signup.createYourAccount', {}, { defaultValue: 'Create your account' })}
@@ -124,7 +124,8 @@ function Signup() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'font-sans-ui text-error',
+                  'font-sans-ui',
+                  cm.textColor('error'),
                 )}
                 role="alert"
                 aria-live="polite"
@@ -161,8 +162,19 @@ function Signup() {
                   cm.textSize('sm'),
                   cm.w('full'),
                   cm.h(12),
-                  'bg-gradient-to-br from-primary to-primary-container text-on-primary font-sans-ui tracking-wide shadow-lg shadow-primary/10 transition-transform active:scale-95',
-                  loading ? 'opacity-80 cursor-not-allowed' : 'hover:brightness-110',
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  'font-sans-ui',
+                  cm.letterSpacing('wide'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 10),
+                  cm.transition('transform'),
+                  cm.when({ on: 'active' }).scale(95),
+                  loading
+                    ? cm.cn(cm.opacity(80), cm.cursor('not-allowed'))
+                    : cm.when({ on: 'hover' }).brightness(110),
                 )}
                 data-mol-id="button-signup-submit"
                 disabled={loading}
@@ -170,7 +182,12 @@ function Signup() {
               >
                 {loading && (
                   <svg
-                    className={cm.cn(cm.h(4), cm.w(4), 'animate-spin text-on-primary')}
+                    className={cm.cn(
+                      cm.h(4),
+                      cm.w(4),
+                      cm.animation('spin'),
+                      cm.textColor('on-primary'),
+                    )}
                     fill="none"
                     viewBox="0 0 24 24"
                   >
@@ -197,7 +214,13 @@ function Signup() {
             <LoginDivider />
             <LoginOAuthButtons />
             <div className={cm.cn(cm.textCenter, cm.sp('pt', 6))}>
-              <p className={cm.cn(cm.textSize('sm'), 'font-sans-ui text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  'font-sans-ui',
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'auth.login.alreadyHaveAccount',
                   {},

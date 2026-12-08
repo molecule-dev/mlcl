@@ -41,13 +41,18 @@ export function FormulaPlayground({
 
   return (
     <section
-      className={
-        'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10'
-      }
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('on-surface', 10),
+      )}
       style={{ backgroundColor: '#0c1222', minHeight: '420px' }}
     >
       <div
-        className="absolute inset-0"
+        className={cm.cn(cm.position('absolute'), cm.inset(0))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 18% 35%, rgba(37, 99, 235, 0.32) 0%, transparent 38%),' +
@@ -57,7 +62,7 @@ export function FormulaPlayground({
         aria-hidden="true"
       />
       <div
-        className="absolute inset-0 opacity-15"
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(15))}
         style={{
           backgroundImage: 'radial-gradient(circle, rgba(96, 165, 250, 0.6) 1px, transparent 1px)',
           backgroundSize: '20px 20px',
@@ -65,26 +70,68 @@ export function FormulaPlayground({
         aria-hidden="true"
       />
       <div
-        className={'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-primary/30 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 30),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'absolute right-12 top-12 w-20 h-20 rounded-full bg-violet-500/30 blur-2xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('violet-500', 30),
+          cm.blur('2xl'),
+        )}
         aria-hidden="true"
       />
 
       <div
         className={cm.cn(
           cm.sp('p', 8),
-          'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+          cm.alignItems('start'),
         )}
       >
-        <div className={'lg:col-span-5'}>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-blue-300 font-mono">
+        <div className={cm.when({ from: 'lg' }).columnSpan(5)}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('blue-300'),
+              cm.fontFamily('mono'),
+            )}
+          >
             {eyebrow ||
               t('formulaPlayground.eyebrow', {}, { defaultValue: 'Formula Engine · v3.2' })}
           </p>
-          <h2 className={'text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mt-2'}>
+          <h2
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+              cm.sp('mt', 2),
+            )}
+          >
             {headline ||
               t(
                 'formulaPlayground.headline',
@@ -92,7 +139,16 @@ export function FormulaPlayground({
                 { defaultValue: 'Formulas that read like English' },
               )}
           </h2>
-          <p className={'text-sm md:text-base text-white/85 mt-3 max-w-xl leading-relaxed'}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.when({ from: 'md' }).textSize('base'),
+              cm.textColor('white', 85),
+              cm.sp('mt', 3),
+              cm.maxW('xl'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {subheadline ||
               t(
                 'formulaPlayground.subheadline',
@@ -103,14 +159,30 @@ export function FormulaPlayground({
                 },
               )}
           </p>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'mt-6')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), cm.sp('mt', 6))}
+          >
             <span
-              className={
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/10 backdrop-blur-md text-xs font-bold text-white/85'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('white', 85),
+              )}
             >
               <span
-                className={'material-symbols-outlined text-base text-emerald-300'}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.textColor('emerald-300'),
+                )}
                 aria-hidden="true"
               >
                 bolt
@@ -118,12 +190,22 @@ export function FormulaPlayground({
               {t('formulaPlayground.feature.live', {}, { defaultValue: 'Live recalc' })}
             </span>
             <span
-              className={
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/10 backdrop-blur-md text-xs font-bold text-white/85'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('white', 85),
+              )}
             >
               <span
-                className={'material-symbols-outlined text-base text-blue-300'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('blue-300'))}
                 aria-hidden="true"
               >
                 function
@@ -131,12 +213,22 @@ export function FormulaPlayground({
               {t('formulaPlayground.feature.functions', {}, { defaultValue: '350+ functions' })}
             </span>
             <span
-              className={
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/10 backdrop-blur-md text-xs font-bold text-white/85'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('white', 85),
+              )}
             >
               <span
-                className={'material-symbols-outlined text-base text-violet-300'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('violet-300'))}
                 aria-hidden="true"
               >
                 link
@@ -145,13 +237,20 @@ export function FormulaPlayground({
             </span>
           </div>
         </div>
-        <div className={'lg:col-span-7 space-y-3'}>
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(3, 'vertical'))}
+        >
           {examples.map((ex, idx) => (
             <div
               key={idx}
-              className={
-                'rounded-2xl shadow-2xl shadow-black/40 overflow-hidden border border-surface/10'
-              }
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.shadow('2xl'),
+                cm.shadowColor('black', 40),
+                cm.overflow('hidden'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 10),
+              )}
               style={
                 // Fixed dark terminal card to match the fixed dark showcase section —
                 // the hardcoded white/emerald text inside was invisible (1.02:1) when
@@ -159,12 +258,53 @@ export function FormulaPlayground({
                 { backgroundColor: '#0d1117' }
               }
             >
-              <div className={'flex items-center gap-2 px-4 py-2 border-b border-surface/10'}>
-                <span className={'w-3 h-3 rounded-full bg-rose-400/70'} aria-hidden="true" />
-                <span className={'w-3 h-3 rounded-full bg-amber-400/70'} aria-hidden="true" />
-                <span className={'w-3 h-3 rounded-full bg-emerald-400/70'} aria-hidden="true" />
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('surface', undefined, 10),
+                )}
+              >
                 <span
-                  className={'ml-3 text-[10px] font-mono text-white/50 uppercase tracking-widest'}
+                  className={cm.cn(
+                    cm.w(3),
+                    cm.h(3),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('rose-400', 70),
+                  )}
+                  aria-hidden="true"
+                />
+                <span
+                  className={cm.cn(
+                    cm.w(3),
+                    cm.h(3),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('amber-400', 70),
+                  )}
+                  aria-hidden="true"
+                />
+                <span
+                  className={cm.cn(
+                    cm.w(3),
+                    cm.h(3),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('emerald-400', 70),
+                  )}
+                  aria-hidden="true"
+                />
+                <span
+                  className={cm.cn(
+                    cm.sp('ml', 3),
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.textColor('white', 50),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                 >
                   {t(
                     'formulaPlayground.cellLabel',
@@ -173,12 +313,27 @@ export function FormulaPlayground({
                   )}
                 </span>
               </div>
-              <div className={'p-4 font-mono text-[12px] leading-relaxed space-y-1.5'}>
-                <div className={'flex items-baseline gap-2'}>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 4),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 12 }),
+                  cm.lineHeight('relaxed'),
+                  cm.spaceBetween(1.5, 'vertical'),
+                )}
+              >
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('baseline'), cm.gap(2))}>
                   <span
-                    className={
-                      'inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold tracking-widest'
-                    }
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-formula-light)',
                       color: 'var(--color-code-formula-text)',
@@ -186,11 +341,33 @@ export function FormulaPlayground({
                   >
                     fx
                   </span>
-                  <code className="text-white/95 break-all">{ex.formula}</code>
+                  <code className={cm.cn(cm.textColor('white', 95), cm.wordBreak('all'))}>
+                    {ex.formula}
+                  </code>
                 </div>
-                <div className={'border-t border-surface/10 my-2'} />
-                <p className={'text-emerald-300 text-base font-bold'}>{ex.result}</p>
-                {ex.note && <p className="text-white/55 italic text-[11px]">{ex.note}</p>}
+                <div
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('surface', undefined, 10),
+                    cm.sp('my', 2),
+                  )}
+                />
+                <p
+                  className={cm.cn(
+                    cm.textColor('emerald-300'),
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                  )}
+                >
+                  {ex.result}
+                </p>
+                {ex.note && (
+                  <p
+                    className={cm.cn(cm.textColor('white', 55), cm.italic, cm.textSize({ px: 11 }))}
+                  >
+                    {ex.note}
+                  </p>
+                )}
               </div>
             </div>
           ))}

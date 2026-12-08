@@ -58,8 +58,15 @@ export function ResetPassword() {
         },
       )}
       meta={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-          <Link to="/login" className={cm.cn('font-semibold text-primary hover:underline')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
         </p>
@@ -70,7 +77,10 @@ export function ResetPassword() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('resetPassword.newPassword', {}, { defaultValue: 'New password' })}
@@ -79,11 +89,23 @@ export function ResetPassword() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               lock
@@ -97,7 +119,12 @@ export function ResetPassword() {
               minLength={12}
               placeholder="At least 12 characters"
               className={cm.cn(
-                'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -107,7 +134,10 @@ export function ResetPassword() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
@@ -116,14 +146,32 @@ export function ResetPassword() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-12 rounded-lg border bg-surface-container-lowest transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.bgColor('surface-container-lowest'),
+              cm.transition('all'),
               passwordsMatch
-                ? 'border-outline-variant focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30'
-                : 'border-error focus-within:border-error focus-within:ring-2 focus-within:ring-error/30',
+                ? cm.cn(
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus-within' }).borderColor('primary'),
+                    cm.when({ on: 'focus-within' }).ring(2),
+                    cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.borderColor('error'),
+                    cm.when({ on: 'focus-within' }).borderColor('error'),
+                    cm.when({ on: 'focus-within' }).ring(2),
+                    cm.when({ on: 'focus-within' }).ringColor('error', 30),
+                  ),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               lock
@@ -136,12 +184,17 @@ export function ResetPassword() {
               required
               placeholder="Re-enter your new password"
               className={cm.cn(
-                'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
           {!passwordsMatch ? (
-            <span className={cm.cn(cm.textSize('xs'), 'text-error')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
               {t(
                 'auth.signup.passwordsDontMatchPeriod',
                 {},
@@ -156,7 +209,11 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-md bg-error/10 border border-error/40 text-on-surface',
+              cm.cornerRadius('md'),
+              cm.bgColor('error', 10),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.textColor('on-surface'),
             )}
           >
             {confirmError.message}
@@ -168,13 +225,21 @@ export function ResetPassword() {
           disabled={isResetting || !passwordsMatch}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-            'h-12 rounded-lg bg-primary text-on-primary text-base font-semibold hover:bg-primary-hover disabled:opacity-60 transition-colors',
+            cm.h(12),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
           )}
         >
           {isResetting ? (
             <>
               <span
-                className={cm.cn('material-symbols-outlined animate-spin text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.animation('spin'), cm.textSize({ px: 18 }))}
                 aria-hidden="true"
               >
                 progress_activity

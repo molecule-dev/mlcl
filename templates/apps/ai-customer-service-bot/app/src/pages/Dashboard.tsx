@@ -80,7 +80,7 @@ function StatCard({
   value,
   unit,
   icon,
-  iconClasses = 'text-primary',
+  iconClasses = getClassMap().textColor('primary'),
 }: StatCardProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
@@ -91,14 +91,23 @@ function StatCard({
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
         cm.h('[160px]'),
-        'bg-surface-container-lowest rounded-xl atmospheric-shadow hover:bg-surface-container-high transition-colors duration-300 group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        'atmospheric-shadow',
+        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+        cm.transition('colors'),
+        cm.duration(300),
+        'group',
       )}
     >
       <div className={cm.flex({ justify: 'between', align: 'start' })}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[0.6875rem] tracking-[0.05em] uppercase text-outline',
+            cm.textSize({ rem: 0.6875 }),
+            cm.letterSpacing({ em: 0.05 }),
+            cm.textTransform('uppercase'),
+            cm.textColor('outline'),
           )}
         >
           {t(labelKey, {}, { defaultValue: labelDefault })}
@@ -106,7 +115,10 @@ function StatCard({
         <div
           className={cm.cn(
             cm.sp('p', 2),
-            'bg-surface-container-low rounded-lg group-hover:bg-surface-container transition-colors',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.when({ group: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined', iconClasses)}>{icon}</span>
@@ -116,12 +128,18 @@ function StatCard({
         <div className={cm.flex({ align: 'baseline', gap: 2 })}>
           <span
             data-mol-id={`dashboard-stat-${id}-value`}
-            className={cm.cn(cm.textSize('4xl'), 'font-black text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface'),
+            )}
           >
             {value}
           </span>
           {unit && (
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-outline')}>
+            <span
+              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('outline'))}
+            >
               {unit}
             </span>
           )}
@@ -220,12 +238,16 @@ function Dashboard() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[2.75rem] text-on-background leading-tight tracking-tight break-words',
+            cm.textSize({ rem: 2.75 }),
+            cm.textColor('on-background'),
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
+            cm.wordBreak('words'),
           )}
         >
           {greeting}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subtitle',
             {},
@@ -238,7 +260,13 @@ function Dashboard() {
         <div
           data-mol-id="dashboard-error"
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error/10 text-error text-sm')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+          )}
         >
           {error}
         </div>
@@ -247,14 +275,18 @@ function Dashboard() {
       {loading ? (
         <div
           data-mol-id="dashboard-loading"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t('dashboard.loading', {}, { defaultValue: 'Loading metrics…' })}
         </div>
       ) : (
         <>
           <div
-            className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'md:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 6 }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
             data-mol-id="dashboard-stats"
           >
             <StatCard
@@ -278,7 +310,7 @@ function Dashboard() {
               value={csatValue}
               unit="/ 5"
               icon="star"
-              iconClasses="text-accent"
+              iconClasses={cm.textColor('accent')}
             />
             <StatCard
               id="escalations"
@@ -286,16 +318,21 @@ function Dashboard() {
               labelDefault="Escalations"
               value={escalationsValue}
               icon="warning"
-              iconClasses="text-secondary"
+              iconClasses={cm.textColor('secondary')}
             />
           </div>
 
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 8 }), 'lg:grid-cols-12')}>
+          <div
+            className={cm.cn(cm.grid({ cols: 1, gap: 8 }), cm.when({ from: 'lg' }).gridColumns(12))}
+          >
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
-                'lg:col-span-8 bg-surface-container-lowest rounded-xl atmospheric-shadow',
+                cm.when({ from: 'lg' }).columnSpan(8),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('xl'),
+                'atmospheric-shadow',
               )}
               data-mol-id="dashboard-active-conversations"
             >
@@ -306,7 +343,7 @@ function Dashboard() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-on-background',
+                    cm.textColor('on-background'),
                   )}
                 >
                   {t('dashboard.active.title', {}, { defaultValue: 'Active conversations' })}
@@ -314,7 +351,13 @@ function Dashboard() {
                 <Link
                   data-mol-id="dashboard-view-all-conversations"
                   to="/conversations"
-                  className="text-primary hover:text-primary-container text-sm font-medium transition-colors"
+                  className={cm.cn(
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary-container'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('common.viewAll', {}, { defaultValue: 'View all' })}
                 </Link>
@@ -322,7 +365,11 @@ function Dashboard() {
               {activeConversations.length === 0 ? (
                 <div
                   data-mol-id="dashboard-active-empty"
-                  className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textCenter,
+                    cm.sp('p', 8),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'dashboard.active.empty',
@@ -340,7 +387,9 @@ function Dashboard() {
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 3, justify: 'between' }),
                         cm.sp('p', 3),
-                        'rounded-lg hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       <div className={cm.flex({ align: 'center', gap: 3 })}>
@@ -352,7 +401,8 @@ function Dashboard() {
                             cm.roundedFull,
                             cm.fontWeight('bold'),
                             cm.textSize('xs'),
-                            'bg-primary/10 text-primary',
+                            cm.bgColor('primary', 10),
+                            cm.textColor('primary'),
                           )}
                         >
                           {initialsOf(c.customer_name)}
@@ -362,19 +412,23 @@ function Dashboard() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('medium'),
-                              'text-on-surface',
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {c.customer_name ??
                               t('conversations.anonymous', {}, { defaultValue: 'Anonymous' })}
                           </span>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {c.channel} · {c.message_count}{' '}
                             {t('dashboard.messagesUnit', {}, { defaultValue: 'msgs' })}
                           </span>
                         </div>
                       </div>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {relativeTime(c.last_message_at ?? c.started_at)}
                       </span>
                     </Link>
@@ -387,7 +441,10 @@ function Dashboard() {
               className={cm.cn(
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
-                'lg:col-span-4 bg-surface-container-lowest rounded-xl atmospheric-shadow',
+                cm.when({ from: 'lg' }).columnSpan(4),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('xl'),
+                'atmospheric-shadow',
               )}
               data-mol-id="dashboard-recent-escalations"
             >
@@ -398,7 +455,7 @@ function Dashboard() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-on-background',
+                    cm.textColor('on-background'),
                   )}
                 >
                   {t('dashboard.escalations.title', {}, { defaultValue: 'Recent escalations' })}
@@ -406,7 +463,13 @@ function Dashboard() {
                 <Link
                   data-mol-id="dashboard-view-all-escalations"
                   to="/conversations"
-                  className="text-primary hover:text-primary-container text-sm font-medium transition-colors"
+                  className={cm.cn(
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary-container'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('common.viewAll', {}, { defaultValue: 'View all' })}
                 </Link>
@@ -414,7 +477,12 @@ function Dashboard() {
               {recentEscalations.length === 0 ? (
                 <div
                   data-mol-id="dashboard-escalations-empty"
-                  className={cm.cn(cm.textCenter, cm.sp('p', 6), 'text-on-surface-variant text-sm')}
+                  className={cm.cn(
+                    cm.textCenter,
+                    cm.sp('p', 6),
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                  )}
                 >
                   {t('dashboard.escalations.empty', {}, { defaultValue: 'No open escalations.' })}
                 </div>
@@ -427,7 +495,11 @@ function Dashboard() {
                       to={`/conversations/${e.conversation_id}`}
                       className={cm.cn(
                         cm.sp('p', 3),
-                        'rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors block',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('surface-container-low'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.transition('colors'),
+                        cm.display('block'),
                       )}
                     >
                       <div
@@ -440,7 +512,8 @@ function Dashboard() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface line-clamp-1',
+                            cm.textColor('on-surface'),
+                            cm.lineClamp(1),
                           )}
                         >
                           {e.summary ||
@@ -453,7 +526,9 @@ function Dashboard() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant ml-2 shrink-0',
+                            cm.textColor('on-surface-variant'),
+                            cm.sp('ml', 2),
+                            cm.flexShrink(0),
                           )}
                         >
                           {relativeTime(e.requested_at)}

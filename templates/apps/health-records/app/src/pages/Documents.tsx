@@ -239,10 +239,21 @@ export function Documents() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('documents.eyebrow', {}, { defaultValue: 'Vault' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('documents.title', {}, { defaultValue: 'Documents' })}
           </h1>
         </div>
@@ -257,10 +268,15 @@ export function Documents() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>upload</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>upload</span>
           {uploading
             ? t('documents.uploading', {}, { defaultValue: 'Uploading…' })
             : t('documents.upload', {}, { defaultValue: 'Upload document' })}
@@ -269,7 +285,7 @@ export function Documents() {
           ref={fileInputRef}
           type="file"
           accept=".pdf,.png,.jpg,.jpeg,.dcm,application/pdf,image/*"
-          className="hidden"
+          className={cm.display('hidden')}
           onChange={handleFileSelected}
           data-mol-id="documents-file-input"
         />
@@ -283,8 +299,9 @@ export function Documents() {
             cm.sp('mb', 4),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest',
-            uploadStatus.kind === 'ok' ? 'text-clinical-normal' : 'text-error',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            uploadStatus.kind === 'ok' ? cm.textColor('clinical-normal') : cm.textColor('error'),
           )}
         >
           {uploadStatus.text}
@@ -302,10 +319,17 @@ export function Documents() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               category === c
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(
@@ -327,7 +351,10 @@ export function Documents() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
           )}
         >
           {error}
@@ -340,13 +367,15 @@ export function Documents() {
         </p>
       ) : filtered.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
             description
           </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('documents.empty.title', {}, { defaultValue: 'No documents yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'documents.empty.body',
               {},

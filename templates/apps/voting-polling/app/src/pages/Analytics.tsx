@@ -123,20 +123,36 @@ export function Analytics() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <div>
-        <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('analytics.eyebrow', {}, { defaultValue: 'Civic analytics' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
           data-test="analytics-title"
         >
           {t('analytics.heading', {}, { defaultValue: 'Where the room is moving' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), 'font-medium text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'analytics.subheading',
             {},
@@ -153,7 +169,13 @@ export function Analytics() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
@@ -189,22 +211,41 @@ export function Analytics() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-8 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('analytics.trendEyebrow', {}, { defaultValue: 'Participation curve' })}
               </p>
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface mt-1',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t(
@@ -221,7 +262,7 @@ export function Analytics() {
             height={140}
             stroke="var(--mol-color-info)"
             strokeWidth={2}
-            className={cm.cn('w-full h-auto')}
+            className={cm.cn(cm.w('full'), cm.h('auto'))}
             ariaLabel={t('analytics.trendAria', {}, { defaultValue: 'Ballots cast per month' })}
           />
         </section>
@@ -229,17 +270,34 @@ export function Analytics() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.sp('mb', 4)}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('analytics.totalsEyebrow', {}, { defaultValue: 'Workspace totals' })}
             </p>
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 1),
               )}
             >
               {t('analytics.totalsHeading', {}, { defaultValue: 'Polls and ballots' })}
@@ -247,18 +305,34 @@ export function Analytics() {
           </div>
           <ul className={cm.stack(2)}>
             <li className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className="text-sm text-on-surface-variant">
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('analytics.totalsPolls', {}, { defaultValue: 'Total polls' })}
               </span>
-              <span className="font-mono text-base font-extrabold tabular-nums text-on-surface">
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {polls.length}
               </span>
             </li>
             <li className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className="text-sm text-on-surface-variant">
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('analytics.totalsBallots', {}, { defaultValue: 'Ballots cast' })}
               </span>
-              <span className="font-mono text-base font-extrabold tabular-nums text-on-surface">
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {totalVotes}
               </span>
             </li>
@@ -269,28 +343,49 @@ export function Analytics() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.sp('mb', 5)}>
-          <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('analytics.recentEyebrow', {}, { defaultValue: 'Recent ballots' })}
           </p>
           <h2
             className={cm.cn(
               cm.textSize('lg'),
-              'font-extrabold tracking-tight text-on-surface mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
             )}
           >
             {t('analytics.recentHeading', {}, { defaultValue: 'Across all polls' })}
           </h2>
         </div>
         {loading ? (
-          <p className="text-sm text-on-surface-variant" data-test="analytics-loading">
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+            data-test="analytics-loading"
+          >
             {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
           </p>
         ) : recent.length === 0 ? (
-          <p className="text-sm text-on-surface-variant" data-test="analytics-empty">
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+            data-test="analytics-empty"
+          >
             {t(
               'analytics.empty',
               {},
@@ -298,66 +393,122 @@ export function Analytics() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('overflow-x-auto -mx-6')}>
-            <table className={cm.cn('min-w-full text-sm')} data-test="analytics-table">
+          <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('mx', -6))}>
+            <table
+              className={cm.cn(cm.minW('full'), cm.textSize('sm'))}
+              data-test="analytics-table"
+            >
               <thead>
-                <tr className={cm.cn('border-b border-outline-variant/30')}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                  )}
+                >
                   <th
                     className={cm.cn(
-                      'px-6 py-3 text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.sp('px', 6),
+                      cm.sp('py', 3),
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('analytics.col.poll', {}, { defaultValue: 'Poll' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'px-6 py-3 text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.sp('px', 6),
+                      cm.sp('py', 3),
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('nav.status', {}, { defaultValue: 'Status' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'px-6 py-3 text-right text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.sp('px', 6),
+                      cm.sp('py', 3),
+                      cm.textAlign('right'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('analytics.col.votes', {}, { defaultValue: 'Votes' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'px-6 py-3 text-right text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.sp('px', 6),
+                      cm.sp('py', 3),
+                      cm.textAlign('right'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('analytics.col.quorum', {}, { defaultValue: 'Quorum' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-surface-container">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {recent.map((p) => {
                   const tally = tallies[p.id]
                   const votes = tally?.total_votes ?? 0
                   return (
                     <tr
                       key={p.id}
-                      className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                       data-test={`analytics-row-${p.id}`}
                     >
-                      <td className={cm.cn('px-6 py-4 font-semibold text-on-surface')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {p.title}
                       </td>
-                      <td className={cm.cn('px-6 py-4')}>
+                      <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
                         <PollStatusPill status={statusToPill(p.status)} />
                       </td>
                       <td
                         className={cm.cn(
-                          'px-6 py-4 text-right font-mono tabular-nums text-on-surface',
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.textAlign('right'),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {votes.toLocaleString()}
                       </td>
                       <td
                         className={cm.cn(
-                          'px-6 py-4 text-right font-mono tabular-nums text-on-surface',
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.textAlign('right'),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {p.quorum_threshold ? `${p.quorum_threshold}` : '—'}

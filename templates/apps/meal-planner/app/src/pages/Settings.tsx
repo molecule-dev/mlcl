@@ -240,7 +240,9 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -252,7 +254,9 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
           role="status"
         >
@@ -260,12 +264,26 @@ export function Settings() {
         </div>
       ) : null}
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+        >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </h2>
         <ul
-          className={cm.cn(cm.flex({ direction: 'col' }), 'list-none divide-y divide-outline/30')}
+          className={cm.cn(
+            cm.flex({ direction: 'col' }),
+            cm.listStyle('none'),
+            cm.divider('y'),
+            cm.dividerColor('outline', 30),
+          )}
         >
           {ACCOUNT.map((row) => (
             <li key={row.key}>
@@ -282,7 +300,11 @@ export function Settings() {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-10 h-10 rounded-xl bg-primary-container text-primary',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -293,7 +315,9 @@ export function Settings() {
                     <p
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        'text-on-surface group-hover:text-primary transition-colors',
+                        cm.textColor('on-surface'),
+                        cm.when({ group: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t(
@@ -302,7 +326,7 @@ export function Settings() {
                         { defaultValue: row.defaultLabel },
                       )}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `simmer.settings.${row.key}.description`,
                         {},
@@ -314,7 +338,10 @@ export function Settings() {
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors',
+                    cm.iconGlyphFont,
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   chevron_right
@@ -325,15 +352,30 @@ export function Settings() {
         </ul>
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <NotificationsSection />
       </section>
 
       <section
         id="profile"
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm scroll-mt-24')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.scrollMargin(24, 'top'),
+        )}
       >
-        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+        >
           {t('simmer.settings.profile.label', {}, { defaultValue: 'Profile' })}
         </h2>
         <div className={cm.stack(6)}>
@@ -342,7 +384,14 @@ export function Settings() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <div className={cm.stack(6)}>
           <DevicesSection />
           <ThisDeviceSection />
@@ -351,12 +400,20 @@ export function Settings() {
 
       <section
         id="export"
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm scroll-mt-24')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.scrollMargin(24, 'top'),
+        )}
       >
-        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 2), 'text-on-surface')}>
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 2), cm.textColor('on-surface'))}
+        >
           {t('simmer.settings.export.label', {}, { defaultValue: 'Export data' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'simmer.settings.export.description',
             {},
@@ -374,10 +431,15 @@ export function Settings() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-on-primary hover:bg-primary-light transition-colors disabled:opacity-50',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
             download
           </span>
           {exporting
@@ -387,15 +449,24 @@ export function Settings() {
       </section>
 
       {/* Measurement, Language & Regional Standards (Stitch design section) */}
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 2), 'text-on-surface')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 2), cm.textColor('on-surface'))}
+        >
           {t(
             'simmer.settings.standards.title',
             {},
             { defaultValue: 'Measurement, Language & Regional Standards' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'simmer.settings.standards.body',
             {},
@@ -405,7 +476,7 @@ export function Settings() {
             },
           )}
         </p>
-        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
           {(
             [
               {
@@ -435,7 +506,11 @@ export function Settings() {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-10 h-10 rounded-xl bg-primary-container text-primary',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
                   )}
                   aria-hidden="true"
                 >
@@ -448,7 +523,8 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface block',
+                      cm.textColor('on-surface'),
+                      cm.display('block'),
                     )}
                   >
                     {t(
@@ -457,7 +533,7 @@ export function Settings() {
                       { defaultValue: row.label },
                     )}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       `simmer.settings.standards.${row.key}.description`,
                       {},
@@ -472,7 +548,10 @@ export function Settings() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full bg-surface-variant text-on-surface-variant whitespace-nowrap',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-variant'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('nowrap'),
                 )}
               >
                 {t(`simmer.settings.standards.${row.key}.value`, {}, { defaultValue: row.value })}
@@ -486,7 +565,7 @@ export function Settings() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('mb', 2),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('settings.language.title', {}, { defaultValue: 'Language' })}
@@ -499,15 +578,24 @@ export function Settings() {
           rows are wired: pantryBadges drives the grocery list's "you already
           have this" badges, restockThreshold drives the pantry's restock
           queue. */}
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 2), 'text-on-surface')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 2), cm.textColor('on-surface'))}
+        >
           {t(
             'simmer.settings.automation.title',
             {},
             { defaultValue: 'Smart Pantry & Grocery Automation' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'simmer.settings.automation.body',
             {},
@@ -518,7 +606,12 @@ export function Settings() {
           )}
         </p>
         <ul
-          className={cm.cn(cm.flex({ direction: 'col' }), 'list-none divide-y divide-outline/30')}
+          className={cm.cn(
+            cm.flex({ direction: 'col' }),
+            cm.listStyle('none'),
+            cm.divider('y'),
+            cm.dividerColor('outline', 30),
+          )}
         >
           <li
             className={cm.cn(
@@ -527,14 +620,20 @@ export function Settings() {
             )}
           >
             <div>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'simmer.settings.automation.dedup.title',
                   {},
                   { defaultValue: 'Automated Pantry Deduplication' },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'simmer.settings.automation.dedup.body',
                   {},
@@ -572,14 +671,20 @@ export function Settings() {
             )}
           >
             <div>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'simmer.settings.automation.restock.title',
                   {},
                   { defaultValue: 'Restock reminders' },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'simmer.settings.automation.restock.body',
                   {},
@@ -608,7 +713,16 @@ export function Settings() {
                 { defaultValue: 'Restock threshold' },
               )}
               className={cm.cn(
-                'h-10 px-3 rounded-xl bg-surface border border-outline text-on-surface text-sm outline-none focus:border-primary',
+                cm.h(10),
+                cm.sp('px', 3),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.textColor('on-surface'),
+                cm.textSize('sm'),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             >
               {[1, 2, 3, 4, 5].map((n) => (
@@ -625,12 +739,16 @@ export function Settings() {
         </ul>
       </section>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -640,8 +758,17 @@ export function Settings() {
         </div>
         <ThemeToggle />
       </section>
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 3), 'text-on-surface')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 3), cm.textColor('on-surface'))}
+        >
           {t('simmer.settings.session.title', {}, { defaultValue: 'Session' })}
         </h2>
         <button
@@ -653,7 +780,11 @@ export function Settings() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-lg bg-surface-variant text-on-surface hover:bg-outline transition-colors',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-variant'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('outline'),
+            cm.transition('colors'),
           )}
         >
           {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -661,12 +792,21 @@ export function Settings() {
       </section>
 
       <section
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm border border-error/30')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('error', undefined, 30),
+        )}
       >
-        <h2 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface mb-1')}>
+        <h2
+          className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'), cm.sp('mb', 1))}
+        >
           {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-4')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
           {t(
             'simmer.settings.danger.body',
             {},
@@ -683,14 +823,25 @@ export function Settings() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container hover:bg-error hover:text-on-error transition-colors',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.when({ on: 'hover' }).bgColor('error'),
+              cm.when({ on: 'hover' }).textColor('on-error'),
+              cm.transition('colors'),
             )}
           >
             {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
           </button>
         ) : (
           <form onSubmit={handleDelete} className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'simmer.settings.danger.confirm',
                 {},
@@ -709,7 +860,20 @@ export function Settings() {
                 { defaultValue: 'Current password' },
               )}
               className={cm.cn(
-                'w-full max-w-sm h-11 px-4 rounded-xl bg-surface border border-outline focus:border-error focus:ring-2 focus:ring-error/20 transition-all text-on-surface outline-none',
+                cm.w('full'),
+                cm.maxW('sm'),
+                cm.h(11),
+                cm.sp('px', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'focus' }).borderColor('error'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('error', 20),
+                cm.transition('all'),
+                cm.textColor('on-surface'),
+                cm.outline('none'),
               )}
             />
             <div className={cm.cn(cm.flex({ gap: 'sm' }))}>
@@ -721,7 +885,12 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-error text-on-error hover:bg-error/90 transition-colors disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {deleting
@@ -743,7 +912,9 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('medium'),
                   cm.textSize('sm'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}

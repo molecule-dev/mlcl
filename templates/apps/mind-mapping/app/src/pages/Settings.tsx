@@ -242,22 +242,39 @@ export function Settings() {
   return (
     <div className={cm.stack(8)}>
       <header className={cm.stack(2)}>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {t('settings.subtitle', {}, { defaultValue: 'Tune your account and security.' })}
         </p>
       </header>
 
       <div
-        className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-[260px_1fr] items-start')}
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'xl' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 260 }, { fr: 1 }]),
+          cm.alignItems('start'),
+        )}
       >
         <nav
           className={cm.cn(
             cm.sp('p', 3),
             cm.stack(1),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm sticky top-24',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
           )}
         >
           {sections.map((s) => (
@@ -272,10 +289,16 @@ export function Settings() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'w-full text-left rounded-xl transition-colors',
+                cm.w('full'),
+                cm.textAlign('left'),
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
                 activeId === s.id
-                  ? 'bg-primary-container/40 text-on-primary-container'
-                  : 'text-on-surface-variant hover:bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('primary-container', 40), cm.textColor('on-primary-container'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')}>{s.icon}</span>
@@ -291,7 +314,10 @@ export function Settings() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>credit_card</span>
@@ -303,7 +329,11 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           {activeId === 'language' ? (
@@ -312,12 +342,14 @@ export function Settings() {
                 <h2
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'common.chooseTheLanguage',
                     {},
@@ -333,12 +365,14 @@ export function Settings() {
                 <h2
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('nav.profile', {}, { defaultValue: 'Profile' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'settings.account.subtitle',
                     {},
@@ -352,7 +386,11 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.textSize('sm'),
-                    'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error-container', 30),
+                    cm.textColor('on-error-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('error', undefined, 30),
                   )}
                 >
                   {profileError}
@@ -364,7 +402,11 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.textSize('sm'),
-                    'rounded-xl bg-tertiary-container/30 text-on-tertiary-container border border-tertiary/30',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('tertiary-container', 30),
+                    cm.textColor('on-tertiary-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('tertiary', undefined, 30),
                   )}
                 >
                   {profileInfo}
@@ -376,7 +418,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -390,7 +434,12 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -399,7 +448,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -413,7 +464,12 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -427,7 +483,13 @@ export function Settings() {
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
-                      'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary-container'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('md'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {savingProfile
@@ -444,12 +506,14 @@ export function Settings() {
                   <h2
                     className={cm.cn(
                       cm.textSize('2xl'),
-                      'font-extrabold tracking-tight text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'settings.password.subtitle',
                       {},
@@ -463,7 +527,11 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('p', 4),
                       cm.textSize('sm'),
-                      'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('error-container', 30),
+                      cm.textColor('on-error-container'),
+                      cm.borderWidth(),
+                      cm.borderColor('error', undefined, 30),
                     )}
                   >
                     {passwordError}
@@ -475,7 +543,11 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('p', 4),
                       cm.textSize('sm'),
-                      'rounded-xl bg-tertiary-container/30 text-on-tertiary-container border border-tertiary/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('tertiary-container', 30),
+                      cm.textColor('on-tertiary-container'),
+                      cm.borderWidth(),
+                      cm.borderColor('tertiary', undefined, 30),
                     )}
                   >
                     {passwordInfo}
@@ -486,7 +558,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.field.currentPassword', {}, { defaultValue: 'Current password' })}
@@ -501,7 +575,12 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -510,7 +589,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.field.newPassword', {}, { defaultValue: 'New password' })}
@@ -525,7 +606,12 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -534,7 +620,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -553,7 +641,12 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -566,7 +659,13 @@ export function Settings() {
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
-                      'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary-container'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('md'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {savingPassword
@@ -581,19 +680,22 @@ export function Settings() {
                     cm.sp('pt', 6),
                     cm.sp('mt', 2),
                     cm.stack(4),
-                    'border-t border-outline-variant/30',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <div className={cm.stack(2)}>
                     <h2
                       className={cm.cn(
                         cm.textSize('2xl'),
-                        'font-extrabold tracking-tight text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {t('settings.twoFactor', {}, { defaultValue: 'Two-factor authentication' })}
                     </h2>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'settings.twoFactorSubtitle',
                         {},
@@ -605,7 +707,7 @@ export function Settings() {
                     </p>
                   </div>
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                       {twoFactorEnabled
                         ? t(
                             'settings.twoFactorOnLine',
@@ -632,7 +734,12 @@ export function Settings() {
                           cm.sp('py', 3),
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'rounded-xl border border-outline-variant/40 text-on-surface hover:bg-surface-container-low transition-colors',
+                          cm.cornerRadius('xl'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('settings.twoFactorDisable', {}, { defaultValue: 'Disable' })}
@@ -648,7 +755,12 @@ export function Settings() {
                           cm.sp('py', 3),
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md',
+                          cm.cornerRadius('xl'),
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('primary-container'),
+                          cm.textColor('on-primary'),
+                          cm.shadow('md'),
                         )}
                       >
                         {t('settings.twoFactorEnable', {}, { defaultValue: 'Enable' })}
@@ -681,7 +793,7 @@ export function Settings() {
                 )}
                 {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
                   <div className={cm.cn(cm.stack(3), cm.sp('mb', 4))}>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'settings.twoFactorScan',
                         {},
@@ -694,13 +806,15 @@ export function Settings() {
                     <img
                       src={tfSetup.QRImageUrl}
                       alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-                      className={cm.cn('mx-auto', cm.maxW('xs'))}
+                      className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
                     />
                     {tfSetup.secret ? (
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-center break-all text-on-surface-variant',
+                          cm.textAlign('center'),
+                          cm.wordBreak('all'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {tfSetup.secret}
@@ -721,7 +835,9 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
@@ -756,14 +872,25 @@ export function Settings() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'lg:col-start-2 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.when({ from: 'lg' }).columnStart(2),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},

@@ -233,7 +233,7 @@ export function Fleets() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -245,10 +245,18 @@ export function Fleets() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('fleets.heading', {}, { defaultValue: 'Fleets' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'fleets.subheading',
               { count: fleets.length },
@@ -263,7 +271,11 @@ export function Fleets() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'font-semibold rounded-full text-white hover:opacity-90 transition-opacity',
+            cm.fontWeight('semibold'),
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
@@ -279,20 +291,31 @@ export function Fleets() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg text-sm font-medium border',
+            cm.cornerRadius('lg'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.borderWidth(),
             feedback.kind === 'success'
-              ? 'bg-success-container text-on-success-container border-success'
-              : 'bg-error-container text-on-error-container border-error',
+              ? cm.cn(
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
+                  cm.borderColor('success'),
+                )
+              : cm.cn(
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.borderColor('error'),
+                ),
           )}
         >
           {feedback.text}
         </div>
       )}
 
-      {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+      {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
 
       {fleets.length === 0 ? (
-        <div className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'fleets.empty',
@@ -306,7 +329,12 @@ export function Fleets() {
         </div>
       ) : (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {fleets.map((f) => {
             const safeTotal = Math.max(1, f.device_count)
@@ -319,14 +347,19 @@ export function Fleets() {
                 data-mol-id={`fleets-row-${f.id}`}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
                   cm.accentCard({ tone: accent }),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <h2 className={cm.cn('text-lg font-bold')}>{f.name}</h2>
+                  <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{f.name}</h2>
                 </div>
-                <p className={cm.cn('mt-1', cm.accentCardLabel({ tone: accent }))}>
+                <p className={cm.cn(cm.sp('mt', 1), cm.accentCardLabel({ tone: accent }))}>
                   {t(
                     'fleets.deviceCount',
                     { count: f.device_count },
@@ -334,7 +367,15 @@ export function Fleets() {
                   )}
                 </p>
                 {f.description && (
-                  <p className={cm.cn('mt-1 text-xs text-on-surface-variant')}>{f.description}</p>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
+                    {f.description}
+                  </p>
                 )}
 
                 <div
@@ -343,24 +384,45 @@ export function Fleets() {
                     cm.flex({ align: 'baseline', justify: 'between' }),
                   )}
                 >
-                  <span className={cm.cn('text-3xl font-extrabold tabular-nums font-mono')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {onlinePct}
-                    <span className={cm.cn('text-base text-on-surface-variant')}>%</span>
+                    <span
+                      className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}
+                    >
+                      %
+                    </span>
                   </span>
                   <span
                     className={cm.cn(
-                      'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.online', {}, { defaultValue: 'Online' })}
                   </span>
                 </div>
                 <div
-                  className={cm.cn('mt-3 h-1.5 rounded-full bg-surface-container overflow-hidden')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.h(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                  )}
                   aria-hidden="true"
                 >
                   <div
-                    className={cm.cn('h-full rounded-full transition-all')}
+                    className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
                     style={{
                       width: `${onlinePct}%`,
                       background:
@@ -373,17 +435,19 @@ export function Fleets() {
                   <Stat
                     label={t('fleets.warning', {}, { defaultValue: 'Warn' })}
                     value={f.warning}
-                    tone="text-warning"
+                    tone={cm.textColor('warning')}
                   />
                   <Stat
                     label={t('fleets.critical', {}, { defaultValue: 'Crit' })}
                     value={f.critical}
-                    tone={f.critical > 0 ? 'text-error' : 'text-on-surface-variant'}
+                    tone={
+                      f.critical > 0 ? cm.textColor('error') : cm.textColor('on-surface-variant')
+                    }
                   />
                   <Stat
                     label={t('status.off', {}, { defaultValue: 'Off' })}
                     value={Math.max(0, f.device_count - f.online - f.warning - f.critical)}
-                    tone="text-on-surface-variant"
+                    tone={cm.textColor('on-surface-variant')}
                   />
                 </div>
 
@@ -400,7 +464,12 @@ export function Fleets() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'font-semibold rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                      cm.fontWeight('semibold'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                     data-mol-id={`fleets-manage-${f.id}`}
                   >
@@ -418,7 +487,15 @@ export function Fleets() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-fleet-heading"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
         >
           <button
             type="button"
@@ -426,12 +503,32 @@ export function Fleets() {
             disabled={!!createBusy}
             aria-hidden="true"
             onClick={() => !createBusy && setShowCreate(false)}
-            className={cm.cn('absolute inset-0 bg-on-surface/40 backdrop-blur-sm')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('on-surface', 40),
+              cm.backdropBlur('sm'),
+            )}
           />
-          <div className={cm.cn('relative w-full max-w-md rounded-2xl bg-surface shadow-2xl p-6')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.shadow('2xl'),
+              cm.sp('p', 6),
+            )}
+          >
             <h2
               id="new-fleet-heading"
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
             >
               {t('fleets.create.title', {}, { defaultValue: 'Create a new fleet' })}
             </h2>
@@ -439,7 +536,11 @@ export function Fleets() {
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('fleets.create.nameLabel', {}, { defaultValue: 'Fleet name' })}
@@ -457,14 +558,25 @@ export function Fleets() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                 />
               </label>
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
@@ -481,13 +593,20 @@ export function Fleets() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                 />
               </label>
 
               {createError && (
-                <p className={cm.cn(cm.textSize('xs'), 'text-error')}>{createError}</p>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>{createError}</p>
               )}
 
               <div className={cm.flex({ align: 'center', justify: 'end', gap: 'sm' })}>
@@ -499,7 +618,13 @@ export function Fleets() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'font-semibold rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50',
+                    cm.fontWeight('semibold'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -511,7 +636,12 @@ export function Fleets() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'font-semibold rounded-full text-white hover:opacity-90 transition-opacity disabled:opacity-50',
+                    cm.fontWeight('semibold'),
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{
                     background:
@@ -538,7 +668,15 @@ export function Fleets() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="manage-fleet-heading"
-              className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+              className={cm.cn(
+                cm.position('fixed'),
+                cm.inset(0),
+                cm.zIndex(50),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.sp('p', 4),
+              )}
             >
               <button
                 type="button"
@@ -551,14 +689,32 @@ export function Fleets() {
                     setConfirmDeleteId(null)
                   }
                 }}
-                className={cm.cn('absolute inset-0 bg-on-surface/40 backdrop-blur-sm')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.bgColor('on-surface', 40),
+                  cm.backdropBlur('sm'),
+                )}
               />
               <div
-                className={cm.cn('relative w-full max-w-lg rounded-2xl bg-surface shadow-2xl p-6')}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.w('full'),
+                  cm.maxW('lg'),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.shadow('2xl'),
+                  cm.sp('p', 6),
+                )}
               >
                 <h2
                   id="manage-fleet-heading"
-                  className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mb-2')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.sp('mb', 2),
+                  )}
                 >
                   {t(
                     'fleets.manage.title',
@@ -566,7 +722,13 @@ export function Fleets() {
                     { defaultValue: 'Manage {{name}}' },
                   )}
                 </h2>
-                <p className={cm.cn('text-xs text-on-surface-variant mb-4')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 4),
+                  )}
+                >
                   {t(
                     'fleets.manage.body',
                     {},
@@ -578,7 +740,13 @@ export function Fleets() {
                 </p>
 
                 {allDevices.length === 0 ? (
-                  <p className={cm.cn('text-sm text-on-surface-variant py-4')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('py', 4),
+                    )}
+                  >
                     {t(
                       'fleets.manage.noDevices',
                       {},
@@ -586,19 +754,45 @@ export function Fleets() {
                     )}
                   </p>
                 ) : (
-                  <ul className={cm.cn('space-y-1 max-h-64 overflow-y-auto')}>
+                  <ul
+                    className={cm.cn(
+                      cm.spaceBetween(1, 'vertical'),
+                      cm.maxH(64),
+                      cm.overflow('auto', 'y'),
+                    )}
+                  >
                     {allDevices.map((d) => {
                       const isMember = fleet.member_ids.includes(d.id)
                       return (
                         <li
                           key={d.id}
                           className={cm.cn(
-                            'flex items-center justify-between py-1 px-2 rounded-lg hover:bg-surface-container-low',
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('between'),
+                            cm.sp('py', 1),
+                            cm.sp('px', 2),
+                            cm.cornerRadius('lg'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                           )}
                         >
-                          <div className={cm.cn('flex-1 min-w-0')}>
-                            <p className={cm.cn('text-sm font-semibold truncate')}>{d.name}</p>
-                            <p className={cm.cn('text-[10px] font-mono text-on-surface-variant')}>
+                          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('sm'),
+                                cm.fontWeight('semibold'),
+                                cm.textTruncate,
+                              )}
+                            >
+                              {d.name}
+                            </p>
+                            <p
+                              className={cm.cn(
+                                cm.textSize({ px: 10 }),
+                                cm.fontFamily('mono'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {d.device_type} · {d.status}
                             </p>
                           </div>
@@ -610,10 +804,26 @@ export function Fleets() {
                               cm.sp('px', 3),
                               cm.sp('py', 1),
                               cm.textSize('xs'),
-                              'font-bold uppercase tracking-widest rounded-full border transition-colors disabled:opacity-50',
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.cornerRadius('full'),
+                              cm.borderWidth(),
+                              cm.transition('colors'),
+                              cm.when({ on: 'disabled' }).opacity(50),
                               isMember
-                                ? 'bg-error/10 text-error border-error/40 hover:bg-error/20'
-                                : 'bg-success/10 text-success border-success/40 hover:bg-success/20',
+                                ? cm.cn(
+                                    cm.bgColor('error', 10),
+                                    cm.textColor('error'),
+                                    cm.borderColor('error', undefined, 40),
+                                    cm.when({ on: 'hover' }).bgColor('error', 20),
+                                  )
+                                : cm.cn(
+                                    cm.bgColor('success', 10),
+                                    cm.textColor('success'),
+                                    cm.borderColor('success', undefined, 40),
+                                    cm.when({ on: 'hover' }).bgColor('success', 20),
+                                  ),
                             )}
                             data-mol-id={`fleets-toggle-${fleet.id}-${d.id}`}
                           >
@@ -647,8 +857,14 @@ export function Fleets() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('xs'),
-                      'font-bold uppercase tracking-widest hover:underline disabled:opacity-50',
-                      confirmDeleteId === fleet.id ? 'text-error underline' : 'text-error',
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      confirmDeleteId === fleet.id
+                        ? cm.cn(cm.textColor('error'), cm.textDecoration('underline'))
+                        : cm.textColor('error'),
                     )}
                     data-mol-id={`fleets-delete-${fleet.id}`}
                   >
@@ -667,7 +883,11 @@ export function Fleets() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'font-semibold rounded-full bg-primary text-on-primary disabled:opacity-50',
+                      cm.fontWeight('semibold'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     data-mol-id={`fleets-manage-close-${fleet.id}`}
                   >
@@ -686,9 +906,25 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: stri
   const cm = getClassMap()
   return (
     <div className={cm.flex({ direction: 'col' })}>
-      <span className={cm.cn('text-lg font-extrabold tabular-nums font-mono', tone)}>{value}</span>
       <span
-        className={cm.cn('text-[9px] font-bold uppercase tracking-widest text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.fontFamily('mono'),
+          tone,
+        )}
+      >
+        {value}
+      </span>
+      <span
+        className={cm.cn(
+          cm.textSize({ px: 9 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
       </span>

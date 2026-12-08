@@ -32,6 +32,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FileDropzoneProps } from '@molecule/app-file-dropzone-react'
 import { fromBrowserFile } from '@molecule/app-filesystem'
+import type * as AppUi from '@molecule/app-ui'
 
 interface Pending {
   url: string
@@ -47,9 +48,11 @@ interface Pending {
 const pending = vi.hoisted(() => ({ requests: [] as Pending[] }))
 
 // Styling only: every ClassMap helper collapses to one token.
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => new Proxy({}, { get: () => () => 'stub' }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 vi.mock('@molecule/app-react', () => ({
   useTranslation: () => ({

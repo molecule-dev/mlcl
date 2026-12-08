@@ -223,15 +223,41 @@ export function Subscriptions() {
   const totalUnread = channels.reduce((sum, c) => sum + (c.unread_count ?? 0), 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('subscriptions.eyebrow', {}, { defaultValue: 'Followed channels' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('subscriptions.heading', {}, { defaultValue: 'Subscriptions' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'subscriptions.subheading',
             { count: totalUnread },
@@ -240,21 +266,40 @@ export function Subscriptions() {
         </p>
       </header>
 
-      <section className={cm.cn('space-y-4')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <h2
-          className={cm.cn('text-sm font-black uppercase tracking-widest text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('subscriptions.channelsHeading', {}, { defaultValue: 'Your channels' })}
         </h2>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.when({ from: 'lg' }).gridColumns(6),
+          )}
+        >
           {channels.map((c) => (
             <ChannelStripCard key={c.id} channel={c} layout="vertical" />
           ))}
         </div>
       </section>
 
-      <section className={cm.cn('space-y-4')}>
-        <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('subscriptions.feedHeading', {}, { defaultValue: 'Latest from your subscriptions' })}
         </h2>
         <VideoGrid

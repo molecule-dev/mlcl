@@ -82,7 +82,9 @@ export function Dashboard() {
     )
   }
   if (error) {
-    return <div className={cm.cn(cm.sp('p', 10), cm.textCenter, 'text-error')}>{error}</div>
+    return (
+      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, cm.textColor('error'))}>{error}</div>
+    )
   }
 
   const totalMarketCap = movers.reduce((a, m) => a + m.market_cap_usd, 0)
@@ -98,14 +100,19 @@ export function Dashboard() {
         cm.sp('py', 8),
         cm.maxW('7xl'),
         cm.mxAuto,
-        'lg:px-10 space-y-8',
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.spaceBetween(8, 'vertical'),
       )}
     >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -119,7 +126,7 @@ export function Dashboard() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Today on the ledger' })}
@@ -131,7 +138,11 @@ export function Dashboard() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
           {t('dashboard.viewPortfolioCta', {}, { defaultValue: 'Open portfolio →' })}
@@ -161,7 +172,12 @@ export function Dashboard() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <header
@@ -169,12 +185,17 @@ export function Dashboard() {
             cm.sp('px', 6),
             cm.sp('py', 4),
             cm.flex({ align: 'center', justify: 'between' }),
-            'border-b border-outline-variant/40',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h2
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.moversHeading', {}, { defaultValue: 'Top movers · 24h' })}
@@ -186,7 +207,9 @@ export function Dashboard() {
               cm.fontWeight('bold'),
               cm.sp('px', 2),
               cm.sp('py', 2),
-              'text-primary-dark hover:underline inline-block',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-block'),
             )}
           >
             {t('dashboard.allMarketsCta', {}, { defaultValue: 'All markets →' })}
@@ -194,36 +217,41 @@ export function Dashboard() {
         </header>
         {/* Wide 7-column table: scroll horizontally on small screens instead
             of being clipped by the section's overflow-hidden. */}
-        <div className="overflow-x-auto">
-          <table className={cm.cn('w-full')}>
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant bg-surface-container/40',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.bgColor('surface-container', 40),
                 )}
               >
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>#</th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>#</th>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('dashboard.col.coin', {}, { defaultValue: 'Coin' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('form.price', {}, { defaultValue: 'Price' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('dashboard.col.change24h', {}, { defaultValue: '24h' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('dashboard.col.marketCap', {}, { defaultValue: 'Mkt cap' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('dashboard.col.volume', {}, { defaultValue: 'Volume' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('dashboard.col.last7d', {}, { defaultValue: 'Last 7d' })}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/40">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {movers.map((m) => (
                 <CoinSparklineRow key={m.symbol} coin={m} />
               ))}
@@ -233,11 +261,15 @@ export function Dashboard() {
       </section>
 
       {news.length > 0 ? (
-        <section className={cm.cn('space-y-4')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <header className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.newsHeading', {}, { defaultValue: 'Latest signals' })}
@@ -249,13 +281,20 @@ export function Dashboard() {
                 cm.fontWeight('bold'),
                 cm.sp('px', 2),
                 cm.sp('py', 2),
-                'text-primary-dark hover:underline inline-block',
+                cm.textColor('primary-dark'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('inline-block'),
               )}
             >
               {t('dashboard.allNewsCta', {}, { defaultValue: 'All news →' })}
             </Link>
           </header>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {news.map((n) => (
               <NewsSignalCard key={n.id} item={n} />
             ))}

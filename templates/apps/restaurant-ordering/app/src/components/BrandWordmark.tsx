@@ -39,13 +39,20 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tileSize = size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-10 w-10' : 'h-8 w-8'
-  const glyphSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-3xl' : 'text-xl'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.h(7), cm.w(7))
+      : size === 'lg'
+        ? cm.cn(cm.h(10), cm.w(10))
+        : cm.cn(cm.h(8), cm.w(8))
+  const glyphSize =
+    size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('xl')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -53,23 +60,33 @@ export function BrandWordmark({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
           tileSize,
-          'shrink-0',
-          invert ? 'bg-surface/20 backdrop-blur-md' : 'bg-gradient-to-br from-primary to-tertiary',
+          cm.flexShrink(0),
+          invert
+            ? cm.cn(cm.bgColor('surface', 20), cm.backdropBlur('md'))
+            : cm.cn(
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('tertiary'),
+              ),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-on-primary', glyphSize)}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'), glyphSize)}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           local_fire_department
         </span>
       </span>
-      <span className="flex flex-col min-w-0">
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-display font-black tracking-tight leading-none truncate',
+            cm.fontFamily('display'),
+            cm.fontWeight('black'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-on-primary' : 'text-tertiary',
+            invert ? cm.textColor('on-primary') : cm.textColor('tertiary'),
           )}
         >
           {APP_NAME}
@@ -77,8 +94,14 @@ export function BrandWordmark({
         {withTagline ? (
           <span
             className={cm.cn(
-              'hidden sm:block text-[10px] tracking-widest uppercase whitespace-nowrap mt-1',
-              invert ? 'text-on-primary/80' : 'text-on-surface-variant',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              invert ? cm.textColor('on-primary', 80) : cm.textColor('on-surface-variant'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -89,7 +112,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

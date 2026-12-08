@@ -180,25 +180,56 @@ export function Settings() {
       breadcrumb={t('settings.breadcrumb', {}, { defaultValue: '// account › preferences' })}
     >
       <AccountSettings />
-      <div className={cm.cn('grid grid-cols-1 xl:grid-cols-12 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'xl' }).gridColumns(12),
+          cm.gap(6),
+        )}
+      >
         {/* Color profile */}
-        <section className={cm.cn('xl:col-span-7')}>
+        <section className={cm.cn(cm.when({ from: 'xl' }).columnSpan(7))}>
           <div
             className={cm.cn(
-              'rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.sp('p', 6),
             )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('settings.color.eyebrow', {}, { defaultValue: '// color' })}
             </p>
-            <h3 className={cm.cn('text-xl font-bold tracking-tight text-[var(--photo-text)] mt-1')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
+              )}
+            >
               {t('settings.color.title', {}, { defaultValue: 'Working color profile' })}
             </h3>
-            <p className={cm.cn('text-sm text-[var(--photo-text-muted)] mt-1 max-w-md')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.sp('mt', 1),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'settings.color.body',
                 {},
@@ -208,7 +239,15 @@ export function Settings() {
                 },
               )}
             </p>
-            <ul className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-3 mt-5')}>
+            <ul
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(3),
+                cm.sp('mt', 5),
+              )}
+            >
               {COLOR_PROFILES.map((p) => {
                 const active = profile === p.id
                 return (
@@ -225,19 +264,37 @@ export function Settings() {
                       data-mol-id={`settings-profile-${p.id}`}
                       data-active={active ? 'true' : 'false'}
                       className={cm.cn(
-                        'w-full text-left rounded-xl border p-4 transition-all hover:-translate-y-0.5',
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.sp('p', 4),
+                        cm.transition('all'),
+                        cm.when({ on: 'hover' }).translateY(-0.5),
                         active
-                          ? 'border-[var(--photo-accent)] bg-[var(--photo-accent)]/15 shadow-lg'
-                          : 'border-[var(--photo-border)] hover:border-[var(--photo-accent)]/40 hover:bg-[var(--photo-surface-elevated)]',
+                          ? cm.cn(
+                              cm.borderColor({ var: '--photo-accent' }),
+                              cm.bgColor({ var: '--photo-accent' }, 15),
+                              cm.shadow('lg'),
+                            )
+                          : cm.cn(
+                              cm.borderColor({ var: '--photo-border' }),
+                              cm
+                                .when({ on: 'hover' })
+                                .borderColor({ var: '--photo-accent' }, undefined, 40),
+                              cm.when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+                            ),
                       )}
                     >
                       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                         <p
                           className={cm.cn(
-                            'text-sm font-bold tracking-tight',
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.letterSpacing('tight'),
                             active
-                              ? 'text-[var(--photo-panel-text-highlight)]'
-                              : 'text-[var(--photo-text)]',
+                              ? cm.textColor({ var: '--photo-panel-text-highlight' })
+                              : cm.textColor({ var: '--photo-text' }),
                           )}
                         >
                           {p.label}
@@ -245,7 +302,21 @@ export function Settings() {
                         {p.recommended && (
                           <span
                             className={cm.cn(
-                              'inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded-full bg-[var(--mol-color-success)]/20 text-[var(--mol-color-success)] border border-[var(--mol-color-success)]/40',
+                              cm.display('inline-flex'),
+                              cm.alignItems('center'),
+                              cm.gap(1),
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.textSize({ px: 9 }),
+                              cm.fontFamily('mono'),
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor({ var: '--mol-color-success' }, 20),
+                              cm.textColor({ var: '--mol-color-success' }),
+                              cm.borderWidth(),
+                              cm.borderColor({ var: '--mol-color-success' }, undefined, 40),
                             )}
                           >
                             {t('settings.color.recommended', {}, { defaultValue: 'Recommended' })}
@@ -254,7 +325,10 @@ export function Settings() {
                       </div>
                       <p
                         className={cm.cn(
-                          'text-[11px] text-[var(--photo-text-muted)] mt-1 leading-relaxed',
+                          cm.textSize({ px: 11 }),
+                          cm.textColor({ var: '--photo-text-muted' }),
+                          cm.sp('mt', 1),
+                          cm.lineHeight('relaxed'),
                         )}
                       >
                         {t(`settings.color.desc.${p.id}`, {}, { defaultValue: p.description })}
@@ -268,20 +342,44 @@ export function Settings() {
 
           <div
             className={cm.cn(
-              'rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6 mt-6',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.sp('p', 6),
+              cm.sp('mt', 6),
             )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('settings.preferences.eyebrow', {}, { defaultValue: '// preferences' })}
             </p>
-            <h3 className={cm.cn('text-xl font-bold tracking-tight text-[var(--photo-text)] mt-1')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
+              )}
+            >
               {t('settings.preferences.title', {}, { defaultValue: 'Editor behaviour' })}
             </h3>
-            <ul className={cm.cn('divide-y divide-[var(--photo-border)] mt-3')}>
+            <ul
+              className={cm.cn(
+                cm.divider('y'),
+                cm.dividerColor({ var: '--photo-border' }),
+                cm.sp('mt', 3),
+              )}
+            >
               {TOGGLES.map((tog) => {
                 const on = toggles[tog.id]
                 const toggleLabel = t(
@@ -290,8 +388,22 @@ export function Settings() {
                   { defaultValue: tog.defaultLabel },
                 )
                 return (
-                  <li key={tog.id} className={cm.cn('flex items-center justify-between py-3')}>
-                    <span className={cm.cn('text-sm text-[var(--photo-text)] font-medium')}>
+                  <li
+                    key={tog.id}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.sp('py', 3),
+                    )}
+                  >
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor({ var: '--photo-text' }),
+                        cm.fontWeight('medium'),
+                      )}
+                    >
                       {toggleLabel}
                     </span>
                     <Switch
@@ -315,13 +427,23 @@ export function Settings() {
 
           <section
             className={cm.cn(
-              'rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6 mt-6',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.sp('p', 6),
+              cm.sp('mt', 6),
             )}
             data-mol-id="settings-language"
           >
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('settings.language.eyebrow', {}, { defaultValue: '// language' })}
@@ -332,13 +454,18 @@ export function Settings() {
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
                 cm.sp('mb', 2),
-                'tracking-tight text-[var(--photo-text)]',
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
               )}
             >
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
             <p
-              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-[var(--photo-text-muted)]')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mb', 4),
+                cm.textColor({ var: '--photo-text-muted' }),
+              )}
             >
               {t(
                 'common.chooseTheLanguage',
@@ -350,21 +477,46 @@ export function Settings() {
           </section>
           <section
             className={cm.cn(
-              'rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6 mt-6',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.sp('p', 6),
+              cm.sp('mt', 6),
             )}
             data-mol-id="settings-appearance"
           >
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('settings.appearance.eyebrow', {}, { defaultValue: '// appearance' })}
             </p>
-            <h3 className={cm.cn('text-xl font-bold tracking-tight text-[var(--photo-text)] mt-1')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn('text-sm text-[var(--photo-text-muted)] mt-1 mb-4')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.sp('mt', 1),
+                cm.sp('mb', 4),
+              )}
+            >
               {t(
                 'common.toggleLightDark',
                 {},
@@ -376,23 +528,46 @@ export function Settings() {
         </section>
 
         {/* Shortcuts */}
-        <section className={cm.cn('xl:col-span-5')}>
+        <section className={cm.cn(cm.when({ from: 'xl' }).columnSpan(5))}>
           <div
             className={cm.cn(
-              'rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.sp('p', 6),
             )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('settings.kb.eyebrow', {}, { defaultValue: '// keyboard' })}
             </p>
-            <h3 className={cm.cn('text-xl font-bold tracking-tight text-[var(--photo-text)] mt-1')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
+              )}
+            >
               {t('settings.kb.title', {}, { defaultValue: 'Keyboard shortcuts' })}
             </h3>
-            <p className={cm.cn('text-sm text-[var(--photo-text-muted)] mt-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.sp('mt', 1),
+              )}
+            >
               {t(
                 'settings.kb.body',
                 { appName: APP_NAME },
@@ -402,15 +577,43 @@ export function Settings() {
                 },
               )}
             </p>
-            <ul className={cm.cn('divide-y divide-[var(--photo-border)] mt-3')}>
+            <ul
+              className={cm.cn(
+                cm.divider('y'),
+                cm.dividerColor({ var: '--photo-border' }),
+                cm.sp('mt', 3),
+              )}
+            >
               {SHORTCUTS.map((s) => (
-                <li key={s.keys} className={cm.cn('flex items-center justify-between py-2.5')}>
-                  <span className={cm.cn('text-[13px] text-[var(--photo-text)]')}>
+                <li
+                  key={s.keys}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.sp('py', 2.5),
+                  )}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 13 }),
+                      cm.textColor({ var: '--photo-text' }),
+                    )}
+                  >
                     {t(s.labelKey, {}, { defaultValue: s.defaultLabel })}
                   </span>
                   <kbd
                     className={cm.cn(
-                      'px-2 py-0.5 rounded font-mono text-[11px] tabular-nums bg-[var(--photo-surface-elevated)] border border-[var(--photo-border)] text-[var(--photo-panel-text-highlight)]',
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.tabularNumbers,
+                      cm.bgColor({ var: '--photo-surface-elevated' }),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--photo-border' }),
+                      cm.textColor({ var: '--photo-panel-text-highlight' }),
                     )}
                   >
                     {s.keys}
@@ -422,7 +625,13 @@ export function Settings() {
 
           <div
             className={cm.cn(
-              'rounded-2xl border border-[var(--photo-border)] p-6 mt-6 relative overflow-hidden',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.sp('p', 6),
+              cm.sp('mt', 6),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
             style={{
               background:
@@ -433,20 +642,38 @@ export function Settings() {
           >
             <div
               className={cm.cn(
-                'absolute -right-16 -bottom-16 w-48 h-48 rounded-full bg-[var(--photo-accent)]/30 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('right', -16),
+                cm.offset('bottom', -16),
+                cm.w(48),
+                cm.h(48),
+                cm.cornerRadius('full'),
+                cm.bgColor({ var: '--photo-accent' }, 30),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
-            <div className={cm.cn('relative z-10')}>
+            <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-mono font-bold uppercase tracking-widest text-white/70',
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 70),
                 )}
               >
                 {t('settings.plan.eyebrow', {}, { defaultValue: '// plan' })}
               </p>
               <h3
-                className={cm.cn('text-2xl font-bold tracking-tight text-white mt-1')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('white'),
+                  cm.sp('mt', 1),
+                )}
                 data-mol-id="settings-plan-name"
               >
                 {billing
@@ -457,7 +684,14 @@ export function Settings() {
                     )
                   : t('settings.plan.loadingHeading', {}, { defaultValue: 'Loading plan…' })}
               </h3>
-              <p className={cm.cn('text-sm text-white/85 mt-2 leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('white', 85),
+                  cm.sp('mt', 2),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {billing?.isFree
                   ? t(
                       'settings.plan.bodyFree',
@@ -478,13 +712,24 @@ export function Settings() {
               </p>
               {billingError && (
                 <p
-                  className={cm.cn('mt-3 text-xs text-[var(--mol-color-error)]')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.textSize('xs'),
+                    cm.textColor({ var: '--mol-color-error' }),
+                  )}
                   data-mol-id="settings-billing-error"
                 >
                   {billingError}
                 </p>
               )}
-              <div className={cm.cn('mt-4 flex flex-wrap gap-2')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 4),
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.gap(2),
+                )}
+              >
                 {billing?.isFree && proTier && (
                   <button
                     type="button"
@@ -496,11 +741,25 @@ export function Settings() {
                     disabled={checkoutInProgress}
                     data-mol-id="settings-plan-upgrade-pro"
                     className={cm.cn(
-                      'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold bg-white/15 hover:bg-white/25 text-white backdrop-blur transition-colors disabled:opacity-60 disabled:cursor-wait',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('lg'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.bgColor('white', 15),
+                      cm.when({ on: 'hover' }).bgColor('white', 25),
+                      cm.textColor('white'),
+                      cm.backdropBlur(),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.when({ on: 'disabled' }).cursor('wait'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[16px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                       aria-hidden="true"
                     >
                       credit_card
@@ -525,7 +784,21 @@ export function Settings() {
                     disabled={checkoutInProgress}
                     data-mol-id="settings-plan-upgrade-team"
                     className={cm.cn(
-                      'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 text-white backdrop-blur transition-colors disabled:opacity-60 disabled:cursor-wait',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('lg'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.bgColor('white', 10),
+                      cm.when({ on: 'hover' }).bgColor('white', 20),
+                      cm.textColor('white'),
+                      cm.backdropBlur(),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.when({ on: 'disabled' }).cursor('wait'),
                     )}
                   >
                     {t(
@@ -544,7 +817,21 @@ export function Settings() {
                     disabled={cancelStatus === 'cancelling'}
                     data-mol-id="settings-plan-cancel"
                     className={cm.cn(
-                      'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 text-white backdrop-blur transition-colors disabled:opacity-60 disabled:cursor-wait',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('lg'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.bgColor('white', 10),
+                      cm.when({ on: 'hover' }).bgColor('white', 20),
+                      cm.textColor('white'),
+                      cm.backdropBlur(),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.when({ on: 'disabled' }).cursor('wait'),
                     )}
                   >
                     {cancelStatus === 'cancelling'
@@ -553,7 +840,12 @@ export function Settings() {
                   </button>
                 )}
                 {cancelStatus === 'cancelled' && (
-                  <span className={cm.cn('text-xs text-[var(--mol-color-success)]')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--mol-color-success' }),
+                    )}
+                  >
                     {t(
                       'nav.subscriptionCancelled',
                       {},

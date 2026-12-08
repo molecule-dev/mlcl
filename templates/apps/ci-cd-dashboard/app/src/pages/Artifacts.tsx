@@ -79,17 +79,17 @@ export function Artifacts() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : artifacts.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('artifacts.empty', {}, { defaultValue: 'No artifacts yet.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {artifacts.map((a) => (
             <li
               key={a.id}
@@ -98,19 +98,28 @@ export function Artifacts() {
                 cm.flex({ align: 'center', gap: 'md' }),
                 // Wrap the size/retention/download cluster to a second row
                 // on phone widths instead of crushing the filename.
-                'flex-wrap gap-y-1',
-                'bg-surface rounded-md border border-outline-variant',
+                cm.flexWrap('wrap'),
+                cm.rowGap(1),
+                cm.bgColor('surface'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span
-                className={'material-symbols-outlined text-2xl text-primary flex-shrink-0'}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('2xl'),
+                  cm.textColor('primary'),
+                  cm.flexShrink(0),
+                )}
                 aria-hidden="true"
               >
                 {TYPE_ICON[a.type]}
               </span>
-              <div className={'flex-1 min-w-0'}>
-                <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>{a.name}</p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                <p className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>{a.name}</p>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {a.pipeline_name} · {fmtRelative(a.created_at)}
                 </p>
               </div>
@@ -119,15 +128,31 @@ export function Artifacts() {
                   cm.sp('px', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'font-mono uppercase rounded-full bg-surface-container text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {a.type}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {fmtSize(a.size_bytes)}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'artifacts.retention',
                   { days: a.retention_days },
@@ -147,7 +172,10 @@ export function Artifacts() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'border border-outline rounded-md hover:bg-surface-container',
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 {t('common.download', {}, { defaultValue: 'Download' })}

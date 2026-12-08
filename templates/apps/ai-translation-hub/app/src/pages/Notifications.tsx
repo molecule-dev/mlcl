@@ -236,7 +236,7 @@ export function Notifications() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -260,10 +260,21 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 shadow-sm shadow-primary/30 disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               done_all
             </span>
             {t(
@@ -281,7 +292,10 @@ export function Notifications() {
           data-mol-id="notifications-status"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl bg-primary-fixed/40 text-on-primary-fixed text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-fixed', 40),
+            cm.textColor('on-primary-fixed'),
+            cm.textSize('sm'),
           )}
         >
           {actionStatus}
@@ -293,7 +307,10 @@ export function Notifications() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -301,7 +318,7 @@ export function Notifications() {
       )}
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       )}
@@ -309,7 +326,9 @@ export function Notifications() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg' }),
-          'border-b border-surface-container-high pb-[1px]',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface-container-high'),
+          cm.sp('pb', { px: 1 }),
         )}
       >
         {TABS.map((tabItem) => {
@@ -324,12 +343,28 @@ export function Notifications() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 isActive
-                  ? 'text-primary border-b-2 border-primary'
-                  : 'text-on-surface-variant hover:text-on-background border-b-2 border-transparent',
+                  ? cm.cn(
+                      cm.textColor('primary'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-background'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('transparent'),
+                    ),
               )}
             >
               {t(`notifications.tab.${tabItem.key}`, {}, { defaultValue: tabItem.defaultLabel })}
-              <span className={cm.cn('font-mono text-xs ml-1 opacity-70')}>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.sp('ml', 1),
+                  cm.opacity(70),
+                )}
+              >
                 {counts[tabItem.key] ?? 0}
               </span>
             </button>
@@ -337,15 +372,28 @@ export function Notifications() {
         })}
       </nav>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <section className={cm.cn('lg:col-span-2 flex flex-col gap-6')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           {filtered.length === 0 && !loading ? (
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.textCenter,
                 cm.sp('py', 12),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -363,7 +411,9 @@ export function Notifications() {
                       cm.textSize('xs'),
                       cm.sp('mb', 3),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('status.today', {}, { defaultValue: 'Today' })}
@@ -378,7 +428,9 @@ export function Notifications() {
                       cm.textSize('xs'),
                       cm.sp('mb', 3),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('notifications.earlier', {}, { defaultValue: 'Earlier' })}
@@ -393,7 +445,11 @@ export function Notifications() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl border border-surface-container/50 shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.shadow('sm'),
           )}
         >
           <h3
@@ -401,7 +457,9 @@ export function Notifications() {
               cm.textSize('sm'),
               cm.sp('mb', 4),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.notificationPreferences', {}, { defaultValue: 'Notification preferences' })}
@@ -417,7 +475,11 @@ export function Notifications() {
                     {t(`notifications.pref.${p.key}.label`, {}, { defaultValue: p.defaultLabel })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       `notifications.pref.${p.key}.description`,
@@ -435,7 +497,7 @@ export function Notifications() {
                     { defaultValue: p.defaultLabel },
                   )}
                   onChange={() => togglePref(p.key)}
-                  className="flex-shrink-0"
+                  className={cm.flexShrink(0)}
                 />
               </li>
             ))}

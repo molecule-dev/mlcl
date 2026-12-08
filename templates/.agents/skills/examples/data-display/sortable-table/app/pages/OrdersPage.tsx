@@ -223,7 +223,10 @@ export function OrdersPage() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('p', 1),
-          'rounded-full border border-outline-variant/40 w-fit',
+          cm.roundedFull,
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.w('fit'),
         )}
       >
         <button
@@ -237,10 +240,14 @@ export function OrdersPage() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full transition-colors',
+            cm.roundedFull,
+            cm.transition('colors'),
             statusFilter === null
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'text-on-surface-variant hover:bg-surface-container-low',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                ),
           )}
         >
           {t('orders.all', undefined, { defaultValue: 'All' })}
@@ -258,10 +265,14 @@ export function OrdersPage() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full transition-colors',
+              cm.roundedFull,
+              cm.transition('colors'),
               statusFilter === s
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'text-on-surface-variant hover:bg-surface-container-low',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  ),
             )}
           >
             {t(`orders.status.${s}`, undefined, { defaultValue: s })}

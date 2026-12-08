@@ -33,17 +33,33 @@ const ACCENT_VAR: Record<KpiAccent, string> = {
 }
 
 const ACCENT_TEXT: Record<KpiAccent, string> = {
-  primary: 'text-primary-dark',
-  success: 'text-success',
-  warning: 'text-warning',
-  urgent: 'text-error',
-  bot: 'text-[var(--color-bot-accent)]',
+  get primary() {
+    return getClassMap().textColor('primary-dark')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
+  get warning() {
+    return getClassMap().textColor('warning')
+  },
+  get urgent() {
+    return getClassMap().textColor('error')
+  },
+  get bot() {
+    return getClassMap().textColor({ var: '--color-bot-accent' })
+  },
 }
 
 const TREND_TEXT = {
-  up: 'text-success',
-  down: 'text-error',
-  neutral: 'text-on-surface-variant',
+  get up() {
+    return getClassMap().textColor('success')
+  },
+  get down() {
+    return getClassMap().textColor('error')
+  },
+  get neutral() {
+    return getClassMap().textColor('on-surface-variant')
+  },
 } as const
 
 function KpiStatCard({
@@ -62,7 +78,12 @@ function KpiStatCard({
         cm.sp('p', 5),
         cm.flex({ direction: 'col', gap: 3 }),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 transition-transform duration-200',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        cm.duration(200),
       )}
       style={{ ['--mol-accent' as string]: ACCENT_VAR[accent] }}
     >
@@ -77,7 +98,10 @@ function KpiStatCard({
       <span
         className={cm.cn(
           cm.textSize('3xl'),
-          'font-extrabold tracking-tight text-on-surface tabular-nums',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.tabularNumbers,
         )}
       >
         {value}

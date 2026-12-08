@@ -181,7 +181,9 @@ function SearchPage() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-secondary text-foreground antialiased',
+        cm.bgColor('surface-secondary'),
+        cm.textColor('foreground'),
+        cm.antialiased,
       )}
     >
       <SearchAnnouncementBar />
@@ -192,7 +194,9 @@ function SearchPage() {
           cm.mxAuto,
           cm.sp('px', 6),
           cm.sp('py', 12),
-          'pt-24 max-w-[1280px] w-full',
+          cm.sp('pt', 24),
+          cm.maxW({ px: 1280 }),
+          cm.w('full'),
         )}
       >
         <form
@@ -211,7 +215,9 @@ function SearchPage() {
               cm.flex1,
               cm.sp('px', 4),
               cm.h(12),
-              'rounded-md bg-surface border-border',
+              cm.cornerRadius('md'),
+              cm.bgColor('surface'),
+              cm.borderColor('border'),
             )}
             aria-label={t('search.inputAria', {}, { defaultValue: 'Search products' })}
           />
@@ -222,7 +228,10 @@ function SearchPage() {
               cm.sp('px', 6),
               cm.h(12),
               cm.fontWeight('semibold'),
-              'bg-primary text-white rounded-md hover:bg-primary-hover',
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('common.search', {}, { defaultValue: 'Search' })}
@@ -235,7 +244,7 @@ function SearchPage() {
           {headingText}
         </h1>
         {loading && (
-          <p data-mol-id="search-loading" className={cm.cn('sr-only')}>
+          <p data-mol-id="search-loading" className={cm.cn(cm.srOnly)}>
             {t('search.loading', {}, { defaultValue: 'Searching' })}
           </p>
         )}
@@ -243,7 +252,7 @@ function SearchPage() {
           <p
             data-mol-id="search-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
           >
             {error}
           </p>
@@ -251,23 +260,40 @@ function SearchPage() {
         {!loading && productsReady && products.length === 0 && (
           <p
             data-mol-id="search-empty"
-            className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-foreground-secondary')}
+            className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('foreground-secondary'))}
           >
             {t('search.noResults', {}, { defaultValue: 'No products match your search.' })}
           </p>
         )}
         <div
           data-mol-id="search-grid"
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {products.map((product) => (
             <article
               key={product.id}
               data-mol-id={`search-card-${product.id}`}
-              className={cm.cn('bg-surface rounded-xl shadow-sm overflow-hidden flex flex-col')}
+              className={cm.cn(
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.overflow('hidden'),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+              )}
             >
-              <Link to={`/product/${product.id}`} className={cm.cn('block')}>
-                <div className={cm.cn('aspect-square bg-surface-secondary overflow-hidden')}>
+              <Link to={`/product/${product.id}`} className={cm.cn(cm.display('block'))}>
+                <div
+                  className={cm.cn(
+                    cm.aspectRatio('square'),
+                    cm.bgColor('surface-secondary'),
+                    cm.overflow('hidden'),
+                  )}
+                >
                   <img
                     alt={product.name}
                     src={
@@ -275,25 +301,29 @@ function SearchPage() {
                       product.images?.[0] ||
                       `https://picsum.photos/seed/${product.id}/400/400`
                     }
-                    className={cm.cn('w-full h-full object-cover')}
+                    className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   />
                 </div>
                 <div className={cm.cn(cm.sp('p', 4), cm.stack(2))}>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-wide text-foreground-secondary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {product.category}
                   </p>
-                  <h3 className={cm.cn(cm.fontWeight('semibold'), 'truncate')}>{product.name}</h3>
+                  <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textTruncate)}>
+                    {product.name}
+                  </h3>
                   <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
                     {formatPrice(product.price)}
                   </p>
                 </div>
               </Link>
-              <div className={cm.cn(cm.sp('p', 4), 'pt-0')}>
+              <div className={cm.cn(cm.sp('p', 4), cm.sp('pt', 0))}>
                 <button
                   type="button"
                   data-mol-id={`search-add-${product.id}`}
@@ -303,7 +333,12 @@ function SearchPage() {
                     cm.w('full'),
                     cm.fontWeight('semibold'),
                     cm.sp('py', 2),
-                    'bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-60',
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {addedId === product.id

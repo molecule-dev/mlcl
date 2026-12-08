@@ -15,25 +15,48 @@ export function MeridianHeroPreview() {
   const cm = getClassMap()
 
   return (
-    <div className="relative" aria-hidden="true">
+    <div className={cm.position('relative')} aria-hidden="true">
       {/* Gradient blob halo behind the mockup window. */}
       <div
         className={cm.cn(
-          'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full max-w-lg',
-          'bg-gradient-to-tr from-primary/20 to-secondary/20 blur-3xl rounded-full',
+          cm.position('absolute'),
+          cm.offset('top', '1/2'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.translateY('-1/2'),
+          cm.w('full'),
+          cm.h('full'),
+          cm.maxW('lg'),
+          cm.gradientDirection('tr'),
+          cm.gradientFrom('primary', 20),
+          cm.gradientTo('secondary', 20),
+          cm.blur('3xl'),
+          cm.cornerRadius('full'),
         )}
       />
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'relative z-10 h-[500px] rounded-xl bg-surface border border-outline-variant/40 shadow-2xl overflow-hidden',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.h({ px: 500 }),
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('2xl'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 4),
-            'h-12 border-b border-outline-variant/40 bg-surface-container-lowest relative',
+            cm.h(12),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
+            cm.position('relative'),
           )}
         >
           <BrandWordmark as="span" size="sm" />
@@ -41,7 +64,12 @@ export function MeridianHeroPreview() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('px', 3),
-              'h-6 w-40 rounded-full bg-surface-container text-[10px] text-on-surface-variant',
+              cm.h(6),
+              cm.w(40),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             Search mail
@@ -52,21 +80,29 @@ export function MeridianHeroPreview() {
               cm.h(6),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.fontWeight('bold'),
-              'text-[10px] rounded-full bg-primary-100 text-primary-700',
+              cm.textSize({ px: 10 }),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-100'),
+              cm.textColor('primary-700'),
             )}
           >
             MC
           </span>
         </div>
 
-        <div className={cm.cn(cm.flex({}), cm.flex1, 'overflow-hidden relative')}>
+        <div
+          className={cm.cn(cm.flex({}), cm.flex1, cm.overflow('hidden'), cm.position('relative'))}
+        >
           {/* Sidebar */}
           <div
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 3),
               cm.textSize('xs'),
-              'w-44 border-r border-outline-variant/40 bg-surface-container-lowest',
+              cm.w(44),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <div
@@ -76,7 +112,13 @@ export function MeridianHeroPreview() {
                 cm.sp('mb', 3),
                 cm.fontWeight('semibold'),
                 cm.textCenter,
-                'rounded-xl bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
               )}
             >
               Compose
@@ -86,11 +128,14 @@ export function MeridianHeroPreview() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 3),
                 cm.fontWeight('semibold'),
-                'py-1.5 rounded-lg bg-primary/10 text-primary-dark',
+                cm.sp('py', 1.5),
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary-dark'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-base')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 inbox
@@ -99,7 +144,12 @@ export function MeridianHeroPreview() {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'bg-primary text-white px-1.5 py-0.5 rounded-full text-[9px]',
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.sp('px', 1.5),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 9 }),
                 )}
               >
                 12
@@ -111,10 +161,12 @@ export function MeridianHeroPreview() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 3),
-                  'py-1.5 rounded-lg text-on-surface-variant',
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   {f === 'Starred'
                     ? 'star'
                     : f === 'Drafts'
@@ -132,7 +184,8 @@ export function MeridianHeroPreview() {
               className={cm.cn(
                 cm.sp('mt', 4),
                 cm.sp('pt', 3),
-                'border-t border-outline-variant/40',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <div
@@ -140,22 +193,26 @@ export function MeridianHeroPreview() {
                   cm.sp('px', 3),
                   cm.sp('mb', 2),
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 Labels
               </div>
               {[
-                { n: 'Work', c: 'bg-primary' },
-                { n: 'Travel', c: 'bg-success' },
-                { n: 'Receipts', c: 'bg-warning' },
+                { n: 'Work', c: cm.bgColor('primary') },
+                { n: 'Travel', c: cm.bgColor('success') },
+                { n: 'Receipts', c: cm.bgColor('warning') },
               ].map((l) => (
                 <div
                   key={l.n}
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('px', 3),
-                    'py-1 text-on-surface-variant',
+                    cm.sp('py', 1),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, l.c)} />
@@ -169,23 +226,53 @@ export function MeridianHeroPreview() {
           <div
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'w-56 border-r border-outline-variant/40',
+              cm.w(56),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <div
               className={cm.cn(
                 cm.sp('p', 2),
-                'border-b border-outline-variant/40 bg-thread-active relative',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('thread-active'),
+                cm.position('relative'),
               )}
             >
-              <span className={cm.cn('absolute left-0 top-0 bottom-0 w-1 bg-primary rounded-r')} />
-              <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-0.5')}>
+              <span
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('left', 0),
+                  cm.offset('top', 0),
+                  cm.offset('bottom', 0),
+                  cm.w(1),
+                  cm.bgColor('primary'),
+                  cm.cornerRadius('default', 'right'),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.flex({ align: 'center', justify: 'between' }),
+                  cm.sp('mb', 0.5),
+                )}
+              >
                 <span
-                  className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   Sarah Jenkins
                 </span>
-                <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-primary')}>
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('primary'),
+                  )}
+                >
                   10:42
                 </span>
               </div>
@@ -193,7 +280,8 @@ export function MeridianHeroPreview() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface truncate',
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
                 )}
               >
                 Q3 Roadmap Review
@@ -201,17 +289,28 @@ export function MeridianHeroPreview() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'text-[10px] text-on-surface-variant truncate',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTruncate,
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[12px]')}>attach_file</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}>
+                  attach_file
+                </span>
                 Updated metrics + slide deck
               </div>
-              <div className={cm.cn(cm.sp('mt', 1), 'inline-flex')}>
+              <div className={cm.cn(cm.sp('mt', 1), cm.display('inline-flex'))}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'px-1.5 py-0.5 rounded-full bg-error-light text-error text-[9px] uppercase tracking-wider',
+                    cm.sp('px', 1.5),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('error-light'),
+                    cm.textColor('error'),
+                    cm.textSize({ px: 9 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   Urgent
@@ -223,25 +322,25 @@ export function MeridianHeroPreview() {
                 s: 'Alex Rivera',
                 sub: 'Design system updates',
                 t: '9:14',
-                c: 'bg-secondary/10 text-secondary',
+                c: cm.cn(cm.bgColor('secondary', 10), cm.textColor('secondary')),
               },
               {
                 s: 'GitHub',
                 sub: '[meridian-ui] PR #42',
                 t: 'Mon',
-                c: 'bg-success-light text-success',
+                c: cm.cn(cm.bgColor('success-light'), cm.textColor('success')),
               },
               {
                 s: 'Jamie Park',
                 sub: 'Lunch next week?',
                 t: 'Sun',
-                c: 'bg-warning-light text-warning',
+                c: cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
               },
               {
                 s: 'Stripe',
                 sub: 'Receipt for invoice 8842',
                 t: 'Sep 9',
-                c: 'bg-primary/10 text-primary-dark',
+                c: cm.cn(cm.bgColor('primary', 10), cm.textColor('primary-dark')),
               },
             ].map((r) => (
               <div
@@ -249,7 +348,8 @@ export function MeridianHeroPreview() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'sm' }),
                   cm.sp('p', 2),
-                  'border-b border-outline-variant/40',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <span
@@ -259,26 +359,38 @@ export function MeridianHeroPreview() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
                     cm.fontWeight('bold'),
-                    'text-[10px] shrink-0',
+                    cm.textSize({ px: 10 }),
+                    cm.flexShrink(0),
                     r.c,
                   )}
                 >
                   {r.s.slice(0, 2).toUpperCase()}
                 </span>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {r.s}
                     </span>
-                    <span className={cm.cn('text-[10px] text-on-surface-variant')}>{r.t}</span>
+                    <span
+                      className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}
+                    >
+                      {r.t}
+                    </span>
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {r.sub}
                   </div>
                 </div>
@@ -292,14 +404,16 @@ export function MeridianHeroPreview() {
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.flex1,
               cm.sp('p', 5),
-              'bg-surface overflow-hidden',
+              cm.bgColor('surface'),
+              cm.overflow('hidden'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('bold'),
-                'text-on-surface leading-tight',
+                cm.textColor('on-surface'),
+                cm.lineHeight('tight'),
               )}
             >
               Q3 Roadmap Review — needs your sign-off by Thursday
@@ -308,7 +422,14 @@ export function MeridianHeroPreview() {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'px-2 py-0.5 rounded-full bg-error-light text-error text-[9px] uppercase tracking-wider',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error-light'),
+                  cm.textColor('error'),
+                  cm.textSize({ px: 9 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 Urgent
@@ -316,7 +437,14 @@ export function MeridianHeroPreview() {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'px-2 py-0.5 rounded-full bg-primary/10 text-primary-dark text-[9px] uppercase tracking-wider',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary-dark'),
+                  cm.textSize({ px: 9 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 Work
@@ -330,18 +458,26 @@ export function MeridianHeroPreview() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'text-[10px] bg-gradient-to-br from-primary to-secondary text-white',
+                  cm.textSize({ px: 10 }),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
                 )}
               >
                 SJ
               </span>
               <div>
                 <div
-                  className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   Sarah Jenkins
                 </div>
-                <div className={cm.cn('text-[10px] text-on-surface-variant')}>
+                <div className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
                   to me, design-team
                 </div>
               </div>
@@ -350,7 +486,9 @@ export function MeridianHeroPreview() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 1),
-                'text-on-surface leading-relaxed space-y-2',
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
+                cm.spaceBetween(2, 'vertical'),
               )}
             >
               <p>Hi team,</p>
@@ -367,14 +505,21 @@ export function MeridianHeroPreview() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('mt', 1),
-                'rounded-xl border border-primary/30 bg-primary/5 py-2',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 30),
+                cm.bgColor('primary', 5),
+                cm.sp('py', 2),
               )}
             >
               <div
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.sp('mb', 1),
-                  'text-[10px] uppercase tracking-widest text-primary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 Action items
@@ -382,20 +527,30 @@ export function MeridianHeroPreview() {
               <ul
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface space-y-0.5 list-disc list-inside',
+                  cm.textColor('on-surface'),
+                  cm.spaceBetween(0.5, 'vertical'),
+                  cm.listStyle('disc'),
+                  cm.listStyle('inside'),
                 )}
               >
                 <li>Update slide 14 with new analytics</li>
                 <li>Send revised deck by 4 PM PST</li>
               </ul>
             </div>
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), 'mt-auto')}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 'auto'))}>
               <span
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'py-1.5 rounded-lg bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20',
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('lg'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 20),
                 )}
               >
                 Reply
@@ -405,7 +560,10 @@ export function MeridianHeroPreview() {
                   cm.sp('px', 3),
                   cm.fontWeight('medium'),
                   cm.textSize('xs'),
-                  'py-1.5 rounded-lg bg-surface-container text-on-surface',
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 Forward

@@ -23,28 +23,56 @@ export function LandingFooter() {
   const { t } = useTranslation()
 
   const linkClassName = cm.cn(
-    'text-on-surface-variant hover:text-primary underline-offset-4 hover:underline transition-colors duration-200',
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.underlineOffset(4),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+    cm.transition('colors'),
+    cm.duration(200),
   )
-  const headingClassName = cm.cn(cm.fontWeight('semibold'), 'text-on-surface mb-2')
+  const headingClassName = cm.cn(
+    cm.fontWeight('semibold'),
+    cm.textColor('on-surface'),
+    cm.sp('mb', 2),
+  )
 
   return (
     <footer
       className={cm.cn(
         cm.sp('px', 8),
         cm.sp('py', 16),
-        'w-full border-t border-outline-variant/50 bg-surface-container-low',
+        cm.w('full'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 50),
+        cm.bgColor('surface-container-low'),
       )}
     >
       <div
         data-mol-id="landing-footer"
-        className={cm.cn(cm.maxW('xl'), cm.mxAuto, 'grid grid-cols-2 md:grid-cols-4 gap-8 text-sm')}
+        className={cm.cn(
+          cm.maxW('xl'),
+          cm.mxAuto,
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(8),
+          cm.textSize('sm'),
+        )}
       >
-        <div className={cm.cn('col-span-2 md:col-span-1 flex flex-col gap-4')}>
+        <div
+          className={cm.cn(
+            cm.columnSpan(2),
+            cm.when({ from: 'md' }).columnSpan(1),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+          )}
+        >
           <BrandWordmark as="span" size="sm" footer />
           {/* App-scoped key: the shared `common.copyrightBuiltWithMolecule`
               already contains ". Built with Molecule.dev", which duplicated
               the sibling link below. */}
-          <p className={cm.cn('text-on-surface-variant', cm.sp('mt', 2))}>
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
             {t(
               'landing.copyright',
               { year: new Date().getFullYear(), app: APP_NAME },
@@ -55,7 +83,10 @@ export function LandingFooter() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('medium'),
+              )}
             >
               Molecule.dev
             </a>

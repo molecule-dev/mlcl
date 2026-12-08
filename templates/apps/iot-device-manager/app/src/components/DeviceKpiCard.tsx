@@ -27,7 +27,7 @@ export function DeviceKpiCard({
   accentColor = 'var(--color-primary)',
   decoration,
   meta,
-  valueTone = 'text-on-surface',
+  valueTone = getClassMap().textColor('on-surface'),
 }: DeviceKpiCardProps) {
   const cm = getClassMap()
   return (
@@ -35,7 +35,12 @@ export function DeviceKpiCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 5),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accentColor }}
@@ -47,14 +52,26 @@ export function DeviceKpiCard({
       <div className={cm.cn(cm.sp('mt', 2), cm.flex({ align: 'baseline', gap: 'sm' }))}>
         <span
           className={cm.cn(
-            'text-3xl font-extrabold tabular-nums leading-none font-mono',
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+            cm.lineHeight('none'),
+            cm.fontFamily('mono'),
             valueTone,
           )}
         >
           {value}
         </span>
         {meta && (
-          <span className={cm.cn('text-[10px] text-on-surface-variant font-medium')}>{meta}</span>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('medium'),
+            )}
+          >
+            {meta}
+          </span>
         )}
       </div>
     </div>

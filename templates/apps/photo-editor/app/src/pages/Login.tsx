@@ -37,7 +37,10 @@ export function Login() {
     modals: legalModals,
   } = useLegalModals({ appName: APP_NAME, loadContent })
   const legalLinkClass = cm.cn(
-    'font-bold text-[var(--photo-panel-text-highlight)] hover:text-[var(--photo-danger)] transition-colors',
+    cm.fontWeight('bold'),
+    cm.textColor({ var: '--photo-panel-text-highlight' }),
+    cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+    cm.transition('colors'),
   )
 
   const isLoggingIn = status === 'pending'
@@ -73,7 +76,7 @@ export function Login() {
       showOAuth
       oauth={<OAuthButtons />}
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))} onSubmit={handleSubmit}>
         <FormField
           id="email"
           type="email"
@@ -89,12 +92,17 @@ export function Login() {
           required
           onChange={setEmail}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
             <label
               htmlFor="password"
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-muted)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-muted' }),
               )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -102,7 +110,14 @@ export function Login() {
             <Link
               to="/forgot-password"
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-highlight)] hover:text-[var(--photo-danger)] transition-colors',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-highlight' }),
+                cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
@@ -110,12 +125,24 @@ export function Login() {
           </div>
           <div
             className={cm.cn(
-              'flex items-center px-4 py-3.5 bg-[var(--photo-input-bg)] border border-[var(--photo-input-border)] rounded-lg focus-within:border-[var(--photo-input-border-focus)] transition-colors',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.sp('px', 4),
+              cm.sp('py', 3.5),
+              cm.bgColor({ var: '--photo-input-bg' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-input-border' }),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus-within' }).borderColor({ var: '--photo-input-border-focus' }),
+              cm.transition('colors'),
             )}
           >
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[var(--photo-panel-text-muted)] text-xl mr-3',
+                cm.iconGlyphFont,
+                cm.textColor({ var: '--photo-panel-text-muted' }),
+                cm.textSize('xl'),
+                cm.sp('mr', 3),
               )}
               aria-hidden="true"
             >
@@ -130,7 +157,13 @@ export function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={cm.cn(
-                'w-full bg-transparent border-none outline-none text-[var(--photo-input-text)] placeholder:text-[var(--photo-input-placeholder)] font-medium',
+                cm.w('full'),
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.outline('none'),
+                cm.textColor({ var: '--photo-input-text' }),
+                cm.when({ part: 'placeholder' }).textColor({ var: '--photo-input-placeholder' }),
+                cm.fontWeight('medium'),
               )}
             />
             <button
@@ -142,10 +175,13 @@ export function Login() {
                   : t('login.showPassword', {}, { defaultValue: 'Show password' })
               }
               className={cm.cn(
-                'ml-2 text-[var(--photo-panel-text-muted)] hover:text-[var(--photo-panel-text-highlight)] transition-colors',
+                cm.sp('ml', 2),
+                cm.textColor({ var: '--photo-panel-text-muted' }),
+                cm.when({ on: 'hover' }).textColor({ var: '--photo-panel-text-highlight' }),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                 {showPassword ? 'visibility_off' : 'visibility'}
               </span>
             </button>
@@ -155,7 +191,13 @@ export function Login() {
         {error && (
           <div
             role="alert"
-            className={cm.cn('px-4 py-3 text-sm text-center rounded-xl')}
+            className={cm.cn(
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.textSize('sm'),
+              cm.textAlign('center'),
+              cm.cornerRadius('xl'),
+            )}
             style={{
               color: 'var(--mol-color-error)',
               backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 15%, transparent)',
@@ -172,9 +214,20 @@ export function Login() {
           data-mol-id="login-submit"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full py-3.5 mt-2 rounded-lg text-white text-base',
-            'bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] hover:opacity-90 active:scale-95',
-            'transition-all disabled:opacity-60 shadow-lg',
+            cm.w('full'),
+            cm.sp('py', 3.5),
+            cm.sp('mt', 2),
+            cm.cornerRadius('lg'),
+            cm.textColor('white'),
+            cm.textSize('base'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--photo-accent' }),
+            cm.gradientTo({ var: '--photo-danger' }),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.shadow('lg'),
           )}
         >
           {isLoggingIn
@@ -185,7 +238,11 @@ export function Login() {
 
       <p
         className={cm.cn(
-          'text-center text-[10px] font-mono leading-relaxed text-[var(--photo-text-muted)]',
+          cm.textAlign('center'),
+          cm.textSize({ px: 10 }),
+          cm.fontFamily('mono'),
+          cm.lineHeight('relaxed'),
+          cm.textColor({ var: '--photo-text-muted' }),
         )}
       >
         {t(
@@ -232,23 +289,40 @@ function FormField({
 }: FormFieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('flex flex-col gap-2')}>
+    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-muted)]',
+          cm.textSize({ px: 10 }),
+          cm.fontFamily('mono'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor({ var: '--photo-panel-text-muted' }),
         )}
       >
         {label}
       </label>
       <div
         className={cm.cn(
-          'flex items-center px-4 py-3.5 bg-[var(--photo-input-bg)] border border-[var(--photo-input-border)] rounded-lg focus-within:border-[var(--photo-input-border-focus)] transition-colors',
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.sp('px', 4),
+          cm.sp('py', 3.5),
+          cm.bgColor({ var: '--photo-input-bg' }),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-input-border' }),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'focus-within' }).borderColor({ var: '--photo-input-border-focus' }),
+          cm.transition('colors'),
         )}
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined text-[var(--photo-panel-text-muted)] text-xl mr-3',
+            cm.iconGlyphFont,
+            cm.textColor({ var: '--photo-panel-text-muted' }),
+            cm.textSize('xl'),
+            cm.sp('mr', 3),
           )}
           aria-hidden="true"
         >
@@ -263,7 +337,13 @@ function FormField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className={cm.cn(
-            'w-full bg-transparent border-none outline-none text-[var(--photo-input-text)] placeholder:text-[var(--photo-input-placeholder)] font-medium',
+            cm.w('full'),
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.textColor({ var: '--photo-input-text' }),
+            cm.when({ part: 'placeholder' }).textColor({ var: '--photo-input-placeholder' }),
+            cm.fontWeight('medium'),
           )}
         />
       </div>

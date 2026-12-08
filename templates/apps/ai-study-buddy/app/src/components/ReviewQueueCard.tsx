@@ -32,10 +32,21 @@ export function ReviewQueueCard({ item }: { item: ReviewQueueItem }) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 5),
-        'min-w-[280px] snap-start rounded-[1.5rem] transition-colors',
+        cm.minW({ px: 280 }),
+        cm.snapAlign('start'),
+        cm.cornerRadius({ rem: 1.5 }),
+        cm.transition('colors'),
         featured
-          ? 'bg-surface-container-low hover:bg-surface-container-high'
-          : 'border border-outline-variant/20 bg-surface-container-lowest hover:shadow-ambient',
+          ? cm.cn(
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            )
+          : cm.cn(
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface-container-lowest'),
+              'hover:shadow-ambient',
+            ),
       )}
       data-mol-id={`review-queue-card-${item.id}`}
     >
@@ -43,10 +54,11 @@ export function ReviewQueueCard({ item }: { item: ReviewQueueItem }) {
         <span
           className={cm.cn(
             cm.sp('p', 2),
-            'rounded-lg material-symbols-outlined',
+            cm.cornerRadius('lg'),
+            cm.iconGlyphFont,
             featured
-              ? 'bg-secondary-fixed-dim/20 text-secondary'
-              : 'bg-surface-container-high text-on-surface-variant',
+              ? cm.cn(cm.bgColor('secondary-fixed-dim', 20), cm.textColor('secondary'))
+              : cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface-variant')),
           )}
           aria-hidden="true"
         >
@@ -55,17 +67,27 @@ export function ReviewQueueCard({ item }: { item: ReviewQueueItem }) {
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-bold uppercase tracking-wider',
-            featured ? 'text-secondary' : 'text-on-surface-variant',
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            featured ? cm.textColor('secondary') : cm.textColor('on-surface-variant'),
           )}
         >
           {item.dueLabel}
         </span>
       </div>
-      <h4 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+      <h4 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
         {item.title}
       </h4>
-      <p className={cm.cn(cm.textSize('sm'), 'serif-text mt-1 mb-6 text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          'serif-text',
+          cm.sp('mt', 1),
+          cm.sp('mb', 6),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t(
           'reviewQueueCard.cardsWaiting',
           { count: item.cardCount },
@@ -78,10 +100,21 @@ export function ReviewQueueCard({ item }: { item: ReviewQueueItem }) {
           cm.sp('py', 3),
           cm.textCenter,
           cm.fontWeight('semibold'),
-          'block w-full rounded-xl transition-opacity',
+          cm.display('block'),
+          cm.w('full'),
+          cm.cornerRadius('xl'),
+          cm.transition('opacity'),
           featured
-            ? 'gradient-primary text-on-primary hover:opacity-90'
-            : 'bg-surface-container-high text-primary hover:bg-surface-container-highest',
+            ? cm.cn(
+                'gradient-primary',
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+              )
+            : cm.cn(
+                cm.bgColor('surface-container-high'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+              ),
         )}
       >
         {t('reviewQueueCard.startReview', {}, { defaultValue: 'Start Review' })}

@@ -64,14 +64,24 @@ export function Companies() {
         })}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('companies.eyebrow', {}, { defaultValue: 'Featured employers' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -80,7 +90,13 @@ export function Companies() {
               { defaultValue: 'Companies hiring on {{app}}' },
             )}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'companies.subheading',
               {},
@@ -95,11 +111,21 @@ export function Companies() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'w-full min-w-0 rounded-full border border-outline-variant/30 bg-surface-container-lowest md:w-auto',
+            cm.w('full'),
+            cm.minW(0),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.when({ from: 'md' }).w('auto'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[18px] text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 18 }),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             search
@@ -114,7 +140,15 @@ export function Companies() {
               { defaultValue: 'Search by name, industry, location' },
             )}
             className={cm.cn(
-              'w-full min-w-0 bg-transparent outline-none text-sm font-medium text-on-surface placeholder:text-on-surface-variant md:w-72',
+              cm.w('full'),
+              cm.minW(0),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ from: 'md' }).w(72),
             )}
             aria-label={t(
               'companies.searchPlaceholder',
@@ -131,7 +165,7 @@ export function Companies() {
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('companies.loading', {}, { defaultValue: 'Loading\u2026' })}
@@ -153,7 +187,12 @@ export function Companies() {
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/30 text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(

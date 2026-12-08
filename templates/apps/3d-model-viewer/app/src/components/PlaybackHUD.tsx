@@ -12,20 +12,35 @@ function PlaybackHUD() {
     <div
       className={cm.cn(
         cm.flex({ align: 'center', gap: 4 }),
-        'hidden md:flex absolute bottom-8 left-6 z-30',
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
+        cm.position('absolute'),
+        cm.offset('bottom', 8),
+        cm.offset('left', 6),
+        cm.zIndex(30),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
           cm.sp('p', 2),
-          'bg-surface-container-highest/70 backdrop-blur-lg border border-outline-variant/20 rounded-xl shadow-2xl shadow-black/50',
+          cm.bgColor('surface-container-highest', 70),
+          cm.backdropBlur('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.cornerRadius('xl'),
+          cm.shadow('2xl'),
+          cm.shadowColor('black', 50),
         )}
       >
         <button
           className={cm.cn(
             cm.sp('p', 2),
-            'text-on-surface hover:text-on-primary hover:bg-primary/80 rounded-lg transition-colors',
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 80),
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
           )}
           onClick={() => setIsPlaying((p) => !p)}
           aria-label={
@@ -44,13 +59,21 @@ function PlaybackHUD() {
             cm.h(1),
             cm.sp('mx', 2),
             cm.roundedFull,
-            'bg-surface-container-lowest relative overflow-hidden',
+            cm.bgColor('surface-container-lowest'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             className={cm.cn(
               cm.roundedFull,
-              'absolute top-0 left-0 h-full bg-primary w-[35%] shadow-[0_0_8px_rgba(124,58,237,0.5)]',
+              cm.position('absolute'),
+              cm.offset('top', 0),
+              cm.offset('left', 0),
+              cm.h('full'),
+              cm.bgColor('primary'),
+              cm.w({ percent: 35 }),
+              cm.shadow({ x: 0, y: 0, blur: 8, color: { rgb: [124, 58, 237], alpha: 0.5 } }),
             )}
           ></div>
         </div>
@@ -58,7 +81,10 @@ function PlaybackHUD() {
           className={cm.cn(
             cm.w(12),
             cm.textCenter,
-            'font-label text-[10px] text-on-surface-variant tabular-nums',
+            cm.fontFamily('label'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
           )}
         >
           00:14:02

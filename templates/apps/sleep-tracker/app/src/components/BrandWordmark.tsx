@@ -30,22 +30,29 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const glyphSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-3xl' : 'text-2xl'
-  const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-xl' : 'text-lg'
+  const glyphSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('2xl')
+  const textSize =
+    size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('xl') : cm.textSize('lg')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined shrink-0', glyphSize)}
+        className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0), glyphSize)}
         style={{ color: 'var(--color-border-focus)', fontVariationSettings: "'FILL' 1" }}
       >
         bedtime
       </span>
       <span
-        className={cm.cn(cm.fontWeight('extrabold'), 'leading-none truncate', textSize)}
+        className={cm.cn(
+          cm.fontWeight('extrabold'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          textSize,
+        )}
         style={{ letterSpacing: '-0.02em' }}
       >
         {APP_NAME}
@@ -58,7 +65,9 @@ export function BrandWordmark({
       to="/"
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
-        'min-w-0 whitespace-nowrap shrink-0',
+        cm.minW(0),
+        cm.whiteSpace('nowrap'),
+        cm.flexShrink(0),
       )}
     >
       {mark}

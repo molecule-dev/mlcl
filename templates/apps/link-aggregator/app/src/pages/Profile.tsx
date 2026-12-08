@@ -96,7 +96,9 @@ export function Profile() {
         )}
       />
 
-      <section className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), 'sm:grid-cols-4')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(4))}
+      >
         {[
           { value: profile.post_count, label: 'Posts' },
           { value: profile.comment_count, label: 'Comments' },
@@ -109,7 +111,8 @@ export function Profile() {
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 4),
               cm.accentCard({ tone: 'primary' }),
-              'rounded-2xl bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <span className={cm.accentCardLabel({ tone: 'primary' })}>
@@ -119,7 +122,9 @@ export function Profile() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums tracking-tight text-on-surface',
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {stat.value.toLocaleString()}
@@ -131,7 +136,8 @@ export function Profile() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
-          'border-b border-outline-variant/30',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {TABS.map((it) => (
@@ -144,10 +150,18 @@ export function Profile() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'transition-colors',
+              cm.transition('colors'),
               tab === it.key
-                ? 'text-primary border-b-2 border-primary -mb-px'
-                : 'text-on-surface-variant hover:text-primary',
+                ? cm.cn(
+                    cm.textColor('primary'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('primary'),
+                    cm.sp('mb', { px: -1 }),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
             aria-pressed={tab === it.key}
           >
@@ -158,15 +172,15 @@ export function Profile() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         {loading ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
             {t('profile.loading', {}, { defaultValue: 'Loading\u2026' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : items.length === 0 ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
             {t('profile.empty', {}, { defaultValue: 'Nothing here yet.' })}
           </p>
         ) : (
@@ -174,7 +188,7 @@ export function Profile() {
         )}
       </section>
 
-      <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textCenter, cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'profile.memberSince',
           { date: new Date(profile.member_since).toLocaleDateString() },

@@ -59,11 +59,25 @@ export function LogLineRow({ line, selected = false, onClick }: LogLineRowProps)
       onClick={onClick}
       disabled={!interactive}
       className={cm.cn(
-        'group w-full text-left flex items-center gap-3 px-3 font-mono text-[13px] leading-[28px] transition-colors',
-        'border-b border-border',
+        'group',
+        cm.w('full'),
+        cm.textAlign('left'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(3),
+        cm.sp('px', 3),
+        cm.fontFamily('mono'),
+        cm.textSize({ px: 13 }),
+        cm.lineHeight({ px: 28 }),
+        cm.transition('colors'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
         interactive
-          ? 'cursor-pointer hover:bg-[color-mix(in srgb, var(--color-primary) 6%, transparent)]'
-          : 'cursor-default',
+          ? cm.cn(
+              cm.cursor('pointer'),
+              'hover:bg-[color-mix(in srgb, var(--color-primary) 6%, transparent)]',
+            )
+          : cm.cursor('default'),
         selected && 'bg-[color-mix(in srgb, var(--color-primary) 12%, transparent)]',
       )}
       style={{
@@ -73,7 +87,12 @@ export function LogLineRow({ line, selected = false, onClick }: LogLineRowProps)
       data-severity={line.severity}
     >
       <span
-        className={cm.cn('hidden shrink-0 text-[12px] md:inline')}
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.flexShrink(0),
+          cm.textSize({ px: 12 }),
+          cm.when({ from: 'md' }).display('inline'),
+        )}
         style={{
           color: 'var(--color-severity-debug)',
           width: 180,
@@ -82,11 +101,18 @@ export function LogLineRow({ line, selected = false, onClick }: LogLineRowProps)
       >
         {fmtTimestamp(line.timestamp)}
       </span>
-      <span className={cm.cn('shrink-0 w-[52px]')}>
+      <span className={cm.cn(cm.flexShrink(0), cm.w({ px: 52 }))}>
         <SeverityPill severity={line.severity} />
       </span>
       <span
-        className={cm.cn('hidden shrink-0 truncate text-[12px] font-medium sm:inline')}
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.flexShrink(0),
+          cm.textTruncate,
+          cm.textSize({ px: 12 }),
+          cm.fontWeight('medium'),
+          cm.when({ from: 'sm' }).display('inline'),
+        )}
         style={{ color: 'var(--color-accent)', width: 140 }}
         title={line.service}
       >
@@ -96,7 +122,13 @@ export function LogLineRow({ line, selected = false, onClick }: LogLineRowProps)
           lines instead of truncating to a sliver. Desktop keeps one line. */}
       <span
         className={cm.cn(
-          'min-w-0 flex-1 text-on-surface line-clamp-2 break-words md:line-clamp-1 md:truncate',
+          cm.minW(0),
+          cm.flexFactor(1),
+          cm.textColor('on-surface'),
+          cm.lineClamp(2),
+          cm.wordBreak('words'),
+          cm.when({ from: 'md' }).lineClamp(1),
+          cm.when({ from: 'md' }).textTruncate,
         )}
         title={line.message}
       >
@@ -105,11 +137,20 @@ export function LogLineRow({ line, selected = false, onClick }: LogLineRowProps)
       {line.trace_id ? (
         <span
           className={cm.cn(
-            'shrink-0 text-[11px] hidden md:inline-flex items-center gap-1 font-mono opacity-70 group-hover:opacity-100 transition-opacity',
+            cm.flexShrink(0),
+            cm.textSize({ px: 11 }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.fontFamily('mono'),
+            cm.opacity(70),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
           style={{ color: 'var(--color-severity-debug)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
             timeline
           </span>
           {line.trace_id.slice(0, 8)}

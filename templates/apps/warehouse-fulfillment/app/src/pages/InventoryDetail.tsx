@@ -100,7 +100,13 @@ export function InventoryDetail() {
   if (!row) {
     return (
       <div className={cm.stack(4)} data-testid="inventory-detail-empty">
-        <Link to="/inventory" className={cm.cn('text-primary hover:underline')}>
+        <Link
+          to="/inventory"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('inventoryDetail.back', {}, { defaultValue: 'Back to inventory' })}
         </Link>
         <p className={cm.textMuted}>
@@ -121,33 +127,57 @@ export function InventoryDetail() {
           to="/inventory"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-[11px] font-bold uppercase tracking-[0.22em] text-on-surface-variant hover:text-on-surface',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} data-icon="arrow_back">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} data-icon="arrow_back">
             arrow_back
           </span>
           {t('inventoryDetail.back', {}, { defaultValue: 'Back to inventory' })}
         </Link>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <span
-            className={cm.cn('font-mono text-3xl font-extrabold tracking-wider')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('wider'),
+            )}
             style={{ color: 'var(--color-sku)' }}
           >
             {row.sku}
           </span>
           <h1
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {row.name}
           </h1>
         </div>
         {row.description && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{row.description}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {row.description}
+          </p>
         )}
       </header>
 
-      <section className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <FulfillmentKpiCard
           label={t('inventoryDetail.kpis.onHand', {}, { defaultValue: 'On hand' })}
           value={onHand.toLocaleString()}
@@ -177,7 +207,10 @@ export function InventoryDetail() {
       <article
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
           cm.stack(4),
         )}
         data-testid="inventory-adjust-card"
@@ -186,12 +219,22 @@ export function InventoryDetail() {
           <div className={cm.stack(1)}>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('inventoryDetail.adjust.eyebrow', {}, { defaultValue: 'Adjust on-hand' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('inventoryDetail.adjust.title', {}, { defaultValue: 'Manual adjustment' })}
             </h2>
           </div>
@@ -203,7 +246,11 @@ export function InventoryDetail() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant text-on-surface hover:bg-background-secondary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('background-secondary'),
             )}
             data-testid="inventory-adjust-toggle"
           >
@@ -215,13 +262,17 @@ export function InventoryDetail() {
         {adjustOpen && (
           <form
             onSubmit={handleAdjust}
-            className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap items-end')}
+            className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'), cm.alignItems('end'))}
             data-testid="inventory-adjust-form"
           >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('inventoryDetail.adjust.delta', {}, { defaultValue: 'Delta (+/−)' })}
@@ -234,14 +285,23 @@ export function InventoryDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline-variant bg-surface text-on-surface w-32',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.w(32),
                 )}
               />
             </label>
-            <label className={cm.cn(cm.stack(1), 'flex-1 min-w-[200px]')}>
+            <label className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW({ px: 200 }))}>
               <span
                 className={cm.cn(
-                  'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('inventoryDetail.adjust.reason', {}, { defaultValue: 'Reason' })}
@@ -253,7 +313,12 @@ export function InventoryDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline-variant bg-surface text-on-surface w-full',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.w('full'),
                 )}
               />
             </label>
@@ -266,7 +331,11 @@ export function InventoryDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-lg bg-primary text-on-primary hover:opacity-95 disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('inventoryDetail.adjust.save', {}, { defaultValue: 'Save adjustment' })}
@@ -278,7 +347,10 @@ export function InventoryDetail() {
       <article
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
           cm.stack(4),
         )}
         data-testid="inventory-movements-card"
@@ -286,12 +358,22 @@ export function InventoryDetail() {
         <header className={cm.stack(1)}>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('inventoryDetail.movements.eyebrow', {}, { defaultValue: 'Recent movements' })}
           </p>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('inventoryDetail.movements.title', {}, { defaultValue: 'Ledger' })}
           </h2>
         </header>
@@ -303,7 +385,7 @@ export function InventoryDetail() {
             {t('inventoryDetail.movements.empty', {}, { defaultValue: 'No movements yet.' })}
           </p>
         ) : (
-          <div className={cm.cn('divide-y divide-outline-variant/40')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {movements.map((m) => {
               const qty = Number(m.quantity ?? 0)
               const positive = m.type === 'in'
@@ -316,26 +398,34 @@ export function InventoryDetail() {
                     cm.sp('py', 3),
                   )}
                 >
-                  <div className={cm.cn('min-w-0', cm.stack(0))}>
+                  <div className={cm.cn(cm.minW(0), cm.stack(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {m.reason ?? m.type}
                     </p>
                     <p
                       className={cm.cn(
-                        'text-[11px] text-on-surface-variant uppercase tracking-wider',
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                       )}
                     >
                       {m.createdAt ? new Date(m.createdAt).toLocaleString() : ''}
                     </p>
                   </div>
                   <span
-                    className={cm.cn('font-mono text-sm font-bold tabular-nums')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                    )}
                     style={{ color }}
                   >
                     {positive ? '+' : '−'}

@@ -39,7 +39,10 @@ function LessonTitleBar({ lesson, moduleOrder, lessonIdx }: LessonTitleBarProps)
           cm.roundedFull,
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'bg-primary-fixed text-on-primary-fixed tracking-wide uppercase',
+          cm.bgColor('primary-fixed'),
+          cm.textColor('on-primary-fixed'),
+          cm.letterSpacing('wide'),
+          cm.textTransform('uppercase'),
         )}
       >
         {status}

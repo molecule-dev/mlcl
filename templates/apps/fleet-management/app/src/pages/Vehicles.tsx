@@ -27,11 +27,36 @@ const STATUSES = ['all', 'operational', 'in_transit', 'idle', 'alert', 'offline'
 type StatusFilter = (typeof STATUSES)[number]
 
 const STATUS_COLOR: Record<Vehicle['status'], string> = {
-  operational: 'bg-success-container text-on-success-container',
-  in_transit: 'bg-info-container text-on-info-container',
-  idle: 'bg-warning-container text-on-warning-container',
-  alert: 'bg-error-container text-on-error-container',
-  offline: 'bg-surface-container text-on-surface',
+  get operational() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get in_transit() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get idle() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get alert() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get offline() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
 }
 
 export function Vehicles() {
@@ -148,13 +173,23 @@ export function Vehicles() {
   }, [list, filter, search])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('vehicles.heading', {}, { defaultValue: 'Vehicles' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'vehicles.subheading',
               { count: visible.length, total: list.length },
@@ -170,7 +205,9 @@ export function Vehicles() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('vehicles.addLabel', {}, { defaultValue: 'Add vehicle' })}
@@ -179,7 +216,12 @@ export function Vehicles() {
 
       {showAdd ? (
         <div
-          className={cm.cn('fixed inset-0 z-50', cm.flex({ align: 'center', justify: 'center' }))}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.flex({ align: 'center', justify: 'center' }),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-vehicle-heading"
@@ -187,11 +229,18 @@ export function Vehicles() {
           <div
             aria-hidden="true"
             onClick={() => setShowAdd(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <form
             onSubmit={submitNewVehicle}
-            className={cm.cn(cm.card(), cm.sp('p', 6), 'relative max-w-md w-full', cm.stack(4))}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.stack(4),
+            )}
           >
             <h2
               id="add-vehicle-heading"
@@ -212,7 +261,10 @@ export function Vehicles() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md font-mono',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
                   cm.textSize('sm'),
                 )}
               />
@@ -228,7 +280,9 @@ export function Vehicles() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -244,7 +298,9 @@ export function Vehicles() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -260,7 +316,9 @@ export function Vehicles() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -275,7 +333,9 @@ export function Vehicles() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               >
@@ -294,7 +354,9 @@ export function Vehicles() {
               </select>
             </label>
 
-            {submitError ? <p className={'text-error text-sm'}>{submitError}</p> : null}
+            {submitError ? (
+              <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{submitError}</p>
+            ) : null}
 
             <div className={cm.flex({ gap: 'sm', justify: 'end' })}>
               <button
@@ -304,7 +366,9 @@ export function Vehicles() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -317,7 +381,10 @@ export function Vehicles() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -329,7 +396,13 @@ export function Vehicles() {
         </div>
       ) : null}
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap gap-y-3')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'md' }),
+          cm.flexWrap('wrap'),
+          cm.rowGap(3),
+        )}
+      >
         <input
           type="search"
           value={search}
@@ -342,13 +415,18 @@ export function Vehicles() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'border border-outline-variant rounded-md flex-1 max-w-md font-mono',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.flexFactor(1),
+            cm.maxW('md'),
+            cm.fontFamily('mono'),
             cm.textSize('sm'),
           )}
         />
         <nav
           aria-label={t('vehicles.filterLabel', {}, { defaultValue: 'Filter vehicles by status' })}
-          className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
         >
           {STATUSES.map((s) => {
             const active = filter === s
@@ -362,10 +440,15 @@ export function Vehicles() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -381,20 +464,32 @@ export function Vehicles() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('vehicles.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('vehicles.empty', {}, { defaultValue: 'No vehicles match.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('vehicles.col.plate', {}, { defaultValue: 'Plate' })}</Th>
                 <Th>{t('vehicles.col.vehicle', {}, { defaultValue: 'Vehicle' })}</Th>
                 <Th>{t('vehicles.col.driver', {}, { defaultValue: 'Driver' })}</Th>
@@ -407,23 +502,36 @@ export function Vehicles() {
               {visible.map((v) => (
                 <tr
                   key={v.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                     <Link
                       to={`/vehicles/${v.id}`}
                       className={cm.cn(
                         cm.fontWeight('medium'),
-                        'font-mono',
+                        cm.fontFamily('mono'),
                         cm.textSize('xs'),
                         // Reachable tap target even inside a dense table row.
-                        'inline-flex items-center min-h-[32px] py-1',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.minH({ px: 32 }),
+                        cm.sp('py', 1),
                       )}
                     >
                       {v.plate}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {v.year} {v.make} {v.model}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('medium'))}>
@@ -433,7 +541,7 @@ export function Vehicles() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                       cm.textSize('xs'),
                     )}
                   >
@@ -444,7 +552,7 @@ export function Vehicles() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('xs'),
-                      'font-mono',
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {v.odometer.toLocaleString()} mi
@@ -455,7 +563,7 @@ export function Vehicles() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded',
+                        cm.cornerRadius('default'),
                         STATUS_COLOR[v.status],
                       )}
                     >
@@ -485,8 +593,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

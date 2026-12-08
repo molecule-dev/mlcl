@@ -26,14 +26,52 @@ export interface GridPreviewProps {
 }
 
 const SELECT_TINT: Record<NonNullable<GridPreviewCell['tint']>, { bg: string; text: string }> = {
-  emerald: { bg: 'bg-success-light', text: 'text-success' },
-  rose: { bg: 'bg-rose-100', text: 'text-error' },
-  amber: { bg: 'bg-warning-light', text: 'text-warning' },
-  violet: {
-    bg: 'bg-violet-100 dark:bg-violet-500/15',
-    text: 'text-violet-700 dark:text-violet-300',
+  emerald: {
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
   },
-  primary: { bg: 'bg-primary-fixed', text: 'text-primary' },
+  rose: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  amber: {
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  violet: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('violet-100'),
+        getClassMap().when({ dark: true }).bgColor('violet-500', 15),
+      )
+    },
+    get text() {
+      return getClassMap().cn(
+        getClassMap().textColor('violet-700'),
+        getClassMap().when({ dark: true }).textColor('violet-300'),
+      )
+    },
+  },
+  primary: {
+    get bg() {
+      return getClassMap().bgColor('primary-fixed')
+    },
+    get text() {
+      return getClassMap().textColor('primary')
+    },
+  },
 }
 
 /**
@@ -54,7 +92,12 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
     <div
       className={cm.cn(
         cm.w('full'),
-        'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -62,7 +105,9 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'border-b border-outline-variant/40 bg-surface-container-low',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low'),
         )}
       >
         <span
@@ -70,7 +115,13 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(7),
             cm.h(7),
-            'rounded-lg bg-formula-light text-formula font-mono text-xs font-extrabold shrink-0',
+            cm.cornerRadius('lg'),
+            cm.bgColor('formula-light'),
+            cm.textColor('formula'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.flexShrink(0),
           )}
           style={{ backgroundColor: 'var(--color-formula-light)', color: 'var(--color-formula)' }}
           aria-hidden="true"
@@ -81,12 +132,26 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'font-mono text-on-surface-variant uppercase tracking-widest border-r border-outline-variant/40 pr-3',
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.sp('pr', 3),
           )}
         >
           {selectedCellRef || 'A1'}
         </span>
-        <code className={'font-mono text-[13px] text-on-surface flex-1 truncate'}>
+        <code
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 13 }),
+            cm.textColor('on-surface'),
+            cm.flexFactor(1),
+            cm.textTruncate,
+          )}
+        >
           {formula
             ? formula
             : t(
@@ -99,17 +164,38 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
       {/* tabIndex: scrollable-region-focusable (axe serious) — a scroll-only
           region must be keyboard-reachable */}
       <div
-        className="overflow-x-auto"
+        className={cm.overflow('auto', 'x')}
         tabIndex={0}
         role="region"
         aria-label={t('gridPreview.region', undefined, { defaultValue: 'Grid preview' })}
       >
-        <table className={'w-full text-[13px] font-mono tabular-nums border-collapse'}>
+        <table
+          className={cm.cn(
+            cm.w('full'),
+            cm.textSize({ px: 13 }),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.tableBorders('collapse'),
+          )}
+        >
           <thead>
-            <tr className="bg-surface-container-low">
+            <tr className={cm.bgColor('surface-container-low')}>
               <th
                 className={cm.cn(
-                  'sticky left-0 z-10 bg-surface-container-low w-12 h-8 text-center font-bold text-[10px] uppercase tracking-widest text-on-surface-variant border-b-2 border-outline-variant',
+                  cm.position('sticky'),
+                  cm.offset('left', 0),
+                  cm.zIndex(10),
+                  cm.bgColor('surface-container-low'),
+                  cm.w(12),
+                  cm.h(8),
+                  cm.textAlign('center'),
+                  cm.fontWeight('bold'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 #
@@ -118,13 +204,28 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
                 <th
                   key={col.id}
                   className={cm.cn(
-                    'h-8 px-3 text-left font-semibold text-[12px] text-on-surface border-b-2 border-outline-variant border-r border-outline-variant/40 last:border-r-0 whitespace-nowrap',
+                    cm.h(8),
+                    cm.sp('px', 3),
+                    cm.textAlign('left'),
+                    cm.fontWeight('semibold'),
+                    cm.textSize({ px: 12 }),
+                    cm.textColor('on-surface'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.borderWidth(undefined, 'right'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ last: true }).borderWidth(0, 'right'),
+                    cm.whiteSpace('nowrap'),
                   )}
                   style={{ width: col.width || 160, minWidth: col.width || 120 }}
                 >
                   <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
                     <span
-                      className="material-symbols-outlined text-[14px] text-on-surface-variant"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 14 }),
+                        cm.textColor('on-surface-variant'),
+                      )}
                       aria-hidden="true"
                     >
                       {col.type === 'number' || col.type === 'currency' || col.type === 'percent'
@@ -145,10 +246,31 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
           </thead>
           <tbody>
             {rows.map((row, rIdx) => (
-              <tr key={rIdx} className={'hover:bg-cell-selected/40 transition-colors group'}>
+              <tr
+                key={rIdx}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('cell-selected', 40),
+                  cm.transition('colors'),
+                  'group',
+                )}
+              >
                 <td
                   className={cm.cn(
-                    'sticky left-0 z-10 bg-surface-container-low/80 group-hover:bg-cell-selected/40 w-12 h-8 text-center text-[11px] font-medium text-on-surface-variant border-r border-outline-variant/40 border-b border-outline-variant/40',
+                    cm.position('sticky'),
+                    cm.offset('left', 0),
+                    cm.zIndex(10),
+                    cm.bgColor('surface-container-low', 80),
+                    cm.when({ group: 'hover' }).bgColor('cell-selected', 40),
+                    cm.w(12),
+                    cm.h(8),
+                    cm.textAlign('center'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface-variant'),
+                    cm.borderWidth(undefined, 'right'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   {rIdx + 1}
@@ -163,12 +285,27 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
                     <td
                       key={cIdx}
                       className={cm.cn(
-                        'h-8 px-3 border-r border-outline-variant/40 border-b border-outline-variant/40 last:border-r-0 whitespace-nowrap',
-                        numeric ? 'text-right' : 'text-left',
+                        cm.h(8),
+                        cm.sp('px', 3),
+                        cm.borderWidth(undefined, 'right'),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.borderWidth(undefined, 'bottom'),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ last: true }).borderWidth(0, 'right'),
+                        cm.whiteSpace('nowrap'),
+                        numeric ? cm.textAlign('right') : cm.textAlign('left'),
                         cell.selected
-                          ? 'outline outline-2 outline-primary outline-offset-[-2px] bg-cell-editing'
+                          ? [
+                              cm.outline(),
+                              cm.outline(2),
+                              cm.outlineColor('primary'),
+                              cm.outlineOffset(-2),
+                              cm.bgColor('cell-editing'),
+                            ].join(' ')
                           : '',
-                        isFormula ? 'text-formula font-bold' : 'text-on-surface',
+                        isFormula
+                          ? cm.cn(cm.textColor('formula'), cm.fontWeight('bold'))
+                          : cm.textColor('on-surface'),
                       )}
                       style={
                         cell.selected
@@ -184,7 +321,10 @@ export function GridPreview({ columns, rows, formula, selectedCellRef }: GridPre
                             cm.sp('px', 2),
                             cm.sp('py', 0),
                             cm.roundedFull,
-                            'text-[11px] font-bold inline-flex items-center',
+                            cm.textSize({ px: 11 }),
+                            cm.fontWeight('bold'),
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
                             SELECT_TINT[cell.tint!].bg,
                             SELECT_TINT[cell.tint!].text,
                           )}

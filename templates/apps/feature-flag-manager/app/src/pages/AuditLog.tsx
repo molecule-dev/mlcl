@@ -124,15 +124,29 @@ export function AuditLog() {
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))} data-mol-id="page-audit">
       <header>
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-link)' }}
         >
           {t('audit.kicker', {}, { defaultValue: '// /audit' })}
         </p>
-        <h1 className={cm.cn('mt-1 text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
         </h1>
-        <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'audit.subheading',
             { count: entries.length },
@@ -144,20 +158,35 @@ export function AuditLog() {
         </p>
       </header>
 
-      <div className={cm.cn('grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.alignItems('start'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { rem: 18 }]),
+        )}
+      >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
           <div
-            className={cm.cn('rounded-xl px-4 py-3')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('px', 4), cm.sp('py', 3))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid rgba(30, 41, 59, 0.7)',
             }}
           >
             <div className={cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' })}>
-              <div className={cm.cn('relative flex-1 min-w-[240px]')}>
+              <div
+                className={cm.cn(cm.position('relative'), cm.flexFactor(1), cm.minW({ px: 240 }))}
+              >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base',
+                    cm.iconGlyphFont,
+                    cm.position('absolute'),
+                    cm.offset('left', 3),
+                    cm.offset('top', '1/2'),
+                    cm.translateY('-1/2'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('base'),
                   )}
                   aria-hidden="true"
                 >
@@ -173,7 +202,14 @@ export function AuditLog() {
                     { defaultValue: 'Search by actor or flag key…' },
                   )}
                   className={cm.cn(
-                    'h-9 w-full rounded-md pl-9 pr-3 font-mono text-sm transition-colors',
+                    cm.h(9),
+                    cm.w('full'),
+                    cm.cornerRadius('md'),
+                    cm.sp('pl', 9),
+                    cm.sp('pr', 3),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-code-block)',
@@ -185,7 +221,11 @@ export function AuditLog() {
               <div className={cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('audit.actionFilter', {}, { defaultValue: 'Action' })}
@@ -198,7 +238,14 @@ export function AuditLog() {
                       type="button"
                       onClick={() => setFilter(f)}
                       className={cm.cn(
-                        'min-h-[28px] rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors',
+                        cm.minH({ px: 28 }),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('semibold'),
+                        cm.transition('colors'),
                       )}
                       style={
                         active
@@ -221,18 +268,21 @@ export function AuditLog() {
           </div>
 
           <section
-            className={cm.cn('rounded-xl')}
+            className={cm.cn(cm.cornerRadius('xl'))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid rgba(30, 41, 59, 0.7)',
             }}
           >
             {loading ? (
-              <p className={cm.cn(cm.textMuted, 'p-6')}>
+              <p className={cm.cn(cm.textMuted, cm.sp('p', 6))}>
                 {t('audit.loading', {}, { defaultValue: 'Loading audit log…' })}
               </p>
             ) : error ? (
-              <p className={cm.cn('p-6 text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+              <p
+                className={cm.cn(cm.sp('p', 6), cm.textSize('sm'))}
+                style={{ color: 'var(--color-error-chip-text)' }}
+              >
                 {t(
                   'audit.error',
                   { message: error },
@@ -240,7 +290,7 @@ export function AuditLog() {
                 )}
               </p>
             ) : visible.length === 0 ? (
-              <p className={cm.cn(cm.textMuted, 'p-6')}>
+              <p className={cm.cn(cm.textMuted, cm.sp('p', 6))}>
                 {t('audit.empty', {}, { defaultValue: 'No matching activity.' })}
               </p>
             ) : (
@@ -255,7 +305,7 @@ export function AuditLog() {
 
         <aside
           data-mol-id="audit-top-actors"
-          className={cm.cn('rounded-xl p-5')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -263,16 +313,32 @@ export function AuditLog() {
         >
           <h3
             className={cm.cn(
-              'flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className={cm.cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.h(6),
+                cm.w(6),
+                cm.flexShrink(0),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('md'),
+              )}
               style={{ backgroundColor: 'var(--color-surface-container-high)' }}
               aria-hidden="true"
             >
               <span
-                className={cm.cn('material-symbols-outlined text-sm leading-none')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.lineHeight('none'))}
                 style={{ color: 'var(--color-text-link)' }}
               >
                 leaderboard
@@ -280,17 +346,46 @@ export function AuditLog() {
             </span>
             {t('audit.topActors', {}, { defaultValue: 'Top Actors' })}
           </h3>
-          <div className={cm.cn('mt-4 flex flex-col gap-3')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
+            )}
+          >
             {topActors.map(([actor, count]) => (
               <div
                 key={actor}
                 data-mol-id="audit-top-actor"
-                className={cm.cn('flex items-center justify-between gap-2')}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(2),
+                )}
               >
-                <div className={cm.cn('flex min-w-0 items-center gap-2')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.minW(0),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold uppercase',
+                      cm.display('flex'),
+                      cm.h(6),
+                      cm.w(6),
+                      cm.flexShrink(0),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('full'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
                     )}
                     style={{
                       backgroundColor: 'var(--color-surface-container-high)',
@@ -300,17 +395,31 @@ export function AuditLog() {
                   >
                     {actorInitials(actor)}
                   </span>
-                  <span className={cm.cn('truncate text-sm font-medium text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.textTruncate,
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {actor}
                   </span>
                 </div>
-                <span className={cm.cn('shrink-0 font-mono text-xs text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.flexShrink(0),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('audit.actionsCount', { count }, { defaultValue: '{{count}} actions' })}
                 </span>
               </div>
             ))}
             {topActors.length === 0 && !loading ? (
-              <p className={cm.cn(cm.textMuted, 'text-sm')}>
+              <p className={cm.cn(cm.textMuted, cm.textSize('sm'))}>
                 {t('audit.topActorsEmpty', {}, { defaultValue: 'No activity yet.' })}
               </p>
             ) : null}

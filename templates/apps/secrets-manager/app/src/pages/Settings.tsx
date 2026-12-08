@@ -139,15 +139,40 @@ export function Settings() {
 
   return (
     <SecretsManagerLayout>
-      <div className={cm.cn('flex flex-col gap-6 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(6),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t('settings.kicker', {}, { defaultValue: 'Workspace · acme' })}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('nav.settings', {}, { defaultValue: 'Settings' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'settings.subheading',
               {},
@@ -163,29 +188,58 @@ export function Settings() {
           <div
             data-mol-id="settings-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('settings.loading', {}, { defaultValue: 'Loading settings…' })}
           </div>
         ) : (
-          <div className={cm.cn('grid gap-5 lg:grid-cols-2')}>
-            <section className={cm.cn('flex flex-col gap-5')}>
+          <div
+            className={cm.cn(cm.display('grid'), cm.gap(5), cm.when({ from: 'lg' }).gridColumns(2))}
+          >
+            <section className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(5))}>
               <form
                 onSubmit={saveOrg}
                 className={cm.cn(
-                  'flex flex-col gap-3 rounded-xl border border-border bg-surface p-5',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
                 )}
               >
-                <header className={cm.cn('flex items-center justify-between')}>
-                  <h2 className={cm.cn('font-headline text-base font-semibold text-text')}>
+                <header
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      'text-text',
+                    )}
+                  >
                     {t('settings.org.title', {}, { defaultValue: 'Organisation' })}
                   </h2>
                   <span aria-hidden="true" className="material-symbols-outlined text-muted">
                     business
                   </span>
                 </header>
-                <p className={cm.cn('font-body text-sm text-muted')}>
+                <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                   {t(
                     'settings.org.description',
                     {},
@@ -194,7 +248,14 @@ export function Settings() {
                 </p>
                 <label
                   className={cm.cn(
-                    'flex flex-col gap-1 font-mono text-[10px] uppercase tracking-widest text-muted',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(1),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    'text-muted',
                   )}
                 >
                   {t('settings.org.name', {}, { defaultValue: 'Organisation name' })}
@@ -204,7 +265,19 @@ export function Settings() {
                     onChange={(e) => setOrgName(e.target.value)}
                     data-mol-id="settings-org-name"
                     className={cm.cn(
-                      'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.bgColor('background'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      'text-text',
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(1),
+                      cm.when({ on: 'focus' }).ringColor('primary'),
                     )}
                   />
                 </label>
@@ -213,7 +286,22 @@ export function Settings() {
                   disabled={savingOrg}
                   data-mol-id="settings-org-save"
                   className={cm.cn(
-                    'inline-flex h-8 w-fit items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                    cm.display('inline-flex'),
+                    cm.h(8),
+                    cm.w('fit'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary'),
+                    cm.sp('px', 3),
+                    cm.fontFamily('headline'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-primary'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {savingOrg
@@ -223,7 +311,11 @@ export function Settings() {
                 {orgSavedAt ? (
                   <p
                     data-mol-id="settings-org-saved"
-                    className={cm.cn('font-mono text-[11px] text-primary')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('primary'),
+                    )}
                   >
                     {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
                   </p>
@@ -233,18 +325,38 @@ export function Settings() {
               <form
                 onSubmit={saveAccount}
                 className={cm.cn(
-                  'flex flex-col gap-3 rounded-xl border border-border bg-surface p-5',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
                 )}
               >
-                <header className={cm.cn('flex items-center justify-between')}>
-                  <h2 className={cm.cn('font-headline text-base font-semibold text-text')}>
+                <header
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      'text-text',
+                    )}
+                  >
                     {t('settings.account', {}, { defaultValue: 'Account' })}
                   </h2>
                   <span aria-hidden="true" className="material-symbols-outlined text-muted">
                     person
                   </span>
                 </header>
-                <p className={cm.cn('font-body text-sm text-muted')}>
+                <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                   {t(
                     'settings.account.description',
                     {},
@@ -253,7 +365,14 @@ export function Settings() {
                 </p>
                 <label
                   className={cm.cn(
-                    'flex flex-col gap-1 font-mono text-[10px] uppercase tracking-widest text-muted',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(1),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    'text-muted',
                   )}
                 >
                   {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -263,7 +382,19 @@ export function Settings() {
                     onChange={(e) => setAccountName(e.target.value)}
                     data-mol-id="settings-account-name"
                     className={cm.cn(
-                      'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.bgColor('background'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      'text-text',
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(1),
+                      cm.when({ on: 'focus' }).ringColor('primary'),
                     )}
                   />
                 </label>
@@ -272,7 +403,22 @@ export function Settings() {
                   disabled={savingAccount || !me}
                   data-mol-id="settings-account-save"
                   className={cm.cn(
-                    'inline-flex h-8 w-fit items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                    cm.display('inline-flex'),
+                    cm.h(8),
+                    cm.w('fit'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary'),
+                    cm.sp('px', 3),
+                    cm.fontFamily('headline'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-primary'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {savingAccount
@@ -282,7 +428,11 @@ export function Settings() {
                 {accountSavedAt ? (
                   <p
                     data-mol-id="settings-account-saved"
-                    className={cm.cn('font-mono text-[11px] text-primary')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('primary'),
+                    )}
                   >
                     {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
                   </p>
@@ -290,14 +440,34 @@ export function Settings() {
               </form>
             </section>
 
-            <section className={cm.cn('flex flex-col gap-5')}>
+            <section className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(5))}>
               <article
                 className={cm.cn(
-                  'flex flex-col gap-3 rounded-xl border border-border bg-surface p-5',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
                 )}
               >
-                <header className={cm.cn('flex items-center justify-between')}>
-                  <h2 className={cm.cn('font-headline text-base font-semibold text-text')}>
+                <header
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      'text-text',
+                    )}
+                  >
                     {t('nav.planAndBilling', {}, { defaultValue: 'Plan & billing' })}
                   </h2>
                   <span aria-hidden="true" className="material-symbols-outlined text-muted">
@@ -310,12 +480,27 @@ export function Settings() {
                       <SecretStatusPill tone={tone(billing.isFree)} label={billing.name} compact />
                       <span
                         data-mol-id="settings-billing-plan"
-                        className={cm.cn('font-mono text-xs text-muted uppercase tracking-widest')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          'text-muted',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                        )}
                       >
                         {billing.planKey}
                       </span>
                     </div>
-                    <ul className={cm.cn('grid grid-cols-2 gap-2 font-mono text-xs text-text')}>
+                    <ul
+                      className={cm.cn(
+                        cm.display('grid'),
+                        cm.gridColumns(2),
+                        cm.gap(2),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        'text-text',
+                      )}
+                    >
                       <li>
                         <span className={cm.cn('text-muted')}>
                           {t('settings.billing.maxSecrets', {}, { defaultValue: 'Secrets' })}:
@@ -353,15 +538,30 @@ export function Settings() {
                         {billing.limits.canExport ? '✓' : '—'}
                       </li>
                     </ul>
-                    <div className={cm.cn('flex items-center gap-2')}>
+                    <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                       <Link
                         to="/pricing"
                         data-mol-id="settings-billing-upgrade"
                         className={cm.cn(
-                          'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90',
+                          cm.display('inline-flex'),
+                          cm.h(8),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                          cm.cornerRadius('default'),
+                          cm.bgColor('primary'),
+                          cm.sp('px', 3),
+                          cm.fontFamily('headline'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-primary'),
+                          cm.transition('colors'),
+                          cm.when({ on: 'hover' }).bgColor('primary', 90),
                         )}
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                        <span
+                          aria-hidden="true"
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                        >
                           trending_up
                         </span>
                         {billing.isFree
@@ -396,7 +596,7 @@ export function Settings() {
                     </div>
                   </>
                 ) : (
-                  <p className={cm.cn('font-mono text-xs text-muted')}>
+                  <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), 'text-muted')}>
                     {t('settings.billing.unknown', {}, { defaultValue: 'Plan info unavailable.' })}
                   </p>
                 )}
@@ -404,18 +604,38 @@ export function Settings() {
 
               <article
                 className={cm.cn(
-                  'flex flex-col gap-3 rounded-xl border border-border bg-surface p-5',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
                 )}
               >
-                <header className={cm.cn('flex items-center justify-between')}>
-                  <h2 className={cm.cn('font-headline text-base font-semibold text-text')}>
+                <header
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      'text-text',
+                    )}
+                  >
                     {t('footer.language', {}, { defaultValue: 'Language' })}
                   </h2>
                   <span aria-hidden="true" className="material-symbols-outlined text-muted">
                     language
                   </span>
                 </header>
-                <p className={cm.cn('font-body text-sm text-muted')}>
+                <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                   {t(
                     'common.chooseTheLanguage',
                     {},
@@ -426,25 +646,48 @@ export function Settings() {
               </article>
 
               {error ? (
-                <p data-mol-id="settings-error" className={cm.cn('font-mono text-xs text-error')}>
+                <p
+                  data-mol-id="settings-error"
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textColor('error'))}
+                >
                   {error}
                 </p>
               ) : null}
             </section>
             <article
               className={cm.cn(
-                'flex flex-col gap-3 rounded-xl border border-border bg-surface p-5',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(3),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 5),
               )}
             >
-              <header className={cm.cn('flex items-center justify-between')}>
-                <h2 className={cm.cn('font-headline text-base font-semibold text-text')}>
+              <header
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                )}
+              >
+                <h2
+                  className={cm.cn(
+                    cm.fontFamily('headline'),
+                    cm.textSize('base'),
+                    cm.fontWeight('semibold'),
+                    'text-text',
+                  )}
+                >
                   {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                 </h2>
                 <span aria-hidden="true" className="material-symbols-outlined text-muted">
                   dark_mode
                 </span>
               </header>
-              <p className={cm.cn('font-body text-sm text-muted')}>
+              <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                 {t(
                   'common.toggleLightDark',
                   {},

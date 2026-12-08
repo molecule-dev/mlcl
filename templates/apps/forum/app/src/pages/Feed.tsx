@@ -100,10 +100,17 @@ export function Feed() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('feed.title', {}, { defaultValue: 'Your feed' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'feed.subtitle',
             {},
@@ -115,7 +122,7 @@ export function Feed() {
         </p>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((filter) => {
           const isActive = filter.id === active
           return (
@@ -128,10 +135,16 @@ export function Feed() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-on-primary'
-                  : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                    ),
               )}
             >
               {t(filter.labelKey, {}, { defaultValue: filter.defaultLabel })}
@@ -140,23 +153,35 @@ export function Feed() {
         })}
       </div>
 
-      <div className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]')}>
-        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 300 }]),
+        )}
+      >
+        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.minW(0))}>
           {loading && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           )}
-          {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+          {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
           {!loading && !error && rows.length === 0 && (
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
                 cm.sp('p', 8),
-                'rounded-lg border border-dashed border-outline-variant/60 text-on-surface-variant text-center',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t('feed.empty', {}, { defaultValue: 'No threads yet.' })}
               </p>
               <p className={cm.cn(cm.textSize('sm'))}>

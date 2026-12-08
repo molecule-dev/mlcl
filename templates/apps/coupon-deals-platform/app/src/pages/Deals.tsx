@@ -91,7 +91,7 @@ export function Deals() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         {/* Results header (design: "<Category> Deals — N Snags found") */}
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
@@ -99,7 +99,11 @@ export function Deals() {
             ? t('deals.heading', {}, { defaultValue: 'Deals' })
             : t('deals.categoryHeading', { category }, { defaultValue: '{{category}} Deals' })}{' '}
           <span
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('normal'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('normal'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t(
               'deals.resultsCount',
@@ -113,7 +117,7 @@ export function Deals() {
       <form
         role="search"
         onSubmit={handleSearchSubmit}
-        className={cm.cn(cm.card(), cm.sp('p', 3), cm.flex({ gap: 'sm' }), 'items-center')}
+        className={cm.cn(cm.card(), cm.sp('p', 3), cm.flex({ gap: 'sm' }), cm.alignItems('center'))}
       >
         <input
           type="search"
@@ -125,7 +129,11 @@ export function Deals() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'min-w-0 flex-1 border border-outline-variant rounded-md',
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
         <button
@@ -135,14 +143,24 @@ export function Deals() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary whitespace-nowrap',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.whiteSpace('nowrap'),
           )}
         >
           {t('common.search', {}, { defaultValue: 'Search' })}
         </button>
       </form>
 
-      <div className={cm.cn(cm.card(), cm.sp('p', 4), cm.flex({ gap: 'sm' }), 'overflow-x-auto')}>
+      <div
+        className={cm.cn(
+          cm.card(),
+          cm.sp('p', 4),
+          cm.flex({ gap: 'sm' }),
+          cm.overflow('auto', 'x'),
+        )}
+      >
         {CATEGORIES.map((c) => (
           <button
             key={c}
@@ -154,13 +172,13 @@ export function Deals() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.roundedFull,
-              'whitespace-nowrap',
+              cm.whiteSpace('nowrap'),
               category === c
-                ? cm.cn('bg-primary text-on-primary')
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                 : cm.cn(
-                    'bg-surface-container',
-                    'text-on-surface-variant',
-                    'hover:bg-surface-container-high',
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                   ),
             )}
           >
@@ -170,13 +188,13 @@ export function Deals() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {query.trim() || category !== 'All'
             ? t(
                 'deals.emptyFiltered',
@@ -189,7 +207,10 @@ export function Deals() {
         <ul
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(4),
           )}
         >
           {filtered.map((d) => (

@@ -72,10 +72,10 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(8))}>
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -88,7 +88,7 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
           <div className={cm.cn(cm.stack(4))}>
@@ -97,7 +97,7 @@ export function About() {
                 <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                   {t(f.titleKey, {}, { defaultValue: f.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(f.bodyKey, {}, { defaultValue: f.bodyDefault })}
                 </p>
               </div>
@@ -106,10 +106,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               {},
@@ -127,7 +127,8 @@ export function About() {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('auth.backToHomeArrow', {}, { defaultValue: '← Back to home' })}

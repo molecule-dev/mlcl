@@ -84,10 +84,21 @@ export function Medications() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('medications.eyebrow', {}, { defaultValue: 'Treatment plan' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('medications.title', {}, { defaultValue: 'Medications' })}
           </h1>
         </div>
@@ -104,10 +115,17 @@ export function Medications() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(
@@ -124,7 +142,10 @@ export function Medications() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
           )}
         >
           {error}
@@ -137,13 +158,15 @@ export function Medications() {
         </p>
       ) : filtered.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
             medication
           </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('medications.empty.title', {}, { defaultValue: 'No medications on file.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'medications.empty.body',
               {},
@@ -178,7 +201,8 @@ export function Medications() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t(

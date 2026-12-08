@@ -21,9 +21,24 @@ interface Account {
 }
 
 const STATUS_BADGE: Record<NonNullable<Account['status']>, string> = {
-  active: 'bg-success-light text-success',
-  frozen: 'bg-warning-light text-warning',
-  closed: 'bg-surface-container text-on-surface-variant',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get frozen() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get closed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 interface Transaction {
@@ -90,12 +105,18 @@ export function AccountDetail() {
           cm.textSize('sm'),
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textMuted,
-          'hover:text-on-surface transition-colors w-fit group',
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.w('fit'),
+          'group',
         )}
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined text-base group-hover:-translate-x-0.5 transition-transform',
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.when({ group: 'hover' }).translateX(-0.5),
+            cm.transition('transform'),
           )}
           aria-hidden="true"
         >
@@ -119,16 +140,25 @@ export function AccountDetail() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.sp('mt', 4), 'space-y-6')}>
+        <div className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(6, 'vertical'))}>
           {/* Hero header card with decorative sparkline §9.2 */}
-          <header className={cm.cn(cm.card(), cm.sp('p', 6), 'relative overflow-hidden')}>
-            <div className={cm.cn('relative z-10')}>
+          <header
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.overflow('hidden'),
+            )}
+          >
+            <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.textMuted,
-                    'uppercase tracking-wider font-bold',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t(`accountDetail.kind.${account.kind}`, {}, { defaultValue: account.kind })} ·
@@ -140,7 +170,9 @@ export function AccountDetail() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'py-0.5 uppercase tracking-wider',
+                    cm.sp('py', 0.5),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                     STATUS_BADGE[account.status ?? 'active'],
                   )}
                 >
@@ -159,7 +191,8 @@ export function AccountDetail() {
                   cm.textSize('4xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mt', 4),
-                  'tabular-nums tracking-tight',
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {formatMoney(account.balance_cents, account.currency)}
@@ -178,7 +211,15 @@ export function AccountDetail() {
               viewBox="0 0 100 40"
               preserveAspectRatio="none"
               className={cm.cn(
-                'absolute right-0 bottom-0 h-20 w-48 opacity-20 stroke-primary stroke-2 fill-none',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.offset('bottom', 0),
+                cm.h(20),
+                cm.w(48),
+                cm.opacity(20),
+                cm.strokeColor('primary'),
+                cm.strokeWidth(2),
+                cm.fillNone,
               )}
             >
               <path d="M0 35 Q 20 10, 40 25 T 100 5" strokeLinecap="round" />
@@ -200,7 +241,11 @@ export function AccountDetail() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'py-0.5 bg-success-light text-success uppercase tracking-wider',
+                      cm.sp('py', 0.5),
+                      cm.bgColor('success-light'),
+                      cm.textColor('success'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                   >
                     {t(
@@ -216,7 +261,11 @@ export function AccountDetail() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'py-0.5 bg-warning-light text-warning uppercase tracking-wider',
+                        cm.sp('py', 0.5),
+                        cm.bgColor('warning-light'),
+                        cm.textColor('warning'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                       )}
                     >
                       {t(
@@ -234,7 +283,7 @@ export function AccountDetail() {
                 {t('accountDetail.txEmpty', {}, { defaultValue: 'No transactions yet.' })}
               </p>
             ) : (
-              <ul className={cm.cn(cm.card(), 'divide-y divide-outline-variant')}>
+              <ul className={cm.cn(cm.card(), cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {txs.map((tx) => (
                   <li
                     key={tx.id}
@@ -252,7 +301,8 @@ export function AccountDetail() {
                               cm.sp('px', 2),
                               cm.textSize('xs'),
                               cm.roundedFull,
-                              'bg-warning/10 text-warning',
+                              cm.bgColor('warning', 10),
+                              cm.textColor('warning'),
                             )}
                           >
                             {t('status.pending', {}, { defaultValue: 'Pending' })}
@@ -266,8 +316,8 @@ export function AccountDetail() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        'tabular-nums',
-                        tx.amount_cents >= 0 ? 'text-success' : 'text-error',
+                        cm.tabularNumbers,
+                        tx.amount_cents >= 0 ? cm.textColor('success') : cm.textColor('error'),
                       )}
                     >
                       {formatMoney(tx.amount_cents, account.currency)}

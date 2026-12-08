@@ -72,7 +72,7 @@ export function ResetPassword() {
               cm.sp('mb', 4),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

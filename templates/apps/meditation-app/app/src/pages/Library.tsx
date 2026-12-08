@@ -122,7 +122,13 @@ export function Library() {
       {error ? (
         <div
           data-testid="library-error"
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl border border-error text-error')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+          )}
         >
           {t('stillpoint.library.loadError', {}, { defaultValue: "We couldn't load the library." })}
         </div>
@@ -130,10 +136,24 @@ export function Library() {
 
       {featuredCats.length > 0 ? (
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('xl'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('stillpoint.library.featuredCats', {}, { defaultValue: 'Browse by mood' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+              cm.gap(4),
+            )}
+          >
             {featuredCats.map((c) => (
               <CategoryTile
                 key={c.slug}
@@ -150,7 +170,7 @@ export function Library() {
 
       <div
         data-testid="library-filters"
-        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
       >
         {filterChips.map((c) => {
           const active = filter === c.tone
@@ -168,10 +188,18 @@ export function Library() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full transition-colors uppercase tracking-widest text-[11px]',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textSize({ px: 11 }),
                 active
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-primary-container/60',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container', 60),
+                    ),
               )}
             >
               {c.label}
@@ -183,7 +211,7 @@ export function Library() {
       {loading ? (
         <div
           data-testid="library-loading"
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -193,7 +221,11 @@ export function Library() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stillpoint.library.empty', {}, { defaultValue: 'No sessions in this category yet.' })}
@@ -201,7 +233,13 @@ export function Library() {
       ) : (
         <div
           data-testid="library-sessions"
-          className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(4),
+          )}
         >
           {visible.map((s) => (
             <SessionCard key={s.id} session={s} />

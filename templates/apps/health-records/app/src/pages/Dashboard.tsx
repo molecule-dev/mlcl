@@ -156,10 +156,21 @@ export function Dashboard() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('status.today', {}, { defaultValue: 'Today' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.title', {}, { defaultValue: 'Health summary' })}
           </h1>
         </div>
@@ -171,10 +182,14 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>share</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>share</span>
           {t('dashboard.shareCta', {}, { defaultValue: 'Share with provider' })}
         </Link>
       </div>
@@ -198,7 +213,14 @@ export function Dashboard() {
       </div>
 
       {/* Two-pane: medications + recent labs */}
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2', cm.sp('mt', 8))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.sp('mt', 8),
+        )}
+      >
         <section>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -209,7 +231,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-primary uppercase tracking-widest hover:underline',
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -251,7 +276,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-primary uppercase tracking-widest hover:underline',
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -265,7 +293,11 @@ export function Dashboard() {
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
-                'bg-surface-container-lowest rounded-2xl shadow-sm divide-y divide-outline-variant/20',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 20),
               )}
             >
               {labsList.slice(0, 5).map((l) => (

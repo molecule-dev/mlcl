@@ -64,7 +64,12 @@ export function Presets() {
       {/* Hero band */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] border border-[var(--photo-border)] mb-8',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-border' }),
+          cm.sp('mb', 8),
         )}
         style={{
           background:
@@ -73,37 +78,78 @@ export function Presets() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-[var(--photo-accent)]/35 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--photo-accent' }, 35),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-10 -top-10 w-48 h-48 rounded-full bg-[var(--photo-danger)]/25 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -10),
+            cm.offset('top', -10),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--photo-danger' }, 25),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 p-8 lg:p-10 items-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(12),
+            cm.gap(6),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 10),
+            cm.alignItems('center'),
           )}
         >
-          <div className={cm.cn('md:col-span-7')}>
+          <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(7))}>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-white/75',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 75),
               )}
             >
               {t('presets.hero.eyebrow', {}, { defaultValue: 'Preset library' })}
             </p>
             <h2
               className={cm.cn(
-                'text-4xl md:text-5xl font-extrabold tracking-tighter leading-[1.02] text-white mt-2',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.lineHeight({ ratio: 1.02 }),
+                cm.textColor('white'),
+                cm.sp('mt', 2),
               )}
             >
               {t('presets.hero.headline', {}, { defaultValue: 'A pack for every shoot' })}
             </h2>
-            <p className={cm.cn('text-base text-white/85 mt-3 max-w-md leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('white', 85),
+                cm.sp('mt', 3),
+                cm.maxW('md'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'presets.hero.body',
                 {},
@@ -114,7 +160,14 @@ export function Presets() {
               )}
             </p>
           </div>
-          <div className={cm.cn('md:col-span-5 grid grid-cols-2 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'md' }).columnSpan(5),
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(3),
+            )}
+          >
             <PresetStat
               value={String(samplePresets.length)}
               labelKey="presets.hero.statTotal"
@@ -144,7 +197,13 @@ export function Presets() {
       </section>
 
       {/* Category chip rail */}
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap mb-6')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'xs' }),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         {CATEGORIES.map((c) => {
           const active = category === c.id
           return (
@@ -157,13 +216,32 @@ export function Presets() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'rounded-full text-[11px] font-mono font-bold uppercase tracking-widest border transition-colors',
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 11 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 active
-                  ? 'bg-[var(--photo-accent)]/20 text-[var(--photo-panel-text-highlight)] border-[var(--photo-accent)]/60'
-                  : 'bg-transparent text-[var(--photo-text-muted)] border-[var(--photo-border)] hover:text-[var(--photo-text)] hover:border-[var(--photo-accent)]/40',
+                  ? cm.cn(
+                      cm.bgColor({ var: '--photo-accent' }, 20),
+                      cm.textColor({ var: '--photo-panel-text-highlight' }),
+                      cm.borderColor({ var: '--photo-accent' }, undefined, 60),
+                    )
+                  : cm.cn(
+                      cm.bgColor('transparent'),
+                      cm.textColor({ var: '--photo-text-muted' }),
+                      cm.borderColor({ var: '--photo-border' }),
+                      cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                      cm
+                        .when({ on: 'hover' })
+                        .borderColor({ var: '--photo-accent' }, undefined, 40),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 {c.icon}
               </span>
               {t(`presets.category.${c.id}`, {}, { defaultValue: c.defaultLabel })}
@@ -177,11 +255,20 @@ export function Presets() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)]',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }),
           )}
           data-mol-id="presets-loading"
         >
-          <p className={cm.cn('text-sm italic text-[var(--photo-text-muted)]')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
+            )}
+          >
             {t('presets.loading', {}, { defaultValue: 'Loading presets…' })}
           </p>
         </div>
@@ -190,11 +277,20 @@ export function Presets() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)]',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }),
           )}
           data-mol-id="presets-error"
         >
-          <p className={cm.cn('text-sm italic text-[var(--mol-color-error)]')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--mol-color-error' }),
+            )}
+          >
             {t(
               'presets.error',
               { error: loadError },
@@ -207,25 +303,43 @@ export function Presets() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)]',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }),
           )}
           data-mol-id="presets-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-[48px] text-[var(--photo-text-muted)]',
+              cm.iconGlyphFont,
+              cm.textSize({ px: 48 }),
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             aria-hidden="true"
           >
             palette
           </span>
-          <p className={cm.cn('text-sm italic text-[var(--photo-text-muted)] mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.sp('mt', 3),
+            )}
+          >
             {t('presets.empty', {}, { defaultValue: 'No presets in this category yet.' })}
           </p>
         </div>
       ) : (
         <div
-          className={cm.cn('grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(4),
+          )}
           data-mol-id="presets-grid"
         >
           {visible.map((preset) => (
@@ -255,18 +369,36 @@ function PresetStat({ value, labelKey, defaultLabel, accent }: PresetStatProps) 
   return (
     <div
       className={cm.cn(
-        'rounded-xl bg-surface/5 backdrop-blur border border-surface/10 p-3 hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface', 5),
+        cm.backdropBlur(),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 10),
+        cm.sp('p', 3),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
     >
       <p
-        className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+        )}
         style={{ color: accent }}
       >
         {value}
       </p>
       <p
         className={cm.cn(
-          'text-[10px] font-mono font-bold uppercase tracking-widest text-white/70 mt-1',
+          cm.textSize({ px: 10 }),
+          cm.fontFamily('mono'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 70),
+          cm.sp('mt', 1),
         )}
       >
         {t(labelKey, {}, { defaultValue: defaultLabel })}

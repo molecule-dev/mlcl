@@ -23,7 +23,8 @@ function AddTransactionAmountSection({
           cm.flex(),
           cm.sp('p', 1),
           cm.roundedFull,
-          'bg-surface-container-low w-fit',
+          cm.bgColor('surface-container-low'),
+          cm.w('fit'),
         )}
       >
         <button
@@ -33,10 +34,20 @@ function AddTransactionAmountSection({
             cm.roundedFull,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'tracking-wide transition-all duration-300',
+            cm.letterSpacing('wide'),
+            cm.transition('all'),
+            cm.duration(300),
             type === 'income'
-              ? 'bg-primary text-white shadow-md shadow-primary/20'
-              : 'text-foreground-secondary hover:text-on-surface',
+              ? cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 20),
+                )
+              : cm.cn(
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                ),
           )}
           type="button"
           onClick={() => onTypeChange('income')}
@@ -51,10 +62,20 @@ function AddTransactionAmountSection({
             cm.roundedFull,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'tracking-wide transition-all duration-300',
+            cm.letterSpacing('wide'),
+            cm.transition('all'),
+            cm.duration(300),
             type === 'expense'
-              ? 'bg-primary text-white shadow-md shadow-primary/20'
-              : 'text-foreground-secondary hover:text-on-surface',
+              ? cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 20),
+                )
+              : cm.cn(
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                ),
           )}
           type="button"
           onClick={() => onTypeChange('expense')}
@@ -63,13 +84,17 @@ function AddTransactionAmountSection({
           {t('addTransactionAmountSection.expense', {}, { defaultValue: 'Expense' })}
         </button>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), 'relative')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), cm.position('relative'))}
+      >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'tracking-widest uppercase text-outline',
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
+            cm.textColor('outline'),
           )}
         >
           {t('addTransactionAmountSection.label', {}, { defaultValue: 'Transaction Amount' })}
@@ -79,7 +104,10 @@ function AddTransactionAmountSection({
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
-              'font-headline text-outline group-focus-within:text-primary transition-colors',
+              cm.fontFamily('headline'),
+              cm.textColor('outline'),
+              cm.when({ group: 'focus-within' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('addTransactionAmountSection.currency', {}, { defaultValue: '$' })}
@@ -89,7 +117,15 @@ function AddTransactionAmountSection({
             className={cm.cn(
               cm.sp('p', 0),
               cm.textCenter,
-              'text-7xl font-headline font-extrabold text-on-surface bg-transparent border-none focus:ring-0 w-[400px] placeholder:text-surface-container-highest',
+              cm.textSize('7xl'),
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.w({ px: 400 }),
+              cm.when({ part: 'placeholder' }).textColor('surface-container-highest'),
             )}
             placeholder={t('addTransactionAmountSection.placeholder', {}, { defaultValue: '0.00' })}
             step={0.01}

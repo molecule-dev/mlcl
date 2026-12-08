@@ -9,27 +9,37 @@ function TopicsRow() {
   return (
     <>
       {/* Topics Row */}
-      <section className={cm.cn(cm.sp('py', 12), 'border-y border-outline-variant/10')}>
+      <section
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.borderWidth(undefined, 'y'),
+          cm.borderColor('outline-variant', undefined, 10),
+        )}
+      >
         <div
           className={cm.cn(
-            'max-w-7xl',
+            cm.maxW('7xl'),
             cm.mxAuto,
             cm.sp('px', 6),
             cm.flex({ gap: 'sm' }),
-            'overflow-x-auto hide-scrollbar whitespace-nowrap',
+            cm.overflow('auto', 'x'),
+            cm.hideScrollbar,
+            cm.whiteSpace('nowrap'),
           )}
         >
           <button
             type="button"
             aria-pressed={activeTopic === 'programming'}
             className={cm.cn(
-              `${activeTopic === 'programming' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'programming' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'programming' ? null : 'programming')}
           >
@@ -39,13 +49,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'dataScience'}
             className={cm.cn(
-              `${activeTopic === 'dataScience' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'dataScience' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'dataScience' ? null : 'dataScience')}
           >
@@ -55,13 +67,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'technology'}
             className={cm.cn(
-              `${activeTopic === 'technology' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'technology' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'technology' ? null : 'technology')}
           >
@@ -71,13 +85,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'selfImprovement'}
             className={cm.cn(
-              `${activeTopic === 'selfImprovement' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'selfImprovement' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() =>
               setActiveTopic(activeTopic === 'selfImprovement' ? null : 'selfImprovement')
@@ -89,13 +105,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'writing'}
             className={cm.cn(
-              `${activeTopic === 'writing' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'writing' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'writing' ? null : 'writing')}
           >
@@ -105,13 +123,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'relationships'}
             className={cm.cn(
-              `${activeTopic === 'relationships' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'relationships' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'relationships' ? null : 'relationships')}
           >
@@ -121,13 +141,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'machineLearning'}
             className={cm.cn(
-              `${activeTopic === 'machineLearning' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'machineLearning' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() =>
               setActiveTopic(activeTopic === 'machineLearning' ? null : 'machineLearning')
@@ -139,13 +161,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'visualArts'}
             className={cm.cn(
-              `${activeTopic === 'visualArts' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'visualArts' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'visualArts' ? null : 'visualArts')}
           >
@@ -155,13 +179,15 @@ function TopicsRow() {
             type="button"
             aria-pressed={activeTopic === 'curation'}
             className={cm.cn(
-              `${activeTopic === 'curation' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high'}`,
+              `${activeTopic === 'curation' ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary')) : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant'), cm.borderColor('outline-variant', undefined, 20), cm.when({ on: 'hover' }).bgColor('surface-container-high'))}`,
               cm.sp('px', 5),
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'py-2.5 transition-colors border',
+              cm.sp('py', 2.5),
+              cm.transition('colors'),
+              cm.borderWidth(),
             )}
             onClick={() => setActiveTopic(activeTopic === 'curation' ? null : 'curation')}
           >

@@ -130,8 +130,16 @@ export function Search() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
-      <header className={cm.cn('space-y-3')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('common.search', {}, { defaultValue: 'Search' })}
         </h1>
@@ -148,7 +156,10 @@ export function Search() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('base'),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
         <nav
@@ -167,10 +178,15 @@ export function Search() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -186,16 +202,22 @@ export function Search() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('search.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <div className={cm.cn('space-y-8')}>
+        <div className={cm.cn(cm.spaceBetween(8, 'vertical'))}>
           {(!showTracks || filtered.tracks.length === 0) &&
             (!showArtists || filtered.artists.length === 0) &&
             (!showAlbums || filtered.albums.length === 0) &&
             (!showPlaylists || filtered.playlists.length === 0) && (
-              <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('py', 16),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('search.noResults', {}, { defaultValue: 'No results' })}
               </p>
             )}
@@ -207,7 +229,7 @@ export function Search() {
                 { defaultValue: 'Tracks ({{count}})' },
               )}
             >
-              <ul className={cm.cn('space-y-1')}>
+              <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
                 {filtered.tracks.slice(0, 8).map((tr) => (
                   <li
                     key={tr.id}
@@ -215,20 +237,36 @@ export function Search() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.flex({ align: 'center', gap: 'md' }),
-                      'rounded hover:bg-surface-container',
+                      cm.cornerRadius('default'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <div
-                      className={cm.cn(cm.h(10), cm.w(10), 'rounded shrink-0')}
+                      className={cm.cn(
+                        cm.h(10),
+                        cm.w(10),
+                        cm.cornerRadius('default'),
+                        cm.flexShrink(0),
+                      )}
                       style={{ background: `var(--color-cover-${tr.cover_index})` }}
                       aria-hidden="true"
                     />
-                    <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                      <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'truncate')}>
+                    <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('medium'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {tr.title}
                       </p>
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
                       >
                         {tr.artist}
                       </p>
@@ -246,7 +284,12 @@ export function Search() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.roundedFull,
                         cm.shrink0,
-                        'h-10 w-10 text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors',
+                        cm.h(10),
+                        cm.w(10),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span className="material-symbols-outlined" aria-hidden="true">
@@ -256,9 +299,9 @@ export function Search() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'shrink-0',
-                        'font-mono',
+                        cm.textColor('on-surface-variant'),
+                        cm.flexShrink(0),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {Math.floor(tr.duration_seconds / 60)}:
@@ -286,11 +329,13 @@ export function Search() {
                       className={cm.cn(
                         cm.card(),
                         cm.sp('p', 4),
-                        'block hover:bg-surface-container text-center',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.textAlign('center'),
                       )}
                     >
                       <div
-                        className={cm.cn(cm.mxAuto, 'rounded-full')}
+                        className={cm.cn(cm.mxAuto, cm.cornerRadius('full'))}
                         style={{
                           width: '120px',
                           height: '120px',
@@ -303,12 +348,12 @@ export function Search() {
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
                           cm.sp('mt', 2),
-                          'truncate',
+                          cm.textTruncate,
                         )}
                       >
                         {a.name}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'search.monthlyListeners',
                           { count: formatListenerCount(a.monthly_listeners) },
@@ -338,21 +383,31 @@ export function Search() {
                       className={cm.cn(
                         cm.card(),
                         cm.sp('p', 4),
-                        'block hover:bg-surface-container space-y-2',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.spaceBetween(2, 'vertical'),
                       )}
                     >
                       <div
-                        className={cm.cn('aspect-square rounded-md')}
+                        className={cm.cn(cm.aspectRatio('square'), cm.cornerRadius('md'))}
                         style={{ background: `var(--color-cover-${a.cover_index})` }}
                         aria-hidden="true"
                       />
                       <p
-                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {a.title}
                       </p>
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
                       >
                         {a.artist} · {a.year}
                       </p>
@@ -379,24 +434,30 @@ export function Search() {
                       className={cm.cn(
                         cm.card(),
                         cm.sp('p', 4),
-                        'block hover:bg-surface-container space-y-2',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.spaceBetween(2, 'vertical'),
                       )}
                     >
                       <div
-                        className={cm.cn('aspect-square rounded-md')}
+                        className={cm.cn(cm.aspectRatio('square'), cm.cornerRadius('md'))}
                         style={{ background: `var(--color-cover-${p.cover_index})` }}
                         aria-hidden="true"
                       />
                       <p
-                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {p.title}
                       </p>
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'line-clamp-2',
+                          cm.textColor('on-surface-variant'),
+                          cm.lineClamp(2),
                         )}
                       >
                         {p.description}

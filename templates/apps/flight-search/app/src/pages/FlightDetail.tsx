@@ -164,7 +164,7 @@ export function FlightDetail() {
           cm.sp('py', 16),
           cm.mxAuto,
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('flightDetail.loading', {}, { defaultValue: 'Loading flight details…' })}
@@ -177,7 +177,7 @@ export function FlightDetail() {
       <div
         className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 16), cm.mxAuto, cm.textCenter)}
       >
-        <p className={cm.cn('text-error', cm.fontWeight('semibold'))}>
+        <p className={cm.cn(cm.textColor('error'), cm.fontWeight('semibold'))}>
           {error ?? t('flightDetail.notFound', {}, { defaultValue: 'Flight not found.' })}
         </p>
         <Link
@@ -186,10 +186,11 @@ export function FlightDetail() {
             cm.sp('mt', 4),
             cm.flex({ align: 'center', gap: 'xs', justify: 'center' }),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('flightDetail.backToResults', {}, { defaultValue: 'Back to results' })}
@@ -206,10 +207,11 @@ export function FlightDetail() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-primary hover:underline',
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('flightDetail.backToResults', {}, { defaultValue: 'Back to results' })}
@@ -220,7 +222,15 @@ export function FlightDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.sp('mt', 4),
-          'relative overflow-hidden bg-gradient-to-br from-primary via-secondary to-primary-container text-white rounded-[2rem] shadow-lg',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('secondary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.shadow('lg'),
         )}
       >
         <div
@@ -228,7 +238,11 @@ export function FlightDetail() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -right-20 -top-20 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -20),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -237,16 +251,22 @@ export function FlightDetail() {
             cm.w(48),
             cm.h(48),
             cm.roundedFull,
-            'absolute -left-12 -bottom-12 bg-accent/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('bottom', -12),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className="relative z-10">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-accent',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('accent'),
             )}
           >
             {flight.stops === 0
@@ -266,10 +286,12 @@ export function FlightDetail() {
               cm.textSize('5xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'leading-[0.95] tracking-tight tabular-nums',
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
             )}
           >
-            {flight.legs[0].origin_code} <span className="text-accent">→</span>{' '}
+            {flight.legs[0].origin_code} <span className={cm.textColor('accent')}>→</span>{' '}
             {flight.legs[flight.legs.length - 1].destination_code}
           </h1>
           <div
@@ -277,23 +299,23 @@ export function FlightDetail() {
               cm.sp('mt', 6),
               cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
               cm.textSize('sm'),
-              'text-white/85',
+              cm.textColor('white', 85),
             )}
           >
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 flight_takeoff
               </span>
               {fmtDate(flight.legs[0].departure_time)} · {fmtTime(flight.legs[0].departure_time)}
             </span>
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 schedule
               </span>
               {fmtDuration(flight.legs.reduce((sum, l) => sum + l.duration_minutes, 0))}
             </span>
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 connecting_airports
               </span>
               {flight.stops === 0
@@ -311,12 +333,24 @@ export function FlightDetail() {
         </div>
       </section>
 
-      <div className={cm.cn(cm.sp('mt', 8), 'grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-6')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.6 }, { fr: 1 }]),
+          cm.gap(6),
+        )}
+      >
         {/* Itinerary detail */}
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm ring-1 ring-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
           )}
         >
           <h2
@@ -324,7 +358,9 @@ export function FlightDetail() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'uppercase tracking-[0.25em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('flightDetail.itineraryHeading', {}, { defaultValue: 'Itinerary' })}
@@ -332,7 +368,16 @@ export function FlightDetail() {
           {flight.legs.map((leg, idx) => (
             <div
               key={idx}
-              className={cm.cn(idx > 0 ? 'border-t border-outline-variant/40 pt-6 mt-6' : '')}
+              className={cm.cn(
+                idx > 0
+                  ? cm.cn(
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.sp('pt', 6),
+                      cm.sp('mt', 6),
+                    )
+                  : '',
+              )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
                 <span
@@ -341,12 +386,16 @@ export function FlightDetail() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest rounded-full bg-primary/10 text-primary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                 >
                   {leg.airline} · {leg.flight_number}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {leg.aircraft}
                 </span>
                 <span
@@ -355,7 +404,11 @@ export function FlightDetail() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest rounded-full bg-surface-container text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -366,21 +419,60 @@ export function FlightDetail() {
                 </span>
               </div>
               <div className={cm.cn(cm.sp('mt', 5), cm.flex({ align: 'start', gap: 'lg' }))}>
-                <div className={'flex flex-col items-center pt-1'}>
-                  <span className={'w-3 h-3 rounded-full bg-primary'} aria-hidden="true" />
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.sp('pt', 1),
+                  )}
+                >
                   <span
-                    className={'flex-1 w-px border-l-2 border-dashed border-outline my-1 min-h-12'}
+                    className={cm.cn(
+                      cm.w(3),
+                      cm.h(3),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                    )}
                     aria-hidden="true"
                   />
-                  <span className={'w-3 h-3 rounded-full bg-primary'} aria-hidden="true" />
+                  <span
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.w('px'),
+                      cm.borderWidth(2, 'left'),
+                      cm.borderStyle('dashed'),
+                      cm.borderColor('outline'),
+                      cm.sp('my', 1),
+                      cm.minH(12),
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={cm.cn(
+                      cm.w(3),
+                      cm.h(3),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                    )}
+                    aria-hidden="true"
+                  />
                 </div>
-                <div className={'flex-1 flex flex-col gap-6'}>
+                <div
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(6),
+                  )}
+                >
                   <div>
                     <p
                       className={cm.cn(
                         cm.textSize('xl'),
                         cm.fontWeight('bold'),
-                        'tabular-nums leading-none',
+                        cm.tabularNumbers,
+                        cm.lineHeight('none'),
                       )}
                     >
                       {fmtTime(leg.departure_time)} · {leg.origin_code}
@@ -389,7 +481,7 @@ export function FlightDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {leg.origin_city} · {fmtDate(leg.departure_time)}
@@ -399,7 +491,10 @@ export function FlightDetail() {
                         cm.textSize('xs'),
                         cm.sp('mt', 2),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant tabular-nums',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {t(
@@ -414,7 +509,8 @@ export function FlightDetail() {
                       className={cm.cn(
                         cm.textSize('xl'),
                         cm.fontWeight('bold'),
-                        'tabular-nums leading-none',
+                        cm.tabularNumbers,
+                        cm.lineHeight('none'),
                       )}
                     >
                       {fmtTime(leg.arrival_time)} · {leg.destination_code}
@@ -423,7 +519,7 @@ export function FlightDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {leg.destination_city} · {fmtDate(leg.arrival_time)}
@@ -434,14 +530,22 @@ export function FlightDetail() {
             </div>
           ))}
 
-          <div className={cm.cn(cm.sp('mt', 8), 'border-t border-outline-variant/40')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
+          >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 6),
                 cm.sp('mb', 3),
-                'uppercase tracking-[0.25em] text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('flightDetail.amenitiesHeading', {}, { defaultValue: 'On-board' })}
@@ -456,10 +560,12 @@ export function FlightDetail() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'rounded-full bg-surface-container text-on-surface-variant',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     check_circle
                   </span>
                   {amenity}
@@ -470,11 +576,15 @@ export function FlightDetail() {
         </section>
 
         {/* Fare card */}
-        <aside className={'space-y-4'}>
+        <aside className={cm.spaceBetween(4, 'vertical')}>
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-sm ring-1 ring-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 40),
             )}
           >
             <h2
@@ -482,40 +592,57 @@ export function FlightDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'uppercase tracking-[0.25em] text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('flightDetail.fareHeading', {}, { defaultValue: 'Fare breakdown' })}
             </h2>
-            <dl className={cm.cn('flex flex-col gap-2', cm.textSize('sm'))}>
+            <dl
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(2),
+                cm.textSize('sm'),
+              )}
+            >
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('flightDetail.baseFare', {}, { defaultValue: 'Base fare' })}
                 </dt>
-                <dd className="tabular-nums font-semibold">{fmtPrice(flight.base_fare)}</dd>
+                <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                  {fmtPrice(flight.base_fare)}
+                </dd>
               </div>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('flightDetail.taxes', {}, { defaultValue: 'Taxes' })}
                 </dt>
-                <dd className="tabular-nums font-semibold">{fmtPrice(flight.taxes)}</dd>
+                <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                  {fmtPrice(flight.taxes)}
+                </dd>
               </div>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('flightDetail.fees', {}, { defaultValue: 'Service fees' })}
                 </dt>
-                <dd className="tabular-nums font-semibold">{fmtPrice(flight.fees)}</dd>
+                <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                  {fmtPrice(flight.fees)}
+                </dd>
               </div>
               {passengers > 1 ? (
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <dt className="text-on-surface-variant">
+                  <dt className={cm.textColor('on-surface-variant')}>
                     {t(
                       'flightDetail.travelers',
                       { count: passengers },
                       { defaultValue: 'Travelers' },
                     )}
                   </dt>
-                  <dd className="tabular-nums font-semibold">×{passengers}</dd>
+                  <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                    ×{passengers}
+                  </dd>
                 </div>
               ) : null}
             </dl>
@@ -524,14 +651,17 @@ export function FlightDetail() {
                 cm.sp('mt', 4),
                 cm.sp('pt', 4),
                 cm.flex({ align: 'baseline', justify: 'between' }),
-                'border-t border-outline-variant/40',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.total', {}, { defaultValue: 'Total' })}
@@ -540,7 +670,8 @@ export function FlightDetail() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tabular-nums text-primary',
+                  cm.tabularNumbers,
+                  cm.textColor('primary'),
                 )}
               >
                 {fmtPrice(flight.total * passengers)}
@@ -554,11 +685,17 @@ export function FlightDetail() {
                 cm.sp('mt', 6),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                'w-full rounded-xl bg-accent text-on-accent hover:bg-accent/90 transition-colors shadow-lg',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.when({ on: 'hover' }).bgColor('accent', 90),
+                cm.transition('colors'),
+                cm.shadow('lg'),
               )}
             >
               {t('flightDetail.book', {}, { defaultValue: 'Continue to booking' })}
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -567,7 +704,11 @@ export function FlightDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-sm ring-1 ring-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 40),
             )}
           >
             <h3
@@ -575,12 +716,20 @@ export function FlightDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-[0.25em] text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('flightDetail.policyHeading', {}, { defaultValue: 'Policies' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {flight.refundable
                 ? t(
                     'flightDetail.policy.refundable',
@@ -601,12 +750,12 @@ export function FlightDetail() {
                 cm.sp('mt', 4),
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <li className={cm.flex({ align: 'center', gap: 'xs' })}>
                 <span
-                  className={'material-symbols-outlined text-base text-primary'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   work
@@ -625,7 +774,7 @@ export function FlightDetail() {
               </li>
               <li className={cm.flex({ align: 'center', gap: 'xs' })}>
                 <span
-                  className={'material-symbols-outlined text-base text-primary'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   luggage

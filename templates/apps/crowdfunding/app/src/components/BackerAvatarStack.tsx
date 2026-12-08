@@ -37,7 +37,9 @@ export function BackerAvatarStack({ backers, totalCount, max = 5 }: BackerAvatar
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'overflow-hidden border-2 border-surface',
+              cm.overflow('hidden'),
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
             )}
             style={{ marginLeft: i === 0 ? 0 : '-0.5rem', zIndex: visible.length - i }}
             title={b.name}
@@ -46,7 +48,7 @@ export function BackerAvatarStack({ backers, totalCount, max = 5 }: BackerAvatar
               <img
                 alt={b.name}
                 src={b.avatar_url}
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
             ) : (
               <div
@@ -56,7 +58,7 @@ export function BackerAvatarStack({ backers, totalCount, max = 5 }: BackerAvatar
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'text-white',
+                  cm.textColor('white'),
                 )}
                 style={{ background: HUE_PALETTE[i % HUE_PALETTE.length] }}
               >
@@ -74,7 +76,10 @@ export function BackerAvatarStack({ backers, totalCount, max = 5 }: BackerAvatar
               cm.flex({ align: 'center', justify: 'center' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'border-2 border-surface bg-surface-container text-on-surface-variant',
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
             )}
             style={{ marginLeft: '-0.5rem' }}
           >
@@ -87,7 +92,7 @@ export function BackerAvatarStack({ backers, totalCount, max = 5 }: BackerAvatar
           cm.sp('ml', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(

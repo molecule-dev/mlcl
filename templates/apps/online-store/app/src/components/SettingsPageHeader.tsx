@@ -19,13 +19,18 @@ function SettingsPageHeader({ onSave, onDiscard, saving, savedAt }: SettingsPage
       className={cm.cn(
         cm.sp('p', 12),
         cm.sp('mb', 8),
-        'glass-header rounded-xl shadow-lg border border-surface/40',
+        'glass-header',
+        cm.cornerRadius('xl'),
+        cm.shadow('lg'),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 40),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between', gap: 6 }),
-          'md:flex-row md:items-end',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
         )}
       >
         <div>
@@ -36,22 +41,28 @@ function SettingsPageHeader({ onSave, onDiscard, saving, savedAt }: SettingsPage
               cm.fontWeight('semibold'),
               cm.textPrimary,
               cm.sp('mb', 4),
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             <Link to="/">
               {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
             </Link>
-            <span className={cm.cn('material-symbols-outlined text-[12px]')}>chevron_right</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}>chevron_right</span>
             <span>{t('settingsPageHeader.title', {}, { defaultValue: 'Account Settings' })}</span>
           </nav>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-black tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('black'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
             data-mol-id="page-title"
           >
             {t('settingsPageHeader.title', {}, { defaultValue: 'Account Settings' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.maxW('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.sp('mt', 1), cm.maxW('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'settingsPageHeader.description',
               {},
@@ -69,7 +80,14 @@ function SettingsPageHeader({ onSave, onDiscard, saving, savedAt }: SettingsPage
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-surface text-foreground rounded-md border border-border shadow-sm hover:bg-surface-secondary transition-all',
+              cm.bgColor('surface'),
+              cm.textColor('foreground'),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('all'),
             )}
             data-mol-id="discard-changes"
             onClick={onDiscard}
@@ -83,7 +101,7 @@ function SettingsPageHeader({ onSave, onDiscard, saving, savedAt }: SettingsPage
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.sp('ml', 2),
-                'text-success',
+                cm.textColor('success'),
               )}
             >
               {t('common.saved', {}, { defaultValue: 'Saved' })}
@@ -95,7 +113,12 @@ function SettingsPageHeader({ onSave, onDiscard, saving, savedAt }: SettingsPage
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-primary text-white rounded-md shadow-sm hover:bg-primary-hover transition-all',
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.cornerRadius('md'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('all'),
             )}
             data-mol-id="save-settings"
             onClick={onSave}

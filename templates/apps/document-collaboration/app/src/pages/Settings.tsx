@@ -254,7 +254,14 @@ export function Settings() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'mx-auto w-full max-w-3xl space-y-8')}
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('3xl'),
+        cm.spaceBetween(8, 'vertical'),
+      )}
       data-testid="settings-root"
     >
       <header>
@@ -262,7 +269,9 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Studio preferences' })}
@@ -272,12 +281,12 @@ export function Settings() {
             cm.sp('mt', 1),
             cm.textSize('3xl'),
             cm.fontWeight('extrabold'),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subtitle',
             {},
@@ -288,14 +297,14 @@ export function Settings() {
         </p>
         {savedAt ? (
           <p
-            className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-success')}
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('success'))}
             data-testid="settings-saved-indicator"
           >
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
           </p>
         ) : null}
         {error ? (
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('error'))}>{error}</p>
         ) : null}
       </header>
 
@@ -325,11 +334,21 @@ export function Settings() {
           )}
         >
           <div>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
             </p>
             <p
-              className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
               data-testid="settings-current-plan"
             >
               {status?.name ?? '—'}
@@ -346,7 +365,12 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'rounded-full border border-outline text-on-surface hover:bg-surface-container disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               data-testid="settings-cancel-plan"
             >
@@ -356,18 +380,36 @@ export function Settings() {
         </div>
 
         {tiers.length > 0 ? (
-          <div className={cm.cn(cm.sp('mt', 2), 'grid grid-cols-1 gap-3 sm:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.gap(3),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
+          >
             {tiers.map((tier) => (
               <div
                 key={tier.key}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-xl border border-outline-variant bg-surface-container-lowest',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
                 )}
                 data-testid={`settings-tier-${tier.key}`}
               >
                 <p className={cm.cn(cm.fontWeight('extrabold'), cm.textSize('sm'))}>{tier.name}</p>
-                <ul className={cm.cn(cm.sp('mt', 2), 'space-y-1 text-xs text-on-surface-variant')}>
+                <ul
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.spaceBetween(1, 'vertical'),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tier.prices.map((p) => (
                     <li key={`${tier.key}-${p.period}`}>
                       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
@@ -381,7 +423,14 @@ export function Settings() {
                               cm.sp('px', 3),
                               cm.textSize('xs'),
                               cm.fontWeight('extrabold'),
-                              'inline-flex min-h-[28px] items-center rounded-full bg-primary text-white hover:-translate-y-0.5 disabled:opacity-50',
+                              cm.display('inline-flex'),
+                              cm.minH({ px: 28 }),
+                              cm.alignItems('center'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary'),
+                              cm.textColor('white'),
+                              cm.when({ on: 'hover' }).translateY(-0.5),
+                              cm.when({ on: 'disabled' }).opacity(50),
                             )}
                             data-testid={`settings-upgrade-${tier.key}-${p.period}`}
                           >
@@ -389,7 +438,11 @@ export function Settings() {
                           </button>
                         ) : (
                           <span
-                            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.textColor('on-surface-variant'),
+                              cm.italic,
+                            )}
                           >
                             {t(
                               'settings.billing.unconfigured',
@@ -408,7 +461,7 @@ export function Settings() {
         ) : null}
         {billingMsg ? (
           <p
-            className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             data-testid="settings-billing-message"
           >
             {billingMsg}
@@ -507,16 +560,25 @@ function SettingsSection({ title, description, children }: SectionProps) {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.ring(1),
+        cm.ringColor('outline-variant'),
       )}
     >
-      <header className={cm.cn(cm.sp('pb', 4), 'border-b border-outline-variant')}>
+      <header
+        className={cm.cn(
+          cm.sp('pb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+        )}
+      >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>{title}</h2>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {description}
         </p>
       </header>
-      <div className={cm.cn(cm.sp('mt', 4), 'space-y-1')}>{children}</div>
+      <div className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(1, 'vertical'))}>{children}</div>
     </section>
   )
 }
@@ -527,12 +589,23 @@ function FieldRow({ label, value, testId }: { label: string; value: string; test
     <div
       className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), cm.sp('py', 3))}
     >
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {label}
         </p>
         <p
-          className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'truncate text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('sm'),
+            cm.textTruncate,
+            cm.textColor('on-surface-variant'),
+          )}
           data-testid={testId}
         >
           {value}
@@ -562,11 +635,17 @@ function ToggleRow({
     <div
       className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), cm.sp('py', 3))}
     >
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {label}
         </p>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {description}
         </p>
       </div>
@@ -576,7 +655,7 @@ function ToggleRow({
         disabled={disabled}
         aria-label={label}
         data-testid={testId}
-        className="shrink-0"
+        className={cm.flexShrink(0)}
       />
     </div>
   )

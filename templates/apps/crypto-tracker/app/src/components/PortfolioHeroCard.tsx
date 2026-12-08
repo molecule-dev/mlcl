@@ -36,7 +36,7 @@ export function PortfolioHeroCard({
 }: PortfolioHeroCardProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const pillClass = changePct >= 0 ? 'text-success' : 'text-error'
+  const pillClass = changePct >= 0 ? cm.textColor('success') : cm.textColor('error')
 
   return (
     <section
@@ -44,26 +44,43 @@ export function PortfolioHeroCard({
         cm.flex({ direction: 'col', justify: 'between' }),
         // Denser padding + smaller display number below the sm breakpoint —
         // p-10/text-6xl overflows a 390px viewport with the change pill.
-        'p-5 sm:p-10',
-        'min-h-[320px] bg-gradient-to-br from-primary via-primary to-secondary rounded-[2rem] text-white relative overflow-hidden',
+        cm.sp('p', 5),
+        cm.when({ from: 'sm' }).sp('p', 10),
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo('secondary'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="portfolio-hero"
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
           data-mol-id="hero-eyebrow"
         >
           {t('portfolioHeroCard.eyebrow', {}, { defaultValue: 'Total portfolio value' })}
         </p>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
           <span
-            className={cm.cn('text-4xl sm:text-6xl font-extrabold tracking-tighter tabular-nums')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'sm' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
             data-mol-id="hero-value"
           >
             {fmtUsd(totalValueUsd)}
@@ -76,7 +93,8 @@ export function PortfolioHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
               pillClass,
             )}
             data-mol-id="hero-change-pill"
@@ -84,15 +102,16 @@ export function PortfolioHeroCard({
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
               {deltaIcon(changePct)}
             </span>
-            <span className="tabular-nums">{fmtPct(changePct)}</span>
-            <span className="tabular-nums opacity-80">({fmtUsd(changeUsd)})</span>
+            <span className={cm.tabularNumbers}>{fmtPct(changePct)}</span>
+            <span className={cm.cn(cm.tabularNumbers, cm.opacity(80))}>({fmtUsd(changeUsd)})</span>
           </span>
         </div>
         <dl
           className={cm.cn(
             cm.grid({ cols: 3, gap: 'lg' }),
             cm.sp('mt', 6),
-            'max-w-xl text-white/80',
+            cm.maxW('xl'),
+            cm.textColor('white', 80),
           )}
         >
           <HeroStat
@@ -112,7 +131,14 @@ export function PortfolioHeroCard({
       </div>
 
       <div
-        className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10 opacity-40')}
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.opacity(40),
+        )}
         aria-hidden="true"
       >
         <Sparkline points={history} width={600} height={96} />
@@ -124,7 +150,11 @@ export function PortfolioHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-24 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -132,7 +162,11 @@ export function PortfolioHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-surface/30 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 30),
+          cm.blur('xl'),
         )}
       />
     </section>
@@ -147,15 +181,17 @@ function HeroStat({ label, value, sub }: { label: string; value: string; sub?: s
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-white/60',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 60),
         )}
       >
         {label}
       </dt>
-      <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tabular-nums')}>
+      <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.tabularNumbers)}>
         {value}
         {sub ? (
-          <span className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), 'opacity-80')}>{sub}</span>
+          <span className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), cm.opacity(80))}>{sub}</span>
         ) : null}
       </dd>
     </div>

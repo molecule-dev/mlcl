@@ -19,13 +19,17 @@ function LoginGlobalFooter() {
         cm.sp('px', 12),
         cm.sp('py', 8),
         cm.w('full'),
-        'md:flex-row gap-6',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.gap(6),
       )}
     >
       <span
         className={cm.cn(
           cm.textSize('lg'),
-          'font-black text-primary font-headline tracking-tighter',
+          cm.fontWeight('black'),
+          cm.textColor('primary'),
+          cm.fontFamily('headline'),
+          cm.letterSpacing('tighter'),
         )}
       >
         {t('loginGlobalFooter.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -33,7 +37,11 @@ function LoginGlobalFooter() {
       <p
         className={cm.cn(
           cm.fontWeight('semibold'),
-          'font-inter text-[10px] uppercase tracking-[0.2em] text-foreground-secondary',
+          'font-inter',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.2 }),
+          cm.textColor('foreground-secondary'),
         )}
       >
         {t(
@@ -42,11 +50,18 @@ function LoginGlobalFooter() {
           { defaultValue: '© {{year}} {{appName}} Financial Services. All rights reserved.' },
         )}
       </p>
-      <nav className={cm.cn(cm.flex(), 'gap-6')}>
+      <nav className={cm.cn(cm.flex(), cm.gap(6))}>
         <LegalModalLinks
           show="both"
           linkClassName={cm.cn(
-            'font-inter text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground-secondary hover:text-primary transition-colors',
+            'font-inter',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('semibold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}
@@ -59,7 +74,17 @@ function LoginGlobalFooter() {
           title={securityUnavailableLabel}
           className={cm.cn(
             cm.fontWeight('semibold'),
-            'font-inter text-[10px] uppercase tracking-[0.2em] text-foreground-tertiary transition-colors opacity-60 cursor-not-allowed bg-transparent border-0 p-0',
+            'font-inter',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('foreground-tertiary'),
+            cm.transition('colors'),
+            cm.opacity(60),
+            cm.cursor('not-allowed'),
+            cm.bgColor('transparent'),
+            cm.borderWidth(0),
+            cm.sp('p', 0),
           )}
         >
           {t('nav.security', {}, { defaultValue: 'Security' })}

@@ -16,9 +16,11 @@ export default function PropertyBottomNavBar() {
             cm.fontWeight('bold'),
             cm.sp('px', 3),
             cm.sp('py', 1),
-            'text-success bg-success-light rounded-xl',
+            cm.textColor('success'),
+            cm.bgColor('success-light'),
+            cm.cornerRadius('xl'),
           )
-        : 'text-foreground-secondary',
+        : cm.textColor('foreground-secondary'),
     )
   }
   return (
@@ -28,19 +30,40 @@ export default function PropertyBottomNavBar() {
         cm.sp('px', 4),
         cm.sp('py', 3),
         cm.sp('pb', 6),
-        'md:hidden fixed bottom-0 left-0 w-full bg-surface shadow-[0_-4px_20px_rgba(0,0,0,0.05)] z-50',
+        cm.hiddenFrom('md'),
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.w('full'),
+        cm.bgColor('surface'),
+        cm.shadow({ x: 0, y: -4, blur: 20, color: { rgb: [0, 0, 0], alpha: 0.05 } }),
+        cm.zIndex(50),
       )}
       data-mol-id="bottom-nav"
     >
       <Link className={getNavItemClass('/')} to="/">
         <span className={cm.cn('material-symbols-outlined')}>search</span>
-        <span className={cm.cn("font-['Inter'] text-[10px] uppercase tracking-wider")}>
+        <span
+          className={cm.cn(
+            cm.fontFamily('Inter'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+          )}
+        >
           {t('common.search', {}, { defaultValue: 'Search' })}
         </span>
       </Link>
       <Link className={getNavItemClass('/saved')} to="/saved">
         <span className={cm.cn('material-symbols-outlined')}>favorite</span>
-        <span className={cm.cn("font-['Inter'] text-[10px] uppercase tracking-wider")}>
+        <span
+          className={cm.cn(
+            cm.fontFamily('Inter'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+          )}
+        >
           {t('common.saved', {}, { defaultValue: 'Saved' })}
         </span>
       </Link>

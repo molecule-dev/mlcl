@@ -180,7 +180,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'text-[var(--video-text-primary)] tracking-tight',
+                cm.textColor({ var: '--video-text-primary' }),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('dashboard.welcome', {}, { defaultValue: 'Welcome back, editor' })}
@@ -190,7 +191,7 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
-                'text-[var(--video-text-muted-alt)]',
+                cm.textColor({ var: '--video-text-muted-alt' }),
               )}
             >
               {loading
@@ -211,10 +212,16 @@ export function Dashboard() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--video-cta-from' }),
+              cm.gradientTo({ var: '--video-cta-to' }),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
             <span>{t('nav.newProject', {}, { defaultValue: 'New project' })}</span>
           </Link>
         </header>
@@ -223,13 +230,24 @@ export function Dashboard() {
           <p
             role="alert"
             data-mol-id="dashboard-error"
-            className={cm.cn(cm.textSize('sm'), 'text-[var(--video-error-text)] font-mono')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--video-error-text' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error}
           </p>
         )}
 
-        <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(4),
+          )}
+        >
           <StudioStatTile
             label={t('dashboard.statTotalProjects', {}, { defaultValue: 'Total projects' })}
             value={String(projects.length)}
@@ -272,23 +290,38 @@ export function Dashboard() {
           }
         />
 
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-          <section className={cm.cn('lg:col-span-2', cm.stack(4))}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
+          <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(4))}>
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
               <h3
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--video-text-primary)]',
+                  cm.textColor({ var: '--video-text-primary' }),
                 )}
               >
                 {t('dashboard.recentProjects', {}, { defaultValue: 'Recent projects' })}
               </h3>
               <Link
                 to="/templates"
-                className={
-                  'inline-block py-2 font-mono text-[11px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)] transition-colors'
-                }
+                className={cm.cn(
+                  cm.display('inline-block'),
+                  cm.sp('py', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-link' }),
+                  cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+                  cm.transition('colors'),
+                )}
               >
                 {t('dashboard.browseTemplates', {}, { defaultValue: 'Browse templates →' })}
               </Link>
@@ -299,10 +332,19 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
-                  'rounded-xl border border-dashed border-[var(--video-border-subtle)] bg-[var(--video-panel-bg)]/50',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.bgColor({ var: '--video-panel-bg' }, 50),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-[var(--video-text-muted-alt)]')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor({ var: '--video-text-muted-alt' }),
+                  )}
+                >
                   {loading
                     ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
                     : t(
@@ -321,10 +363,19 @@ export function Dashboard() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.cornerRadius('lg'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom({ var: '--video-cta-from' }),
+                      cm.gradientTo({ var: '--video-cta-to' }),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.transition('opacity'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
                     <span>
                       {t(
                         'dashboard.createFirst',
@@ -338,7 +389,13 @@ export function Dashboard() {
             ) : (
               <div
                 data-mol-id="dashboard-projects"
-                className={cm.cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')}
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'xl' }).gridColumns(3),
+                  cm.gap(4),
+                )}
               >
                 {recentProjects.map((p, idx) => (
                   <ProjectThumbCard key={p.id} project={projectToCard(p, idx, statusFor)} />
@@ -353,14 +410,17 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.stack(4),
-                'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                cm.cornerRadius('xl'),
+                cm.bgColor({ var: '--video-panel-bg' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-border-subtle' }),
               )}
             >
               <h3
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--video-text-primary)]',
+                  cm.textColor({ var: '--video-text-primary' }),
                 )}
               >
                 {t('dashboard.tipsTitle', {}, { defaultValue: 'Quick start' })}
@@ -423,7 +483,17 @@ function Tip({ step, title, body, to, cta }: TipProps) {
     <li className={cm.cn(cm.flex({ align: 'start', gap: 3 }))}>
       <span
         className={cm.cn(
-          'w-6 h-6 rounded-full bg-[var(--video-cta-from)]/20 text-[var(--video-link)] font-mono text-[11px] flex items-center justify-center shrink-0',
+          cm.w(6),
+          cm.h(6),
+          cm.cornerRadius('full'),
+          cm.bgColor({ var: '--video-cta-from' }, 20),
+          cm.textColor({ var: '--video-link' }),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 11 }),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.flexShrink(0),
         )}
       >
         {step}
@@ -433,16 +503,26 @@ function Tip({ step, title, body, to, cta }: TipProps) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-[var(--video-text-primary)]',
+            cm.textColor({ var: '--video-text-primary' }),
           )}
         >
           {title}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>{body}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--video-text-muted-alt' }))}>
+          {body}
+        </p>
         <Link
           to={to}
           className={cm.cn(
-            'inline-block py-1.5 font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)] transition-colors',
+            cm.display('inline-block'),
+            cm.sp('py', 1.5),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--video-link' }),
+            cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+            cm.transition('colors'),
           )}
         >
           {cta} →

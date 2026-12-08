@@ -58,23 +58,42 @@ export function About() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'antialiased font-body')}
+      className={cm.cn(cm.minH('screen'), cm.antialiased, cm.fontFamily('body'))}
       style={{ backgroundColor: 'var(--mol-color-background)', color: 'var(--mol-color-text)' }}
     >
       <LandingTopNavBar />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.maxW('3xl'), cm.mxAuto, cm.sp('px', 6), 'py-16 md:py-20')}
+        className={cm.cn(
+          cm.maxW('3xl'),
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('py', 16),
+          cm.when({ from: 'md' }).sp('py', 20),
+        )}
       >
         <p
           data-mol-id="about-eyebrow"
-          className={cm.cn('font-mono text-sm font-bold uppercase tracking-widest mb-4')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 4),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('about.eyebrow', { app: APP_NAME }, { defaultValue: '// about {{app}}' })}
         </p>
         <h1
-          className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight mb-6')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 6),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('about.pageTitle', { app: APP_NAME }, { defaultValue: 'The webhook control plane' })}
@@ -82,7 +101,7 @@ export function About() {
 
         <p
           data-mol-id="about-intro"
-          className={cm.cn('text-lg leading-relaxed mb-10')}
+          className={cm.cn(cm.textSize('lg'), cm.lineHeight('relaxed'), cm.sp('mb', 10))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -96,14 +115,19 @@ export function About() {
         </p>
 
         <h2
-          className={cm.cn('text-2xl font-extrabold tracking-tight mb-3')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
         </h2>
         <p
           data-mol-id="about-mission"
-          className={cm.cn('text-base leading-relaxed mb-12')}
+          className={cm.cn(cm.textSize('base'), cm.lineHeight('relaxed'), cm.sp('mb', 12))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -117,44 +141,60 @@ export function About() {
         </p>
 
         <h2
-          className={cm.cn('text-2xl font-extrabold tracking-tight mb-6')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 6),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
         </h2>
         <div
           data-mol-id="about-features"
-          className={cm.cn('grid gap-5 grid-cols-1 sm:grid-cols-2 mb-12')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(5),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.sp('mb', 12),
+          )}
         >
           {FEATURES.map((f) => (
             <div
               key={f.key}
               data-mol-id={`about-feature-${f.key}`}
-              className={cm.cn('rounded-2xl p-5')}
+              className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 5))}
               style={{
                 backgroundColor: 'var(--mol-color-surface)',
                 border: '1px solid var(--mol-color-border)',
               }}
             >
               <div
-                className={cm.cn('inline-flex p-2.5 rounded-xl mb-3')}
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.sp('p', 2.5),
+                  cm.cornerRadius('xl'),
+                  cm.sp('mb', 3),
+                )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--mol-color-primary) 14%, transparent)',
                   color: BRAND_COLOR,
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                   {f.icon}
                 </span>
               </div>
               <h3
-                className={cm.cn('text-base font-extrabold mb-1.5')}
+                className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'), cm.sp('mb', 1.5))}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t(`about.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
               </h3>
               <p
-                className={cm.cn('text-sm leading-relaxed')}
+                className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}
                 style={{ color: 'var(--mol-color-text-secondary)' }}
               >
                 {t(`about.feature.${f.key}.body`, {}, { defaultValue: f.defaultBody })}
@@ -164,14 +204,19 @@ export function About() {
         </div>
 
         <h2
-          className={cm.cn('text-2xl font-extrabold tracking-tight mb-3')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('about.plansTitle', {}, { defaultValue: 'Plans for every stage' })}
         </h2>
         <p
           data-mol-id="about-plans"
-          className={cm.cn('text-base leading-relaxed mb-12')}
+          className={cm.cn(cm.textSize('base'), cm.lineHeight('relaxed'), cm.sp('mb', 12))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -185,14 +230,19 @@ export function About() {
         </p>
 
         <h2
-          className={cm.cn('text-2xl font-extrabold tracking-tight mb-3')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
         </h2>
         <p
           data-mol-id="about-contact"
-          className={cm.cn('text-base leading-relaxed mb-10')}
+          className={cm.cn(cm.textSize('base'), cm.lineHeight('relaxed'), cm.sp('mb', 10))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -209,7 +259,17 @@ export function About() {
           to="/signup"
           data-mol-id="about-cta"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-8 py-4 font-mono font-semibold rounded-md transition-all hover:opacity-90 shadow-xl',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 8),
+            cm.sp('py', 4),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.cornerRadius('md'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.shadow('xl'),
           )}
           style={{
             backgroundColor: BRAND_COLOR,
@@ -219,7 +279,7 @@ export function About() {
           }}
         >
           {t('landing.heroCta', {}, { defaultValue: 'Start free — no card' })}
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>

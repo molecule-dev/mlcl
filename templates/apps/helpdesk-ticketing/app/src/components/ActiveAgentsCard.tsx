@@ -12,7 +12,11 @@ function ActiveAgentsCard() {
       className={cm.cn(
         cm.sp('p', 8),
         cm.stack(6),
-        'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
       )}
     >
       <h3
@@ -20,22 +24,22 @@ function ActiveAgentsCard() {
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {t('activeAgentsCard.title', {}, { defaultValue: 'Active Agents' })}
       </h3>
       {hint && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')} role="status">
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))} role="status">
           {hint}
         </p>
       )}
       <div className={cm.stack(5)}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }))}>
           <div className={cm.flex({ align: 'center', gap: 3 })}>
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <img
-                className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+                className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
                 alt={t(
                   'activeAgentsCard.agent1AvatarAlt',
                   {},
@@ -51,16 +55,22 @@ function ActiveAgentsCard() {
                   cm.w(3),
                   cm.h(3),
                   cm.roundedFull,
-                  'absolute bottom-0 right-0 bg-emerald-500 border-2 border-surface',
+                  cm.position('absolute'),
+                  cm.offset('bottom', 0),
+                  cm.offset('right', 0),
+                  cm.bgColor('emerald-500'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface'),
                 )}
               ></div>
             </div>
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0))}>
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-on-surface leading-tight',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -72,7 +82,9 @@ function ActiveAgentsCard() {
               <p
                 className={cm.cn(
                   cm.fontWeight('medium'),
-                  'text-[10px] text-foreground-secondary leading-tight',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('foreground-secondary'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -86,7 +98,9 @@ function ActiveAgentsCard() {
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined text-foreground-tertiary cursor-pointer',
+              cm.iconGlyphFont,
+              cm.textColor('foreground-tertiary'),
+              cm.cursor('pointer'),
             )}
             data-icon="mail"
             role="button"
@@ -118,9 +132,9 @@ function ActiveAgentsCard() {
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }))}>
           <div className={cm.flex({ align: 'center', gap: 3 })}>
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <img
-                className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+                className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
                 alt={t(
                   'activeAgentsCard.agent2AvatarAlt',
                   {},
@@ -136,16 +150,22 @@ function ActiveAgentsCard() {
                   cm.w(3),
                   cm.h(3),
                   cm.roundedFull,
-                  'absolute bottom-0 right-0 bg-emerald-500 border-2 border-surface',
+                  cm.position('absolute'),
+                  cm.offset('bottom', 0),
+                  cm.offset('right', 0),
+                  cm.bgColor('emerald-500'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface'),
                 )}
               ></div>
             </div>
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0))}>
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-on-surface leading-tight',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -157,7 +177,9 @@ function ActiveAgentsCard() {
               <p
                 className={cm.cn(
                   cm.fontWeight('medium'),
-                  'text-[10px] text-foreground-secondary leading-tight',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('foreground-secondary'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -171,7 +193,9 @@ function ActiveAgentsCard() {
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined text-foreground-tertiary cursor-pointer',
+              cm.iconGlyphFont,
+              cm.textColor('foreground-tertiary'),
+              cm.cursor('pointer'),
             )}
             data-icon="mail"
             role="button"
@@ -203,9 +227,9 @@ function ActiveAgentsCard() {
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }))}>
           <div className={cm.flex({ align: 'center', gap: 3 })}>
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <img
-                className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+                className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
                 alt={t(
                   'activeAgentsCard.agent3AvatarAlt',
                   {},
@@ -221,16 +245,22 @@ function ActiveAgentsCard() {
                   cm.w(3),
                   cm.h(3),
                   cm.roundedFull,
-                  'absolute bottom-0 right-0 bg-slate-400 border-2 border-surface',
+                  cm.position('absolute'),
+                  cm.offset('bottom', 0),
+                  cm.offset('right', 0),
+                  cm.bgColor('slate-400'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface'),
                 )}
               ></div>
             </div>
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0))}>
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-on-surface leading-tight',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -242,7 +272,9 @@ function ActiveAgentsCard() {
               <p
                 className={cm.cn(
                   cm.fontWeight('medium'),
-                  'text-[10px] text-foreground-secondary leading-tight',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('foreground-secondary'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -256,7 +288,9 @@ function ActiveAgentsCard() {
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined text-foreground-tertiary cursor-pointer',
+              cm.iconGlyphFont,
+              cm.textColor('foreground-tertiary'),
+              cm.cursor('pointer'),
             )}
             data-icon="mail"
             role="button"

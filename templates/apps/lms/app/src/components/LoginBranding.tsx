@@ -13,11 +13,13 @@ function LoginBranding() {
           cm.w(10),
           cm.h(10),
           cm.flex({ align: 'center', justify: 'center' }),
-          'scholar-gradient rounded-lg shadow-md',
+          'scholar-gradient',
+          cm.cornerRadius('lg'),
+          cm.shadow('md'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-white')}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
           aria-hidden="true"
         >
@@ -27,7 +29,10 @@ function LoginBranding() {
       <h1
         className={cm.cn(
           cm.fontWeight('bold'),
-          'font-headline text-[1.75rem] text-on-surface tracking-tight',
+          cm.fontFamily('headline'),
+          cm.textSize({ rem: 1.75 }),
+          cm.textColor('on-surface'),
+          cm.letterSpacing('tight'),
         )}
       >
         {t('loginBranding.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}

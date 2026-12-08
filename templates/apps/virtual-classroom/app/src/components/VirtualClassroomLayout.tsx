@@ -45,7 +45,7 @@ export function VirtualClassroomLayout(): ReactElement {
     <ResponsiveAppShell
       // The old hand-rolled rail was 260px — keep its exact geometry.
       sidebarWidth={260}
-      className="bg-background text-on-surface antialiased"
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
     >
       <ResponsiveAppShell.TopBar
         mobileOnly
@@ -66,18 +66,35 @@ export function VirtualClassroomLayout(): ReactElement {
              desktop sidebar has no theme toggle or user menu at all (the
              mobile TopBar carries them below md), and bare controls would
              sit unstyled under the quota card. */
-          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'w-full')}>
+          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.w('full'))}>
             {footer}
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                'w-full border-t border-outline-variant/40 pt-3',
+                cm.w('full'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pt', 3),
               )}
             >
-              <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+              <div
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                )}
+              >
                 <UserMenu />
               </div>
-              <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+              <div
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                )}
+              >
                 <ThemeToggle />
               </div>
             </div>
@@ -93,12 +110,17 @@ export function VirtualClassroomLayout(): ReactElement {
         footer={footer}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
       <ResponsiveAppShell.Content
-        className={cm.cn('px-4 md:px-8', cm.sp('pt', 6), cm.sp('pb', 12))}
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.sp('pt', 6),
+          cm.sp('pb', 12),
+        )}
       >
         <Outlet />
       </ResponsiveAppShell.Content>
@@ -118,13 +140,32 @@ function AulaBell() {
       to="/notifications"
       aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
       className={cm.cn(
-        'relative h-10 w-10 rounded-xl flex items-center justify-center bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-primary-container transition-colors',
+        cm.position('relative'),
+        cm.h(10),
+        cm.w(10),
+        cm.cornerRadius('xl'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).textColor('primary'),
+        cm.when({ on: 'hover' }).bgColor('primary-container'),
+        cm.transition('colors'),
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-[20px]')}>notifications</span>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>notifications</span>
       <span
         className={cm.cn(
-          'absolute top-2 right-2 h-2 w-2 rounded-full bg-secondary ring-2 ring-surface-container-lowest',
+          cm.position('absolute'),
+          cm.offset('top', 2),
+          cm.offset('right', 2),
+          cm.h(2),
+          cm.w(2),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary'),
+          cm.ring(2),
+          cm.ringColor('surface-container-lowest'),
         )}
         aria-hidden="true"
       ></span>

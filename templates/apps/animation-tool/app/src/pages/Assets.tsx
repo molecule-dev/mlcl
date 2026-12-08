@@ -213,7 +213,14 @@ export function Assets() {
       )}
     >
       <div className={cm.stack(6)}>
-        <div className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(4),
+          )}
+        >
           <MotionStatTile
             label={t('assets.statStorage', {}, { defaultValue: 'Storage used' })}
             value={formatBytes(totalSize).split(' ')[0] ?? '0'}
@@ -241,7 +248,7 @@ export function Assets() {
           />
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -251,10 +258,27 @@ export function Assets() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'font-mono text-[10px] uppercase tracking-widest rounded-full border transition-colors',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 filter === f.id
-                  ? 'bg-[color-mix(in_srgb,var(--anim-primary)_15%,transparent)] text-[var(--anim-primary)] border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)]'
-                  : 'border-[var(--anim-border)] text-[var(--anim-text-secondary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] hover:text-[var(--anim-primary)]',
+                  ? cm.cn(
+                      cm.bgColor({ var: '--anim-primary' }, 15),
+                      cm.textColor({ var: '--anim-primary' }),
+                      cm.borderColor({ var: '--anim-primary' }, undefined, 40),
+                    )
+                  : cm.cn(
+                      cm.borderColor({ var: '--anim-border' }),
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm
+                        .when({ on: 'hover' })
+                        .borderColor({ var: '--anim-primary' }, undefined, 40),
+                      cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                    ),
               )}
             >
               {t(f.label, {}, { defaultValue: f.defaultLabel })}
@@ -266,7 +290,10 @@ export function Assets() {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+              cm.textColor({ var: '--anim-text-secondary' }),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('assets.loading', {}, { defaultValue: 'Loading assets…' })}
@@ -274,7 +301,11 @@ export function Assets() {
         ) : error ? (
           <p
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-danger)] font-mono')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--anim-danger' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error}
           </p>
@@ -283,11 +314,19 @@ export function Assets() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-xl border border-dashed border-[var(--anim-border)] bg-[var(--anim-surface)]/40',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor({ var: '--anim-border' }),
+              cm.bgColor({ var: '--anim-surface' }, 40),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-[var(--anim-text-muted)]')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor({ var: '--anim-text-muted' }),
+              )}
             >
               collections
             </span>
@@ -295,7 +334,7 @@ export function Assets() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 4),
-                'text-[var(--anim-text-secondary)]',
+                cm.textColor({ var: '--anim-text-secondary' }),
               )}
             >
               {t(
@@ -313,11 +352,19 @@ export function Assets() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-xl border border-dashed border-[var(--anim-border)] bg-[var(--anim-surface)]/40',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor({ var: '--anim-border' }),
+              cm.bgColor({ var: '--anim-surface' }, 40),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-[var(--anim-text-muted)]')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor({ var: '--anim-text-muted' }),
+              )}
             >
               filter_alt_off
             </span>
@@ -325,15 +372,30 @@ export function Assets() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 4),
-                'text-[var(--anim-text-secondary)]',
+                cm.textColor({ var: '--anim-text-secondary' }),
               )}
             >
               {t('assets.emptyFilter', {}, { defaultValue: 'No assets match that filter.' })}
             </p>
           </div>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6')}>
-            <div className={cm.cn('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 320 }]),
+              cm.gap(6),
+            )}
+          >
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(3),
+                cm.when({ from: 'lg' }).gridColumns(4),
+                cm.gap(3),
+              )}
+            >
               {visible.map((a) => (
                 <button
                   key={a.id}
@@ -341,31 +403,75 @@ export function Assets() {
                   onClick={() => setSelected(a.id)}
                   data-mol-id={`asset-${a.id}`}
                   className={cm.cn(
-                    'rounded-xl overflow-hidden border bg-[var(--anim-surface)] text-left transition-all hover:-translate-y-0.5',
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
+                    cm.borderWidth(),
+                    cm.bgColor({ var: '--anim-surface' }),
+                    cm.textAlign('left'),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
                     selected === a.id
-                      ? 'border-[color-mix(in_srgb,var(--anim-secondary)_60%,transparent)] shadow-[0_0_20px_-4px_color-mix(in_srgb,var(--anim-secondary)_50%,transparent)]'
-                      : 'border-[var(--anim-border)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)]',
+                      ? cm.cn(
+                          cm.borderColor({ var: '--anim-secondary' }, undefined, 60),
+                          cm.shadow({
+                            x: 0,
+                            y: 0,
+                            blur: 20,
+                            spread: -4,
+                            color: { var: '--anim-secondary' },
+                            alpha: 50,
+                          }),
+                        )
+                      : cm.cn(
+                          cm.borderColor({ var: '--anim-border' }),
+                          cm
+                            .when({ on: 'hover' })
+                            .borderColor({ var: '--anim-primary' }, undefined, 40),
+                        ),
                   )}
                 >
                   <div
-                    className={cm.cn('aspect-square relative')}
+                    className={cm.cn(cm.aspectRatio('square'), cm.position('relative'))}
                     style={{ background: SWATCHES[a.kind] }}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined absolute inset-0 flex items-center justify-center text-white/80 text-4xl',
+                        cm.iconGlyphFont,
+                        cm.position('absolute'),
+                        cm.inset(0),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.textColor('white', 80),
+                        cm.textSize('4xl'),
                       )}
                     >
                       {GLYPHS[a.kind]}
                     </span>
                     <div
                       className={cm.cn(
-                        'absolute inset-0 bg-gradient-to-t from-[var(--anim-surface)] via-transparent to-transparent',
+                        cm.position('absolute'),
+                        cm.inset(0),
+                        cm.gradientDirection('t'),
+                        cm.gradientFrom({ var: '--anim-surface' }),
+                        cm.gradientVia('transparent'),
+                        cm.gradientTo('transparent'),
                       )}
                     />
                     <span
                       className={cm.cn(
-                        'absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-widest bg-foreground/50 text-white',
+                        cm.position('absolute'),
+                        cm.offset('top', 2),
+                        cm.offset('left', 2),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 9 }),
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('foreground', 50),
+                        cm.textColor('white'),
                       )}
                     >
                       {a.kind}
@@ -376,14 +482,21 @@ export function Assets() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-[var(--anim-text)] truncate font-mono block',
+                        cm.textColor({ var: '--anim-text' }),
+                        cm.textTruncate,
+                        cm.fontFamily('mono'),
+                        cm.display('block'),
                       )}
                     >
                       {a.name}
                     </span>
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-muted)]',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {formatBytes(Number(a.size_bytes ?? 0))}
@@ -398,76 +511,146 @@ export function Assets() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.stack(4),
-                  'rounded-xl bg-[var(--anim-surface)] border border-[var(--anim-border)] h-fit sticky top-4',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor({ var: '--anim-surface' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
+                  cm.h('fit'),
+                  cm.position('sticky'),
+                  cm.offset('top', 4),
                 )}
               >
                 <h3
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--anim-text)]',
+                    cm.textColor({ var: '--anim-text' }),
                   )}
                 >
                   {t('assets.detail', {}, { defaultValue: 'Detail' })}
                 </h3>
                 <div
-                  className={cm.cn('aspect-video rounded-lg overflow-hidden relative')}
+                  className={cm.cn(
+                    cm.aspectRatio('video'),
+                    cm.cornerRadius('lg'),
+                    cm.overflow('hidden'),
+                    cm.position('relative'),
+                  )}
                   style={{ background: SWATCHES[detail.kind] }}
                 >
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined absolute inset-0 flex items-center justify-center text-white/80 text-5xl',
+                      cm.iconGlyphFont,
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('white', 80),
+                      cm.textSize('5xl'),
                     )}
                   >
                     {GLYPHS[detail.kind]}
                   </span>
                 </div>
                 <dl className={cm.cn(cm.stack(2), cm.textSize('xs'))}>
-                  <div className={cm.cn('flex items-center justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'font-mono uppercase tracking-widest text-[var(--anim-text-muted)]',
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {t('form.name', {}, { defaultValue: 'Name' })}
                     </dt>
-                    <dd className={cm.cn('text-[var(--anim-text)] font-mono truncate')}>
+                    <dd
+                      className={cm.cn(
+                        cm.textColor({ var: '--anim-text' }),
+                        cm.fontFamily('mono'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {detail.name}
                     </dd>
                   </div>
-                  <div className={cm.cn('flex items-center justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'font-mono uppercase tracking-widest text-[var(--anim-text-muted)]',
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {t('form.type', {}, { defaultValue: 'Type' })}
                     </dt>
-                    <dd className={cm.cn('text-[var(--anim-primary)] font-mono uppercase')}>
+                    <dd
+                      className={cm.cn(
+                        cm.textColor({ var: '--anim-primary' }),
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                      )}
+                    >
                       {detail.kind}
                     </dd>
                   </div>
-                  <div className={cm.cn('flex items-center justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'font-mono uppercase tracking-widest text-[var(--anim-text-muted)]',
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {t('form.size', {}, { defaultValue: 'Size' })}
                     </dt>
-                    <dd className={cm.cn('text-[var(--anim-text)] font-mono')}>
+                    <dd
+                      className={cm.cn(cm.textColor({ var: '--anim-text' }), cm.fontFamily('mono'))}
+                    >
                       {formatBytes(Number(detail.size_bytes ?? 0))}
                     </dd>
                   </div>
-                  <div className={cm.cn('flex items-center justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'font-mono uppercase tracking-widest text-[var(--anim-text-muted)]',
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {t('assets.detailUpdated', {}, { defaultValue: 'Updated' })}
                     </dt>
-                    <dd className={cm.cn('text-[var(--anim-text)] font-mono')}>
+                    <dd
+                      className={cm.cn(cm.textColor({ var: '--anim-text' }), cm.fontFamily('mono'))}
+                    >
                       {formatTimeAgo(detail.created_at)}
                     </dd>
                   </div>
@@ -483,10 +666,17 @@ export function Assets() {
                     cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-lg bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity disabled:opacity-60',
+                    cm.cornerRadius('lg'),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom({ var: '--anim-primary' }),
+                    cm.gradientTo({ var: '--anim-secondary' }),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[16px]')}>add</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
                   <span>
                     {actionInFlight
                       ? t('common.addingEllipsis', {}, { defaultValue: 'Adding…' })
@@ -499,7 +689,10 @@ export function Assets() {
                     data-mol-id="asset-use-status"
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-[var(--anim-primary)] font-mono uppercase tracking-widest',
+                      cm.textColor({ var: '--anim-primary' }),
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {actionMessage}
@@ -509,7 +702,11 @@ export function Assets() {
                   <p
                     role="alert"
                     data-mol-id="asset-use-error"
-                    className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--anim-danger' }),
+                      cm.fontFamily('mono'),
+                    )}
                   >
                     {actionError}
                   </p>

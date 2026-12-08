@@ -108,7 +108,7 @@ export function SpoolLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/home" className={cm.cn('min-w-0')}>
+          <Link to="/home" className={cm.cn(cm.minW(0))}>
             <BrandWordmark as="span" size="sm" />
           </Link>
         }
@@ -126,13 +126,30 @@ export function SpoolLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -149,11 +166,19 @@ export function SpoolLayout() {
           toggle keeps its old drawer-footer home, styled the same way. */}
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
-        className={cm.cn('h-full', cm.sp('p', 4))}
+        className={cm.cn(cm.h('full'), cm.sp('p', 4))}
         header={<BrandWordmark as="span" />}
         footer={
-          <div className={cm.cn(cm.flex({ justify: 'center' }), 'w-full')}>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+          <div className={cm.cn(cm.flex({ justify: 'center' }), cm.w('full'))}>
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -162,7 +187,9 @@ export function SpoolLayout() {
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="overflow-y-auto bg-background">
+      <ResponsiveAppShell.Content
+        className={cm.cn(cm.overflow('auto', 'y'), cm.bgColor('background'))}
+      >
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

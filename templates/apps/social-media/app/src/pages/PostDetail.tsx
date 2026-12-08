@@ -97,16 +97,27 @@ export function PostDetail() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.sp('py', 8),
-          'lg:px-10 mx-auto w-full max-w-3xl text-center',
+          cm.when({ from: 'lg' }).sp('px', 10),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('3xl'),
+          cm.textAlign('center'),
         )}
       >
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold')}>
+        <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'))}>
           {t('postDetail.notFoundTitle', {}, { defaultValue: 'Post not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-2')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
           {postError.message}
         </p>
-        <Link to="/feed" className={cm.cn('inline-block mt-6 underline')}>
+        <Link
+          to="/feed"
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.sp('mt', 6),
+            cm.textDecoration('underline'),
+          )}
+        >
           {t('postDetail.backCta', {}, { defaultValue: 'Back to feed' })}
         </Link>
       </div>
@@ -115,8 +126,17 @@ export function PostDetail() {
 
   if (postLoading || !post) {
     return (
-      <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-7xl')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.sp('py', 8),
+          cm.when({ from: 'lg' }).sp('px', 10),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('7xl'),
+        )}
+      >
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('postDetail.loading', {}, { defaultValue: 'Loading post…' })}
         </p>
       </div>
@@ -126,21 +146,38 @@ export function PostDetail() {
   const cover = vividGradient(post.cover_index)
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-7xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('py', 8),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('7xl'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('mb', 4),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <Link
           to="/feed"
-          className={cm.cn('hover:text-primary transition-colors inline-flex items-center gap-1')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+          )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             arrow_back
           </span>
           {t('postDetail.backCta', {}, { defaultValue: 'Back to feed' })}
@@ -151,33 +188,75 @@ export function PostDetail() {
 
       <div
         className={cm.cn(
-          'grid grid-cols-1 lg:grid-cols-12 gap-8 bg-surface-container-lowest rounded-[2rem] overflow-hidden border border-outline-variant/40 shadow-sm',
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
         )}
       >
-        <div className={cm.cn('lg:col-span-7')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <div
-            className={cm.cn('relative aspect-square lg:aspect-auto lg:h-full min-h-[480px]')}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.aspectRatio('square'),
+              cm.when({ from: 'lg' }).aspectRatio('auto'),
+              cm.when({ from: 'lg' }).h('full'),
+              cm.minH({ px: 480 }),
+            )}
             style={{ background: cover }}
           >
             <div
               className={cm.cn(
-                'absolute inset-0 flex items-center justify-center pointer-events-none',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.pointerEvents('none'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-white/30 text-[200px]')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textColor('white', 30),
+                  cm.textSize({ px: 200 }),
+                )}
+              >
                 photo
               </span>
             </div>
             <div
               className={cm.cn(
-                'absolute right-6 top-6 flex flex-wrap gap-1.5 max-w-[60%] justify-end',
+                cm.position('absolute'),
+                cm.offset('right', 6),
+                cm.offset('top', 6),
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.gap(1.5),
+                cm.maxW({ percent: 60 }),
+                cm.justifyContent('end'),
               )}
             >
               {post.tags.map((tag) => (
                 <span
                   key={tag}
                   className={cm.cn(
-                    'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md text-white',
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
+                    cm.textColor('white'),
                   )}
                 >
                   #{tag}
@@ -187,12 +266,19 @@ export function PostDetail() {
           </div>
         </div>
 
-        <div className={cm.cn('lg:col-span-5 flex flex-col')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+          )}
+        >
           <header
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ align: 'center', justify: 'between' }),
-              'border-b border-outline-variant/40',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <Link
@@ -201,7 +287,15 @@ export function PostDetail() {
             >
               <span
                 className={cm.cn(
-                  'inline-flex w-12 h-12 rounded-full items-center justify-center text-white font-extrabold shadow-sm',
+                  cm.display('inline-flex'),
+                  cm.w(12),
+                  cm.h(12),
+                  cm.cornerRadius('full'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('white'),
+                  cm.fontWeight('extrabold'),
+                  cm.shadow('sm'),
                 )}
                 style={{ background: vividGradient(post.author.cover_index) }}
                 aria-hidden="true"
@@ -213,12 +307,13 @@ export function PostDetail() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'group-hover:text-primary transition-colors',
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {post.author.display_name}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   @{post.author.handle}
                   {post.location ? ` · ${post.location}` : ''}
                 </span>
@@ -231,7 +326,18 @@ export function PostDetail() {
               data-testid="follow-author"
               className={cm.cn(
                 cm.sp('px', 3),
-                'h-8 rounded-full text-xs font-bold uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 disabled:bg-surface-container-high disabled:text-on-surface-variant transition-colors',
+                cm.h(8),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).bgColor('surface-container-high'),
+                cm.when({ on: 'disabled' }).textColor('on-surface-variant'),
+                cm.transition('colors'),
               )}
             >
               {following
@@ -240,19 +346,32 @@ export function PostDetail() {
             </button>
           </header>
           {followError && (
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('px', 5), cm.sp('py', 2), 'text-error')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.textColor('error'),
+              )}
+            >
               {followError}
             </p>
           )}
 
-          <div className={cm.cn(cm.sp('p', 5), 'border-b border-outline-variant/40')}>
-            <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>
-              <span className={cm.cn(cm.fontWeight('semibold'), 'mr-1')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
+          >
+            <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
+              <span className={cm.cn(cm.fontWeight('semibold'), cm.sp('mr', 1))}>
                 @{post.author.handle}
               </span>
               {post.caption}
             </p>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'mt-3')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mt', 3))}>
               <button
                 type="button"
                 onClick={toggleLike}
@@ -262,24 +381,28 @@ export function PostDetail() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  liked ? 'text-error' : 'text-on-surface',
-                  'transition-colors hover:text-error',
+                  liked ? cm.textColor('error') : cm.textColor('on-surface'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).textColor('error'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[24px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
                   style={liked ? { fontVariationSettings: "'FILL' 1" } : undefined}
                 >
                   favorite
                 </span>
-                <span data-testid="like-count" className={cm.cn('tabular-nums')}>
+                <span data-testid="like-count" className={cm.cn(cm.tabularNumbers)}>
                   {fmtCount(likeCount)}
                 </span>
               </button>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-widest tabular-nums',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.tabularNumbers,
                 )}
               >
                 {fmtRelativeShort(post.posted_at)}
@@ -290,15 +413,32 @@ export function PostDetail() {
           <ul
             id="comments"
             data-testid="comments-list"
-            className={cm.cn(cm.flex1, 'overflow-y-auto divide-y divide-outline-variant/40')}
+            className={cm.cn(
+              cm.flex1,
+              cm.overflow('auto', 'y'),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
+            )}
           >
             {commentsLoading && (comments ?? []).length === 0 && (
-              <li className={cm.cn(cm.sp('p', 5), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li
+                className={cm.cn(
+                  cm.sp('p', 5),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('postDetail.commentsLoading', {}, { defaultValue: 'Loading comments…' })}
               </li>
             )}
             {!commentsLoading && (comments ?? []).length === 0 && (
-              <li className={cm.cn(cm.sp('p', 5), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li
+                className={cm.cn(
+                  cm.sp('p', 5),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'postDetail.commentsEmpty',
                   {},
@@ -313,20 +453,32 @@ export function PostDetail() {
               >
                 <span
                   className={cm.cn(
-                    'inline-flex shrink-0 w-9 h-9 rounded-full items-center justify-center text-white font-extrabold text-sm shadow-sm',
+                    cm.display('inline-flex'),
+                    cm.flexShrink(0),
+                    cm.w(9),
+                    cm.h(9),
+                    cm.cornerRadius('full'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('white'),
+                    cm.fontWeight('extrabold'),
+                    cm.textSize('sm'),
+                    cm.shadow('sm'),
                   )}
                   style={{ background: vividGradient(c.author.cover_index) }}
                   aria-hidden="true"
                 >
                   {c.author.display_name.charAt(0)}
                 </span>
-                <div className={cm.cn('flex-1 min-w-0')}>
-                  <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
                     <Link
                       to={`/profile/${c.author.handle}`}
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        'mr-1 hover:text-primary transition-colors',
+                        cm.sp('mr', 1),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       @{c.author.handle}
@@ -337,7 +489,11 @@ export function PostDetail() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-widest mt-1 tabular-nums',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mt', 1),
+                      cm.tabularNumbers,
                     )}
                   >
                     <span>{fmtRelativeShort(c.posted_at)}</span>
@@ -352,11 +508,16 @@ export function PostDetail() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'border-t border-outline-variant/40',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-on-surface-variant text-[24px]')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.textSize({ px: 24 }),
+              )}
             >
               mood
             </span>
@@ -374,7 +535,11 @@ export function PostDetail() {
                 cm.flex1,
                 cm.sp('p', 0),
                 cm.textSize('sm'),
-                'bg-transparent border-none focus:ring-0 outline-none placeholder:text-on-surface-variant',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.outline('none'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
             <button
@@ -384,7 +549,12 @@ export function PostDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary hover:text-primary/80 disabled:text-on-surface-variant transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary', 80),
+                cm.when({ on: 'disabled' }).textColor('on-surface-variant'),
+                cm.transition('colors'),
               )}
             >
               {posting
@@ -393,7 +563,14 @@ export function PostDetail() {
             </button>
           </form>
           {composeError && (
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('px', 5), cm.sp('pb', 2), 'text-error')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('px', 5),
+                cm.sp('pb', 2),
+                cm.textColor('error'),
+              )}
+            >
               {composeError}
             </p>
           )}

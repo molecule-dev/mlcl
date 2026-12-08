@@ -41,22 +41,28 @@ export function AuthTextField({
 }: AuthTextFieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </label>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'relative')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.position('relative'))}>
         <span
           className={cm.cn(
-            'material-symbols-outlined absolute left-4 text-on-surface-variant/70 pointer-events-none',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 4),
+            cm.textColor('on-surface-variant', 70),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         >
@@ -77,10 +83,21 @@ export function AuthTextField({
             rightSlot ? cm.sp('pr', 12) : cm.sp('pr', 4),
             cm.sp('py', 4),
             cm.textSize('base'),
-            'rounded-xl border-2 border-outline-variant/40 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition-colors',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(2),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.transition('colors'),
           )}
         />
-        {rightSlot && <div className={cm.cn('absolute right-4')}>{rightSlot}</div>}
+        {rightSlot && (
+          <div className={cm.cn(cm.position('absolute'), cm.offset('right', 4))}>{rightSlot}</div>
+        )}
       </div>
     </div>
   )
@@ -128,7 +145,11 @@ export function AuthPasswordField({
               ? t('authForm.hidePassword', {}, { defaultValue: 'Hide password' })
               : t('authForm.showPassword', {}, { defaultValue: 'Show password' })
           }
-          className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
             {show ? 'visibility_off' : 'visibility'}
@@ -148,9 +169,9 @@ export function AuthAlert({
 }) {
   const cm = getClassMap()
   const tones: Record<typeof tone, string> = {
-    error: 'bg-error/10 text-error',
-    info: 'bg-tertiary/10 text-tertiary',
-    success: 'bg-secondary/15 text-secondary',
+    error: cm.cn(cm.bgColor('error', 10), cm.textColor('error')),
+    info: cm.cn(cm.bgColor('tertiary', 10), cm.textColor('tertiary')),
+    success: cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary')),
   }
   return (
     <div
@@ -162,7 +183,7 @@ export function AuthAlert({
         cm.textSize('sm'),
         cm.textCenter,
         cm.fontWeight('medium'),
-        'rounded-xl',
+        cm.cornerRadius('xl'),
         tones[tone],
       )}
     >
@@ -191,7 +212,21 @@ export function AuthSubmitButton({
         cm.sp('py', 4),
         cm.fontWeight('bold'),
         cm.textSize('base'),
-        'w-full rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-lg shadow-primary/20 disabled:opacity-60 disabled:cursor-wait',
+        cm.w('full'),
+        cm.cornerRadius('xl'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('on-primary'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
+        cm.when({ on: 'hover' }).opacity(95),
+        cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+        cm.transition('all'),
+        cm.shadow('lg'),
+        cm.shadowColor('primary', 20),
+        cm.when({ on: 'disabled' }).opacity(60),
+        cm.when({ on: 'disabled' }).cursor('wait'),
       )}
     >
       <span>{loading ? loadingLabel : label}</span>

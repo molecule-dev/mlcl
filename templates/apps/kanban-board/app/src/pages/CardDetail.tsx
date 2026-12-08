@@ -52,10 +52,28 @@ function descriptionString(desc: unknown): string {
 }
 
 const PRIORITY_TONE: Record<CardRow['priority'], string> = {
-  urgent: 'bg-rose-500/15 text-error',
-  high: 'bg-amber-500/15 text-warning',
-  normal: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
-  low: 'bg-slate-500/15 text-foreground',
+  get urgent() {
+    return getClassMap().cn(getClassMap().bgColor('rose-500', 15), getClassMap().textColor('error'))
+  },
+  get high() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get normal() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 15),
+      getClassMap().textColor('blue-700'),
+      getClassMap().when({ dark: true }).textColor('blue-300'),
+    )
+  },
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('slate-500', 15),
+      getClassMap().textColor('foreground'),
+    )
+  },
 }
 
 const PRIORITY_OPTIONS: CardRow['priority'][] = ['low', 'normal', 'high', 'urgent']
@@ -240,10 +258,18 @@ export function CardDetail() {
   if (error || !card) {
     return (
       <div className={cm.cn(cm.sp('p', 8))}>
-        <p className="text-error font-semibold">
+        <p className={cm.cn(cm.textColor('error'), cm.fontWeight('semibold'))}>
           {error ?? t('cardDetail.notFound', {}, { defaultValue: 'Card not found.' })}
         </p>
-        <Link to="/boards" className="text-primary font-bold mt-4 inline-block">
+        <Link
+          to="/boards"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+          )}
+        >
           {t('cardDetail.backToBoards', {}, { defaultValue: 'Back to boards' })}
         </Link>
       </div>
@@ -266,10 +292,19 @@ export function CardDetail() {
       <Link
         to={`/boards/${card.board_id}`}
         className={cm.cn(
-          'text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark inline-flex items-center gap-1 hover:opacity-80 transition-opacity',
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.32 }),
+          cm.textColor('primary-dark'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.when({ on: 'hover' }).opacity(80),
+          cm.transition('opacity'),
         )}
       >
-        <span className="material-symbols-outlined text-[14px]">arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>arrow_back</span>
         {t(
           'cardDetail.back',
           { boardName: board?.name ?? '' },
@@ -277,19 +312,45 @@ export function CardDetail() {
         )}
       </Link>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-        <main className={cm.cn('lg:col-span-2 flex flex-col gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
+        <main
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               {currentList ? (
                 <span
                   className={cm.cn(
-                    'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-primary/10 text-primary',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                 >
                   {currentList.name}
@@ -297,21 +358,53 @@ export function CardDetail() {
               ) : null}
               <span
                 className={cm.cn(
-                  'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   PRIORITY_TONE[card.priority],
                 )}
               >
                 {t(`priority.${card.priority}`, {}, { defaultValue: card.priority })}
               </span>
               {card.is_archived ? (
-                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 text-success">
+                <span
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('emerald-500', 15),
+                    cm.textColor('success'),
+                  )}
+                >
                   {t('cardDetail.archived', {}, { defaultValue: 'Archived' })}
                 </span>
               ) : null}
             </div>
-            <div className={cm.cn(cm.sp('mt', 5), 'flex items-start justify-between gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 5),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+              )}
+            >
               <h1
-                className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface flex-1')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.flexFactor(1),
+                )}
                 data-testid="card-title"
               >
                 {card.title}
@@ -319,18 +412,32 @@ export function CardDetail() {
               <button
                 type="button"
                 onClick={() => setEditTitleOpen(true)}
-                className="text-on-surface-variant hover:text-on-surface"
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                )}
                 aria-label={t('cardDetail.editTitle', {}, { defaultValue: 'Edit title' })}
                 data-testid="card-edit-title"
               >
                 <span className="material-symbols-outlined">edit</span>
               </button>
             </div>
-            <div className={cm.cn(cm.sp('mt', 4), 'flex items-start justify-between gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+              )}
+            >
               <p
                 className={cm.cn(
                   cm.textSize('base'),
-                  'text-on-surface-variant leading-relaxed flex-1 whitespace-pre-wrap',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                  cm.flexFactor(1),
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {desc || t('cardDetail.noDescription', {}, { defaultValue: 'No description yet.' })}
@@ -338,7 +445,10 @@ export function CardDetail() {
               <button
                 type="button"
                 onClick={() => setEditDescOpen(true)}
-                className="text-on-surface-variant hover:text-on-surface"
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                )}
                 aria-label={t(
                   'cardDetail.editDescription',
                   {},
@@ -354,10 +464,22 @@ export function CardDetail() {
           <section
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight text-on-surface mb-4')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mb', 4),
+              )}
+            >
               {t('cardDetail.comments.heading', {}, { defaultValue: 'Comments' })}
             </h2>
             {comments.length === 0 ? (
@@ -373,14 +495,36 @@ export function CardDetail() {
                 {comments.map((comment) => (
                   <li
                     key={comment.id}
-                    className={cm.cn('flex gap-3')}
+                    className={cm.cn(cm.display('flex'), cm.gap(3))}
                     data-testid={`card-comment-${comment.id}`}
                   >
-                    <span className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary-container text-white font-bold text-sm flex items-center justify-center">
+                    <span
+                      className={cm.cn(
+                        cm.w(9),
+                        cm.h(9),
+                        cm.flexShrink(0),
+                        cm.cornerRadius('full'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('primary-container'),
+                        cm.textColor('white'),
+                        cm.fontWeight('bold'),
+                        cm.textSize('sm'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                      )}
+                    >
                       {comment.author_id.slice(0, 1).toUpperCase()}
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
-                      <span className="text-[11px] text-on-surface-variant font-semibold">
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontWeight('semibold'),
+                        )}
+                      >
                         {new Date(comment.created_at).toLocaleString(undefined, {
                           hour: 'numeric',
                           minute: '2-digit',
@@ -392,7 +536,9 @@ export function CardDetail() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.sp('mt', 1),
-                          'text-on-surface leading-relaxed whitespace-pre-wrap',
+                          cm.textColor('on-surface'),
+                          cm.lineHeight('relaxed'),
+                          cm.whiteSpace('pre-wrap'),
                         )}
                       >
                         {comment.body}
@@ -403,7 +549,12 @@ export function CardDetail() {
               </ul>
             )}
             <form
-              className={cm.cn(cm.sp('mt', 5), 'flex items-start gap-2')}
+              className={cm.cn(
+                cm.sp('mt', 5),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.gap(2),
+              )}
               onSubmit={handleAddComment}
               data-testid="card-comment-form"
             >
@@ -417,7 +568,16 @@ export function CardDetail() {
                 )}
                 rows={2}
                 className={cm.cn(
-                  'flex-1 px-4 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm focus:outline-none focus:border-primary',
+                  cm.flexFactor(1),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
                 data-testid="card-comment-input"
               />
@@ -425,8 +585,19 @@ export function CardDetail() {
                 type="submit"
                 disabled={postingComment || commentBody.trim().length === 0 || !!card}
                 className={cm.cn(
-                  'px-4 py-2 rounded-xl font-bold text-white text-sm shadow-md',
-                  'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-50',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.textSize('sm'),
+                  cm.shadow('md'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.when({ on: 'hover' }).opacity(95),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-testid="card-comment-submit"
               >
@@ -436,22 +607,45 @@ export function CardDetail() {
               </button>
             </form>
             {commentError ? (
-              <p className="text-sm font-semibold text-error mt-2">{commentError}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('error'),
+                  cm.sp('mt', 2),
+                )}
+              >
+                {commentError}
+              </p>
             ) : null}
           </section>
         </main>
 
-        <aside className={cm.cn('flex flex-col gap-5')}>
+        <aside className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(5))}>
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
-            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('form.priority', {}, { defaultValue: 'Priority' })}
             </p>
-            <div className={cm.cn(cm.sp('mt', 3), 'flex flex-wrap gap-2')}>
+            <div
+              className={cm.cn(cm.sp('mt', 3), cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}
+            >
               {PRIORITY_OPTIONS.map((p) => (
                 <button
                   key={p}
@@ -460,10 +654,21 @@ export function CardDetail() {
                   disabled={busy}
                   data-testid={`card-priority-${p}`}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest transition-colors',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     card.priority === p
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-high'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                        ),
                   )}
                 >
                   {t(`priority.${p}`, {}, { defaultValue: p })}
@@ -476,10 +681,22 @@ export function CardDetail() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.shadow('sm'),
               )}
             >
-              <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('cardDetail.move.heading', {}, { defaultValue: 'Move to' })}
               </p>
               <div className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col' }), cm.stack(2))}>
@@ -491,7 +708,16 @@ export function CardDetail() {
                     disabled={busy}
                     data-testid={`card-move-${list.id}`}
                     className={cm.cn(
-                      'w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors',
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('lg'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     {list.name}
@@ -505,16 +731,31 @@ export function CardDetail() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.shadow('sm'),
               )}
             >
-              <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('form.due', {}, { defaultValue: 'Due' })}
               </p>
               <p
                 className={cm.cn(
                   cm.sp('mt', 2),
-                  'text-2xl font-extrabold tracking-tight text-on-surface',
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {dueLabel}
@@ -525,10 +766,22 @@ export function CardDetail() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
-            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('nav.actions', {}, { defaultValue: 'Actions' })}
             </p>
             <div className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col' }), cm.stack(2))}>
@@ -539,10 +792,20 @@ export function CardDetail() {
                   disabled={busy}
                   data-testid="card-archive"
                   className={cm.cn(
-                    'px-3 py-2 rounded-xl text-left text-sm font-semibold text-on-surface hover:bg-surface-container-low flex items-center gap-2',
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('xl'),
+                    cm.textAlign('left'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px]">archive</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>archive</span>
                   {t('cardDetail.actions.archive', {}, { defaultValue: 'Archive card' })}
                 </button>
               ) : null}
@@ -551,7 +814,7 @@ export function CardDetail() {
                 data-testid="card-delete"
                 label={
                   <>
-                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>delete</span>
                     {t('cardDetail.actions.delete', {}, { defaultValue: 'Delete card' })}
                   </>
                 }

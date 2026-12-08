@@ -23,7 +23,13 @@ export function PublicHeader() {
   return (
     <header
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -42,7 +48,8 @@ export function PublicHeader() {
               cm.h(9),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'shadow-md shadow-primary/30',
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
             )}
             style={{
               background:
@@ -51,17 +58,31 @@ export function PublicHeader() {
             aria-hidden="true"
           >
             <span
-              className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined text-white')}
+              className={cm.cn(cm.textSize('lg'), cm.iconGlyphFont, cm.textColor('white'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               account_balance
             </span>
           </span>
-          <span className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('authBrandHeader.appName', { appName: APP_NAME }, { defaultValue: APP_NAME })}
           </span>
         </Link>
-        <span className={cm.cn(cm.textSize('sm'), 'hidden sm:block text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('block'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('authBrandHeader.tagline', {}, { defaultValue: APP_TAGLINE })}
         </span>
       </div>

@@ -60,7 +60,11 @@ export function QuoteEdit() {
       <nav className={cm.sp('mb', 4)}>
         <Link
           to={id ? `/quotes/${id}` : '/quotes'}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('quotes.backToQuote', {}, { defaultValue: 'Back to quote' })}
         </Link>
@@ -70,7 +74,7 @@ export function QuoteEdit() {
       </h1>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('quotes.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : quote && quote.status === 'draft' ? (
@@ -100,7 +104,14 @@ export function QuoteEdit() {
           }}
         />
       ) : (
-        <p className={cm.cn(cm.card(), cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 8),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('quotes.edit.notEditable', {}, { defaultValue: 'Only draft quotes can be edited.' })}
         </p>
       )}

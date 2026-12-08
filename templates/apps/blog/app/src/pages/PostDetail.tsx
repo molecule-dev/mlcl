@@ -27,11 +27,14 @@ function PostDetailInner() {
     <>
       <ReadingProgressBar />
       <PostDetailTopNavBar />
-      <main aria-label={pageTitle} className={cm.cn(cm.sp('px', 6), 'pt-32 pb-20')}>
+      <main
+        aria-label={pageTitle}
+        className={cm.cn(cm.sp('px', 6), cm.sp('pt', 32), cm.sp('pb', 20))}
+      >
         {loading ? (
           <p
             data-mol-id="post-loading"
-            className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.textColor('on-surface-variant'))}
           >
             {t('postDetail.loading', {}, { defaultValue: 'Loading post…' })}
           </p>
@@ -39,7 +42,7 @@ function PostDetailInner() {
           <p
             data-mol-id="post-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.textColor('error'))}
           >
             {error}
           </p>

@@ -83,15 +83,25 @@ export function Checkout() {
   }
 
   return (
-    <div className={cm.cn(cm.page, cm.flex({ direction: 'col' }), 'min-h-screen')}>
+    <div className={cm.cn(cm.page, cm.flex({ direction: 'col' }), cm.minH('screen'))}>
       <Header />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), 'w-full max-w-[1100px]')}>
+      <main
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.w('full'),
+          cm.maxW({ px: 1100 }),
+        )}
+      >
         <div className={cm.cn(cm.sp('mb', 8))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('checkout.eyebrow', {}, { defaultValue: 'Secure checkout' })}
@@ -101,12 +111,14 @@ export function Checkout() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('checkout.title', {}, { defaultValue: 'One step from your downloads' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'checkout.subtitle',
               {},
@@ -120,10 +132,15 @@ export function Checkout() {
 
         {items.length === 0 ? (
           <div
-            className={cm.cn(cm.sp('p', 12), 'rounded-2xl bg-surface-container-lowest text-center')}
+            className={cm.cn(
+              cm.sp('p', 12),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.textAlign('center'),
+            )}
           >
             <span
-              className="material-symbols-outlined text-on-surface-variant"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               style={{ fontSize: 56 }}
             >
               shopping_cart_off
@@ -133,7 +150,7 @@ export function Checkout() {
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('checkout.empty', {}, { defaultValue: 'Nothing to check out' })}
@@ -142,7 +159,7 @@ export function Checkout() {
               className={cm.cn(
                 cm.flex({ justify: 'center', gap: 'sm' }),
                 cm.sp('mt', 6),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               <Link
@@ -152,7 +169,16 @@ export function Checkout() {
                   cm.sp('px', 6),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'inline-flex items-center gap-2 bg-surface text-primary-dark border border-primary rounded-xl hover:bg-primary-light transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.bgColor('surface'),
+                  cm.textColor('primary-dark'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).bgColor('primary-light'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('checkout.backToCart', {}, { defaultValue: 'Back to cart' })}
@@ -163,7 +189,14 @@ export function Checkout() {
                   cm.sp('px', 6),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl hover:bg-primary-hover transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('checkout.browse', {}, { defaultValue: 'Browse the storefront' })}
@@ -171,8 +204,17 @@ export function Checkout() {
             </div>
           </div>
         ) : (
-          <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-            <section className={cm.cn(cm.stack(4), 'lg:col-span-2')} data-testid="checkout-items">
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
+            <section
+              className={cm.cn(cm.stack(4), cm.when({ from: 'lg' }).columnSpan(2))}
+              data-testid="checkout-items"
+            >
               {items.map((item) => (
                 <article
                   key={item.productId}
@@ -181,21 +223,25 @@ export function Checkout() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('p', 5),
-                    'rounded-2xl bg-surface-container-lowest shadow-sm',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
                   )}
                 >
                   {item.coverImage ? (
                     <img
                       src={item.coverImage}
                       alt=""
-                      className={cm.cn('rounded-xl object-cover')}
+                      className={cm.cn(cm.cornerRadius('xl'), cm.objectFit('cover'))}
                       style={{ width: 92, height: 64 }}
                     />
                   ) : (
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'rounded-xl bg-bg-secondary text-on-surface-variant',
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('bg-secondary'),
+                        cm.textColor('on-surface-variant'),
                       )}
                       style={{ width: 92, height: 64 }}
                     >
@@ -204,11 +250,13 @@ export function Checkout() {
                       </span>
                     </div>
                   )}
-                  <div className={cm.cn('flex-1')}>
-                    <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>{item.name}</p>
+                  <div className={cm.cn(cm.flexFactor(1))}>
+                    <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+                      {item.name}
+                    </p>
                     {item.fileType && (
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                         style={{ fontFamily: 'var(--font-family-mono)' }}
                       >
                         {item.fileType}
@@ -217,7 +265,7 @@ export function Checkout() {
                   </div>
                   <div className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'sm' }))}>
                     <span
-                      className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
                       {item.priceCents === 0
@@ -235,7 +283,12 @@ export function Checkout() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'rounded-lg bg-primary text-on-primary hover:bg-primary-hover transition-colors disabled:opacity-60',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {busyId === item.productId
@@ -255,7 +308,10 @@ export function Checkout() {
                 <p
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl bg-error-container text-on-error-container text-sm',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.textSize('sm'),
                   )}
                   role="alert"
                 >
@@ -264,11 +320,21 @@ export function Checkout() {
               )}
             </section>
 
-            <aside className={cm.cn('lg:sticky lg:top-6 self-start')}>
+            <aside
+              className={cm.cn(
+                cm.when({ from: 'lg' }).position('sticky'),
+                cm.when({ from: 'lg' }).offset('top', 6),
+                cm.alignSelf('start'),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-border shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.shadow('sm'),
                 )}
               >
                 <h2
@@ -276,7 +342,7 @@ export function Checkout() {
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
                     cm.sp('mb', 4),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('checkout.review', {}, { defaultValue: 'Order review' })}
@@ -287,9 +353,9 @@ export function Checkout() {
                       key={item.productId}
                       className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}
                     >
-                      <span className={cm.cn('text-on-surface')}>{item.name}</span>
+                      <span className={cm.cn(cm.textColor('on-surface'))}>{item.name}</span>
                       <span
-                        className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}
+                        className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {item.priceCents === 0
@@ -304,15 +370,20 @@ export function Checkout() {
                     cm.flex({ justify: 'between' }),
                     cm.sp('pt', 4),
                     cm.sp('mt', 4),
-                    'border-t border-border',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('border'),
                   )}
                 >
-                  <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                     {t('nav.total', {}, { defaultValue: 'Total' })}
                   </span>
                   <span
                     data-testid="checkout-total"
-                    className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-primary')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {formatPrice(subtotal)}
@@ -323,10 +394,13 @@ export function Checkout() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.sp('mt', 4),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-success" style={{ fontSize: 16 }}>
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
+                    style={{ fontSize: 16 }}
+                  >
                     shield
                   </span>
                   {t(
@@ -340,7 +414,10 @@ export function Checkout() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 4),
-                    'block text-center text-primary-dark hover:underline',
+                    cm.display('block'),
+                    cm.textAlign('center'),
+                    cm.textColor('primary-dark'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {t('checkout.editCart', {}, { defaultValue: '← Edit cart' })}

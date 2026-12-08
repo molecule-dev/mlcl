@@ -67,7 +67,15 @@ export function ResetPassword() {
         { defaultValue: 'Choose a new password for your {{appName}} account.' },
       )}
       footer={
-        <Link className={cm.cn('text-sm text-primary font-semibold hover:underline')} to="/login">
+        <Link
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+          to="/login"
+        >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
         </Link>
       }

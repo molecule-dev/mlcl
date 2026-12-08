@@ -40,7 +40,8 @@ function NotificationsPageHeader({
       className={cm.cn(
         cm.sp('mb', 8),
         cm.flex({ direction: 'col', justify: 'between', gap: 4 }),
-        'md:flex-row md:items-end',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
       )}
     >
       <div>
@@ -49,12 +50,20 @@ function NotificationsPageHeader({
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'font-headline text-on-surface tracking-tight',
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant font-body')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('body'),
+          )}
+        >
           {t(
             'notificationsPageHeader.subtitle',
             {},
@@ -70,10 +79,21 @@ function NotificationsPageHeader({
           cm.flex({ align: 'center', gap: 2 }),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-foreground-secondary hover:text-primary transition-colors group whitespace-nowrap disabled:opacity-50',
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          'group',
+          cm.whiteSpace('nowrap'),
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[20px] group-hover:text-primary')}>
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize({ px: 20 }),
+            cm.when({ group: 'hover' }).textColor('primary'),
+          )}
+        >
           done_all
         </span>
         {markedAt

@@ -74,16 +74,23 @@ export default function PostListItem({
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('py', 5),
         cm.sp('px', 2),
-        'group relative border-b border-outline-variant/15 hover:bg-surface-container-low/40 transition-colors',
+        'group',
+        cm.position('relative'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low', 40),
+        cm.transition('colors'),
       )}
       style={{ cursor: id ? 'pointer' : 'default' }}
     >
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 1))}>
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-on-surface hover:text-primary-container transition-colors',
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {title || t('status.untitled', {}, { defaultValue: 'Untitled' })}
@@ -92,12 +99,19 @@ export default function PostListItem({
             className={cm.cn(
               cm.sp('px', 2),
               cm.fontWeight('bold'),
-              'py-0.5 text-[10px] uppercase tracking-wider rounded',
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.cornerRadius('default'),
               String(status).toLowerCase() === 'draft'
-                ? 'bg-surface-variant/50 text-on-surface-variant'
+                ? cm.cn(cm.bgColor('surface-variant', 50), cm.textColor('on-surface-variant'))
                 : String(status).toLowerCase() === 'scheduled'
-                  ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
-                  : 'bg-secondary-container/30 text-on-secondary-container',
+                  ? cm.cn(cm.bgColor('tertiary-fixed'), cm.textColor('on-tertiary-fixed-variant'))
+                  : cm.cn(
+                      cm.bgColor('secondary-container', 30),
+                      cm.textColor('on-secondary-container'),
+                    ),
             )}
           >
             {!status
@@ -113,7 +127,9 @@ export default function PostListItem({
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mb', 3),
-            'text-on-surface-variant leading-relaxed line-clamp-2',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.lineClamp(2),
           )}
         >
           {excerpt}
@@ -123,7 +139,7 @@ export default function PostListItem({
             cm.flex({ align: 'center', gap: 'md' }),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant/70',
+            cm.textColor('on-surface-variant', 70),
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -148,7 +164,10 @@ export default function PostListItem({
           </span>
         </div>
         {deleteError ? (
-          <p role="alert" className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-error')}>
+          <p
+            role="alert"
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('error'))}
+          >
             {deleteError}
           </p>
         ) : null}
@@ -157,7 +176,10 @@ export default function PostListItem({
         data-post-actions
         className={cm.cn(
           cm.flex({ align: 'start', gap: 'sm' }),
-          'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity',
+          cm.opacity(0),
+          cm.when({ group: 'hover' }).opacity(100),
+          cm.when({ group: 'focus-within' }).opacity(100),
+          cm.transition('opacity'),
         )}
       >
         <Link
@@ -166,7 +188,8 @@ export default function PostListItem({
             cm.sp('p', 2),
             cm.textPrimary,
             cm.roundedFull,
-            'hover:bg-primary-container/10 transition-colors',
+            cm.when({ on: 'hover' }).bgColor('primary-container', 10),
+            cm.transition('colors'),
           )}
           to={id ? `/posts/${id}/edit` : '/posts/new'}
         >

@@ -10,22 +10,25 @@ function LoginFooter() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <footer className={cm.cn('relative z-10')}>
+    <footer className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'between' }),
           cm.w('full'),
           cm.sp('px', 8),
           cm.sp('py', 8),
-          'max-w-7xl',
+          cm.maxW('7xl'),
           cm.mxAuto,
-          'md:flex-row gap-4',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.gap(4),
         )}
       >
         <div
           className={cm.cn(
             cm.textSize('sm'),
-            "text-on-surface-variant font-['Inter'] tracking-normal",
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('Inter'),
+            cm.letterSpacing('normal'),
           )}
         >
           {t(
@@ -34,10 +37,14 @@ function LoginFooter() {
             { defaultValue: '© {{year}} {{appName}}. The chatbot builder for AI-native teams.' },
           )}
         </div>
-        <div className={cm.cn(cm.flex(), 'gap-6')}>
+        <div className={cm.cn(cm.flex(), cm.gap(6))}>
           <LegalModalLinks
             linkClassName={cm.cn(
-              "text-on-surface-variant hover:text-primary transition-colors font-['Inter'] text-sm",
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.fontFamily('Inter'),
+              cm.textSize('sm'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -46,7 +53,11 @@ function LoginFooter() {
           />
           <Link
             className={cm.cn(
-              "text-on-surface-variant hover:text-primary transition-colors font-['Inter'] text-sm",
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.fontFamily('Inter'),
+              cm.textSize('sm'),
             )}
             to="/about"
           >
@@ -54,7 +65,11 @@ function LoginFooter() {
           </Link>
           <Link
             className={cm.cn(
-              "text-on-surface-variant hover:text-primary transition-colors font-['Inter'] text-sm",
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.fontFamily('Inter'),
+              cm.textSize('sm'),
             )}
             to="/help"
           >

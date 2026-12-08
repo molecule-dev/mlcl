@@ -105,7 +105,10 @@ function Thread() {
             cm.w(8),
             cm.h(8),
             cm.roundedFull,
-            'border-4 border-primary border-t-transparent animate-spin',
+            cm.borderWidth(4),
+            cm.borderColor('primary'),
+            cm.borderColor('transparent', 'top'),
+            cm.animation('spin'),
           )}
           aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
         />
@@ -136,9 +139,16 @@ function Thread() {
       className={cm.cn(
         cm.surface,
         cm.h('screen'),
-        'text-on-surface selection:bg-primary-container/30 overflow-hidden',
+        cm.textColor('on-surface'),
+        cm.when({ part: 'selection' }).bgColor('primary-container', 30),
+        cm.overflow('hidden'),
       )}
-      contentClassName={cm.cn(cm.flex({ direction: 'col' }), 'min-h-0 min-w-0 bg-surface')}
+      contentClassName={cm.cn(
+        cm.flex({ direction: 'col' }),
+        cm.minH(0),
+        cm.minW(0),
+        cm.bgColor('surface'),
+      )}
     >
       {/* ThreadHeader */}
       <ThreadHeader channelId={channelId} />
@@ -146,7 +156,13 @@ function Thread() {
       <div
         className={cm.cn(
           cm.flex1,
-          'min-h-0 overflow-y-auto no-scrollbar px-4 py-5 md:px-12 md:py-8',
+          cm.minH(0),
+          cm.overflow('auto', 'y'),
+          'no-scrollbar',
+          cm.sp('px', 4),
+          cm.sp('py', 5),
+          cm.when({ from: 'md' }).sp('px', 12),
+          cm.when({ from: 'md' }).sp('py', 8),
         )}
       >
         <div className={cm.cn(cm.maxW('4xl'), cm.mxAuto, cm.stack(10))}>
@@ -159,7 +175,10 @@ function Thread() {
             data-mol-id="thread-replies"
             className={cm.cn(
               cm.stack(8),
-              'border-l-2 border-surface-container-high/50 pl-4 md:pl-10',
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('surface-container-high', undefined, 50),
+              cm.sp('pl', 4),
+              cm.when({ from: 'md' }).sp('pl', 10),
             )}
           >
             {replies.map((reply, i) => (
@@ -167,7 +186,13 @@ function Thread() {
                 <div className={cm.shrink0}>
                   {reply.avatar ? (
                     <img
-                      className={cm.cn(cm.w(10), cm.h(10), 'rounded-xl object-cover shadow-sm')}
+                      className={cm.cn(
+                        cm.w(10),
+                        cm.h(10),
+                        cm.cornerRadius('xl'),
+                        cm.objectFit('cover'),
+                        cm.shadow('sm'),
+                      )}
                       src={String(reply.avatar)}
                       alt={String(
                         reply.user_name ?? t('common.user', {}, { defaultValue: 'User' }),
@@ -179,7 +204,14 @@ function Thread() {
                         cm.w(10),
                         cm.h(10),
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'rounded-xl bg-gradient-to-br from-primary-container to-primary text-sm font-bold text-on-primary shadow-sm',
+                        cm.cornerRadius('xl'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary-container'),
+                        cm.gradientTo('primary'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-primary'),
+                        cm.shadow('sm'),
                       )}
                       aria-hidden="true"
                     >
@@ -191,14 +223,14 @@ function Thread() {
                 </div>
                 <div className={cm.flex1}>
                   <div className={cm.cn(cm.flex({ align: 'baseline', gap: 2 }), cm.sp('mb', 1))}>
-                    <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                       {String(reply.user_name ?? t('common.user', {}, { defaultValue: 'User' }))}
                     </span>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {reply.created_at
@@ -211,9 +243,19 @@ function Thread() {
                     </span>
                   </div>
                   <div
-                    className={cm.cn(cm.sp('p', 4), 'bg-surface-container-highest/30 rounded-xl')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.bgColor('surface-container-highest', 30),
+                      cm.cornerRadius('xl'),
+                    )}
                   >
-                    <p className={cm.cn('text-on-surface body-md leading-relaxed')}>
+                    <p
+                      className={cm.cn(
+                        cm.textColor('on-surface'),
+                        'body-md',
+                        cm.lineHeight('relaxed'),
+                      )}
+                    >
                       {String(reply.content ?? '')}
                     </p>
                   </div>
@@ -223,7 +265,7 @@ function Thread() {
             {repliesReady && replies.length === 0 && (
               <p
                 data-mol-id="thread-replies-empty"
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               >
                 {t(
                   'thread.noReplies',
@@ -239,7 +281,13 @@ function Thread() {
         <p
           role="alert"
           data-mol-id="thread-reply-error"
-          className={cm.cn(cm.textSize('sm'), 'px-4 pb-1 text-error md:px-12')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('px', 4),
+            cm.sp('pb', 1),
+            cm.textColor('error'),
+            cm.when({ from: 'md' }).sp('px', 12),
+          )}
         >
           {sendError}
         </p>

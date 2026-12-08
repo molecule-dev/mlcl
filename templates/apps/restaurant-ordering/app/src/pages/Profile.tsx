@@ -126,7 +126,10 @@ export function Profile() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg' }),
           cm.sp('p', 8),
-          'rounded-3xl bg-gradient-to-br from-primary-container to-surface-container-lowest',
+          cm.cornerRadius('3xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container'),
+          cm.gradientTo('surface-container-lowest'),
         )}
       >
         <span
@@ -135,7 +138,15 @@ export function Profile() {
             cm.w(20),
             cm.h(20),
             cm.roundedFull,
-            'bg-gradient-to-br from-primary to-tertiary text-on-primary text-3xl font-extrabold font-display shadow-lg shadow-primary/20',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.textColor('on-primary'),
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('display'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
           )}
         >
           {initials}
@@ -145,30 +156,51 @@ export function Profile() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('profile.eyebrow', {}, { defaultValue: 'Personal account' })}
           </p>
           <h1
             data-testid="profile-name"
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
           >
             {name || t('profile.untitled', {}, { defaultValue: 'No name set' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{email}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{email}</p>
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(5),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold font-display')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('profile.personal', {}, { defaultValue: 'Personal info' })}
           </h2>
           <Field
@@ -192,12 +224,18 @@ export function Profile() {
             onChange={setPhone}
           />
           {error ? (
-            <p data-testid="profile-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p
+              data-testid="profile-error"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            >
               {error}
             </p>
           ) : null}
           {status ? (
-            <p data-testid="profile-success" className={cm.cn(cm.textSize('sm'), 'text-primary')}>
+            <p
+              data-testid="profile-success"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('primary'))}
+            >
               {status}
             </p>
           ) : null}
@@ -211,7 +249,11 @@ export function Profile() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -223,11 +265,19 @@ export function Profile() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(5),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold font-display')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('nav.security', {}, { defaultValue: 'Security' })}
           </h2>
           <Link
@@ -238,12 +288,18 @@ export function Profile() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'block border border-outline-variant rounded-full hover:bg-surface-container-low transition-colors text-left',
+              cm.display('block'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+              cm.textAlign('left'),
             )}
           >
             {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
           </Link>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.changePasswordHint',
               {},
@@ -257,7 +313,9 @@ export function Profile() {
           data-testid="emergency-contact-card"
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(5),
           )}
         >
@@ -265,23 +323,28 @@ export function Profile() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('xl'),
-              'font-extrabold font-display',
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('display'),
             )}
           >
             <span
               aria-hidden="true"
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-8 w-8 rounded-lg bg-primary/10 shrink-0',
+                cm.h(8),
+                cm.w(8),
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary', 10),
+                cm.flexShrink(0),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg text-primary')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}>
                 medical_services
               </span>
             </span>
             {t('profile.emergency', {}, { defaultValue: 'Emergency Contact' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.emergencyHint',
               {},
@@ -305,12 +368,18 @@ export function Profile() {
             onChange={setEmergencyPhone}
           />
           {emergencyError ? (
-            <p data-testid="emergency-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p
+              data-testid="emergency-error"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            >
               {emergencyError}
             </p>
           ) : null}
           {emergencyStatus ? (
-            <p data-testid="emergency-success" className={cm.cn(cm.textSize('sm'), 'text-primary')}>
+            <p
+              data-testid="emergency-success"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('primary'))}
+            >
               {emergencyStatus}
             </p>
           ) : null}
@@ -324,7 +393,12 @@ export function Profile() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50 self-start',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.alignSelf('start'),
             )}
           >
             {emergencySaving
@@ -348,13 +422,15 @@ interface FieldProps {
 function Field({ id, label, value, onChange, type = 'text' }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1.5')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1.5))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -367,7 +443,12 @@ function Field({ id, label, value, onChange, type = 'text' }: FieldProps) {
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'bg-surface-container-low rounded-lg border border-outline-variant focus:border-primary focus:ring-0',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(0),
         )}
       />
     </div>

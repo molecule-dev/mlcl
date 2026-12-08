@@ -103,7 +103,8 @@ function ContinueLearningSection() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'text-headline-md font-headline',
+          'text-headline-md',
+          cm.fontFamily('headline'),
         )}
       >
         {t('continueLearningSection.heading', {}, { defaultValue: 'Continue Learning' })}
@@ -113,7 +114,7 @@ function ContinueLearningSection() {
           cm.textPrimary,
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'hover:underline',
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
         to="/courses"
       >
@@ -126,7 +127,7 @@ function ContinueLearningSection() {
     return (
       <section data-mol-id="continue-learning-loading">
         {heading}
-        <div className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       </section>
@@ -140,10 +141,13 @@ function ContinueLearningSection() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
             {t(
               'continueLearningSection.empty',
               {},
@@ -157,7 +161,8 @@ function ContinueLearningSection() {
               cm.textPrimary,
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'inline-block hover:underline',
+              cm.display('inline-block'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('continueLearningSection.browse', {}, { defaultValue: 'Browse courses →' })}
@@ -171,7 +176,13 @@ function ContinueLearningSection() {
     <section data-mol-id="continue-learning-section">
       {heading}
       <div
-        className={cm.cn(cm.flex({}), cm.sp('pb', 6), 'space-x-6 overflow-x-auto hide-scrollbar')}
+        className={cm.cn(
+          cm.flex({}),
+          cm.sp('pb', 6),
+          cm.spaceBetween(6, 'horizontal'),
+          cm.overflow('auto', 'x'),
+          cm.hideScrollbar,
+        )}
       >
         {courses.map((course) => {
           const continueTo = `/course/${course.id}`
@@ -185,7 +196,7 @@ function ContinueLearningSection() {
             <Link
               key={course.id}
               to={continueTo}
-              className={cm.cn('contents')}
+              className={cm.cn(cm.display('contents'))}
               onClick={(e) => e.stopPropagation()}
             >
               <CourseCard

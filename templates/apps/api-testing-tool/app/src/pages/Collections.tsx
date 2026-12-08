@@ -231,19 +231,39 @@ export function Collections() {
     ) ?? 0
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-6')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('collections.eyebrow', {}, { defaultValue: '$ pylon collections --tree' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('collections.heading', {}, { defaultValue: 'Collections' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'collections.subheading',
               {},
@@ -256,7 +276,20 @@ export function Collections() {
           onClick={handleNew}
           disabled={creating}
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-60',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -265,7 +298,7 @@ export function Collections() {
           }}
           data-mol-id="collections-new"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {creating
@@ -274,7 +307,15 @@ export function Collections() {
         </button>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('collections.metric.collections', {}, { defaultValue: 'Collections' })}
           value={String(collections?.length ?? 0)}
@@ -310,34 +351,47 @@ export function Collections() {
         />
       </section>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { px: 300 }]),
+          cm.when({ from: 'lg' }).alignItems('start'),
+        )}
+      >
         <div>
           {collections === null ? (
             <p
-              className={cm.cn('text-sm py-8 text-center')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('collections.loading', {}, { defaultValue: 'Loading collections…' })}
             </p>
           ) : error ? (
             <p
-              className={cm.cn('text-sm py-8 text-center')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
               style={{ color: 'var(--color-error)' }}
             >
               {error}
             </p>
           ) : collections.length === 0 ? (
             <div
-              className={cm.cn('py-16 text-center')}
+              className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.opacity(40),
+                  cm.sp('mb', 3),
+                  cm.display('inline-block'),
+                )}
                 aria-hidden="true"
               >
                 folder_off
               </span>
-              <p className={cm.cn('text-sm')}>
+              <p className={cm.cn(cm.textSize('sm'))}>
                 {t(
                   'collections.empty',
                   {},
@@ -349,7 +403,7 @@ export function Collections() {
               </p>
             </div>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {collections.map((collection, i) => (
                 <li key={collection.id}>
                   <CollectionTreeItem collection={collection} defaultOpen={i === 0} />
@@ -361,12 +415,28 @@ export function Collections() {
 
         <aside
           data-mol-id="collections-quick-commands"
-          className={cm.cn('rounded-xl p-5 h-fit lg:sticky lg:top-6')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('p', 5),
+            cm.h('fit'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
+          )}
           style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
         >
-          <h3 className={cm.cn('flex items-center gap-2 text-sm font-bold mb-4 tracking-tight')}>
+          <h3
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.sp('mb', 4),
+              cm.letterSpacing('tight'),
+            )}
+          >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               style={{ color: 'var(--color-text-secondary)' }}
               aria-hidden="true"
             >
@@ -374,7 +444,7 @@ export function Collections() {
             </span>
             {t('collections.quickCommands.title', {}, { defaultValue: 'Quick Commands' })}
           </h3>
-          <div className={cm.cn('flex flex-col gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
             {quickCommands.map((cmd) => (
               <button
                 key={cmd.id}
@@ -382,17 +452,30 @@ export function Collections() {
                 onClick={cmd.run}
                 data-mol-id={`quick-command-${cmd.id}`}
                 className={cm.cn(
-                  'flex items-center justify-between gap-2 text-sm w-full text-left',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(2),
+                  cm.textSize('sm'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
                 )}
               >
                 <span style={{ color: 'var(--color-text-secondary)' }}>
                   {t(cmd.labelKey, {}, { defaultValue: cmd.defaultLabel })}
                 </span>
-                <span className={cm.cn('flex gap-1 shrink-0')}>
+                <span className={cm.cn(cm.display('flex'), cm.gap(1), cm.flexShrink(0))}>
                   {cmd.keys.map((k) => (
                     <kbd
                       key={k}
-                      className={cm.cn('px-1.5 py-0.5 rounded font-mono text-[10px] border')}
+                      className={cm.cn(
+                        cm.sp('px', 1.5),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.borderWidth(),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-surface-elevated)',
                         borderColor: PANEL_BORDER,

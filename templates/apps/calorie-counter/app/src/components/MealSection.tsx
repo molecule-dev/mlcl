@@ -28,10 +28,30 @@ interface MealSectionProps {
 
 /** Per-meal accent: the bar color (read by `cm.accentCard({ tone: 'custom' })`) and the icon tint. */
 const ACCENT: Record<MealKey, { bar: string; text: string }> = {
-  breakfast: { bar: 'var(--color-breakfast)', text: 'text-breakfast' },
-  lunch: { bar: 'var(--color-lunch)', text: 'text-lunch' },
-  dinner: { bar: 'var(--color-dinner)', text: 'text-dinner' },
-  snacks: { bar: 'var(--color-snacks)', text: 'text-snacks' },
+  breakfast: {
+    bar: 'var(--color-breakfast)',
+    get text() {
+      return getClassMap().textColor('breakfast')
+    },
+  },
+  lunch: {
+    bar: 'var(--color-lunch)',
+    get text() {
+      return getClassMap().textColor('lunch')
+    },
+  },
+  dinner: {
+    bar: 'var(--color-dinner)',
+    get text() {
+      return getClassMap().textColor('dinner')
+    },
+  },
+  snacks: {
+    bar: 'var(--color-snacks)',
+    get text() {
+      return getClassMap().textColor('snacks')
+    },
+  },
 }
 
 /**
@@ -65,25 +85,50 @@ export function MealSection({
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('p', 5),
           cm.accentCard({ tone: 'custom' }),
-          'bg-surface rounded-2xl shadow-sm border border-dashed border-outline/50 min-h-[160px] cursor-pointer hover:bg-surface-variant/30 transition-colors group',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline', undefined, 50),
+          cm.minH({ px: 160 }),
+          cm.cursor('pointer'),
+          cm.when({ on: 'hover' }).bgColor('surface-variant', 30),
+          cm.transition('colors'),
+          'group',
         )}
         style={{ ['--mol-accent' as string]: accent.bar }}
       >
         <span
           aria-hidden="true"
           className={cm.cn(
-            'material-symbols-outlined text-4xl mb-2 opacity-50 group-hover:scale-110 transition-transform',
+            cm.iconGlyphFont,
+            cm.textSize('4xl'),
+            cm.sp('mb', 2),
+            cm.opacity(50),
+            cm.when({ group: 'hover' }).scale(110),
+            cm.transition('transform'),
             accent.text,
           )}
         >
           {icon}
         </span>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {emptyLabel}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant/60 mt-1')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant', 60),
+            cm.sp('mt', 1),
+          )}
+        >
           {emptyHint}
         </span>
       </button>
@@ -96,7 +141,10 @@ export function MealSection({
         cm.flex({ direction: 'col' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-2xl shadow-sm h-full',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.h('full'),
       )}
       style={{ ['--mol-accent' as string]: accent.bar }}
     >
@@ -105,16 +153,30 @@ export function MealSection({
           <span aria-hidden="true" className={cm.cn('material-symbols-outlined', accent.text)}>
             {icon}
           </span>
-          <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{title}</h3>
+          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>{title}</h3>
         </div>
-        <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+        <span
+          className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'), cm.tabularNumbers)}
+        >
           {total}{' '}
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-normal')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('normal'),
+            )}
+          >
             {unit}
           </span>
         </span>
       </div>
-      <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none flex-1')}>
+      <ul
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xs' }),
+          cm.listStyle('none'),
+          cm.flexFactor(1),
+        )}
+      >
         {entries.map((e) => (
           <li
             key={e.id}
@@ -123,11 +185,13 @@ export function MealSection({
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant bg-surface-variant/50 rounded-lg',
+              cm.textColor('on-surface-variant'),
+              cm.bgColor('surface-variant', 50),
+              cm.cornerRadius('lg'),
             )}
           >
             <span>{e.name}</span>
-            <span className={cm.cn(cm.textSize('xs'), 'tabular-nums')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.tabularNumbers)}>
               {e.calories} {unit}
             </span>
           </li>

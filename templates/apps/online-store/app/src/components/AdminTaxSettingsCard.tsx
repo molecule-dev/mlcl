@@ -16,9 +16,17 @@ function AdminTaxSettingsCard({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>
           account_balance_wallet
         </span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -35,7 +43,7 @@ function AdminTaxSettingsCard({
                 { defaultValue: 'Automatic Tax Calculation' },
               )}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
               {t(
                 'adminTaxSettingsCard.automaticTaxDescription',
                 {},
@@ -64,7 +72,11 @@ function AdminTaxSettingsCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('adminTaxSettingsCard.taxRateLabel', {}, { defaultValue: 'Tax Rate (%)' })}
@@ -74,7 +86,12 @@ function AdminTaxSettingsCard({
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500 tabular-nums',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
+                cm.tabularNumbers,
               )}
               data-mol-id="input-tax-rate"
               type="text"
@@ -87,7 +104,11 @@ function AdminTaxSettingsCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('adminTaxSettingsCard.taxRegionLabel', {}, { defaultValue: 'Tax Region' })}
@@ -97,7 +118,11 @@ function AdminTaxSettingsCard({
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="input-tax-region"
               type="text"

@@ -84,22 +84,25 @@ export function Endpoints() {
   }, [filtered])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('endpoints.eyebrow', {}, { defaultValue: 'REST_API' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('endpoints.heading', {}, { defaultValue: 'Endpoints' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'endpoints.subheading',
             {},
@@ -118,7 +121,11 @@ export function Endpoints() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider font-mono',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.fontFamily('mono'),
               )}
             >
               {t(
@@ -137,7 +144,11 @@ export function Endpoints() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-warning/15 text-warning uppercase tracking-wider font-mono',
+                    cm.bgColor('warning', 15),
+                    cm.textColor('warning'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontFamily('mono'),
                   )}
                 >
                   {t(
@@ -166,43 +177,50 @@ export function Endpoints() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-full border border-outline-variant rounded-md font-mono',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
           )}
         />
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('endpoints.empty', {}, { defaultValue: 'No endpoints match.' })}
         </p>
       ) : (
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {grouped.map(([resource, items]) => (
-            <section key={resource} className={cm.cn(cm.card(), 'overflow-hidden')}>
+            <section key={resource} className={cm.cn(cm.card(), cm.overflow('hidden'))}>
               <header
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'bg-surface-container border-b border-outline-variant',
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <h2
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wide',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {resource}
                 </h2>
               </header>
-              <ul className="divide-y divide-outline-variant">
+              <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {items.map((e) => (
                   <li key={e.id}>
                     <Link
@@ -210,7 +228,8 @@ export function Endpoints() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'block hover:bg-surface-container',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       <div
@@ -226,7 +245,11 @@ export function Endpoints() {
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
                             cm.roundedFull,
-                            'font-mono uppercase shrink-0 w-16 text-center',
+                            cm.fontFamily('mono'),
+                            cm.textTransform('uppercase'),
+                            cm.flexShrink(0),
+                            cm.w(16),
+                            cm.textAlign('center'),
                           )}
                           style={{
                             backgroundColor: METHOD_BG[e.method],
@@ -238,8 +261,10 @@ export function Endpoints() {
                         <code
                           className={cm.cn(
                             cm.fontWeight('semibold'),
-                            'font-mono min-w-0 [overflow-wrap:anywhere]',
-                            e.deprecated ? 'line-through' : '',
+                            cm.fontFamily('mono'),
+                            cm.minW(0),
+                            '[overflow-wrap:anywhere]',
+                            e.deprecated ? cm.textDecoration('line-through') : '',
                           )}
                         >
                           {e.path}
@@ -251,7 +276,8 @@ export function Endpoints() {
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
                               cm.roundedFull,
-                              'bg-warning/15 text-warning',
+                              cm.bgColor('warning', 15),
+                              cm.textColor('warning'),
                             )}
                           >
                             {t('endpoints.deprecated', {}, { defaultValue: 'deprecated' })}
@@ -262,8 +288,8 @@ export function Endpoints() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant',
-                          'sm:pl-20',
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ from: 'sm' }).sp('pl', 20),
                         )}
                       >
                         {e.summary}

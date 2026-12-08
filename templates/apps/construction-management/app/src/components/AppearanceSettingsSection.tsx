@@ -13,19 +13,38 @@ function AppearanceSettingsSection() {
   }, [locale])
 
   return (
-    <section className={cm.cn(cm.sp('p', 10), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), 'md:flex-row')}>
-        <div className={cm.cn(cm.w('full'), cm.stack(2), 'md:w-1/3')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xl' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
+        <div className={cm.cn(cm.w('full'), cm.stack(2), cm.when({ from: 'md' }).w('1/3'))}>
           <h3
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-on-background tracking-tight',
+              cm.textColor('on-background'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'appearanceSettingsSection.description',
               {},
@@ -33,15 +52,16 @@ function AppearanceSettingsSection() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.w('full'), cm.stack(8), 'md:w-2/3')}>
+        <div className={cm.cn(cm.w('full'), cm.stack(8), cm.when({ from: 'md' }).w('2/3'))}>
           <div className={cm.cn(cm.grid({ cols: 2, gap: 'lg' }))}>
             <button
               onClick={() => setTheme('light')}
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ direction: 'col', align: 'start', gap: 'md' }),
-                'rounded-xl bg-surface-container-low',
-                mode === 'light' ? 'ring-2 ring-primary' : '',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                mode === 'light' ? cm.cn(cm.ring(2), cm.ringColor('primary')) : '',
               )}
             >
               <div
@@ -49,18 +69,27 @@ function AppearanceSettingsSection() {
                   cm.w('full'),
                   cm.sp('p', 2),
                   cm.stack(2),
-                  'aspect-video bg-surface rounded-lg shadow-sm overflow-hidden',
+                  cm.aspectRatio('video'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('sm'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <div
-                  className={cm.cn(cm.h(2), cm.w('1/2'), cm.roundedFull, 'bg-surface-container')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.w('1/2'),
+                    cm.roundedFull,
+                    cm.bgColor('surface-container'),
+                  )}
                 ></div>
                 <div
                   className={cm.cn(
                     cm.h(2),
                     cm.w('full'),
                     cm.roundedFull,
-                    'bg-surface-container-low',
+                    cm.bgColor('surface-container-low'),
                   )}
                 ></div>
                 <div
@@ -68,7 +97,7 @@ function AppearanceSettingsSection() {
                     cm.h(2),
                     cm.w('2/3'),
                     cm.roundedFull,
-                    'bg-surface-container-low',
+                    cm.bgColor('surface-container-low'),
                   )}
                 ></div>
               </div>
@@ -76,7 +105,7 @@ function AppearanceSettingsSection() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-background',
+                  cm.textColor('on-background'),
                 )}
               >
                 {t('appearanceSettingsSection.lightMode', {}, { defaultValue: 'Light Mode' })}
@@ -87,8 +116,9 @@ function AppearanceSettingsSection() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ direction: 'col', align: 'start', gap: 'md' }),
-                'rounded-xl bg-foreground',
-                mode === 'dark' ? 'ring-2 ring-primary' : '',
+                cm.cornerRadius('xl'),
+                cm.bgColor('foreground'),
+                mode === 'dark' ? cm.cn(cm.ring(2), cm.ringColor('primary')) : '',
               )}
             >
               <div
@@ -96,16 +126,30 @@ function AppearanceSettingsSection() {
                   cm.w('full'),
                   cm.sp('p', 2),
                   cm.stack(2),
-                  'aspect-video bg-foreground rounded-lg shadow-sm overflow-hidden',
+                  cm.aspectRatio('video'),
+                  cm.bgColor('foreground'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('sm'),
+                  cm.overflow('hidden'),
                 )}
               >
-                <div className={cm.cn(cm.h(2), cm.w('1/2'), cm.roundedFull, 'bg-foreground')}></div>
                 <div
-                  className={cm.cn(cm.h(2), cm.w('full'), cm.roundedFull, 'bg-foreground')}
+                  className={cm.cn(cm.h(2), cm.w('1/2'), cm.roundedFull, cm.bgColor('foreground'))}
                 ></div>
-                <div className={cm.cn(cm.h(2), cm.w('2/3'), cm.roundedFull, 'bg-foreground')}></div>
+                <div
+                  className={cm.cn(cm.h(2), cm.w('full'), cm.roundedFull, cm.bgColor('foreground'))}
+                ></div>
+                <div
+                  className={cm.cn(cm.h(2), cm.w('2/3'), cm.roundedFull, cm.bgColor('foreground'))}
+                ></div>
               </div>
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-white')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('white'),
+                )}
+              >
                 {t('appearanceSettingsSection.darkMode', {}, { defaultValue: 'Dark Mode' })}
               </span>
             </button>
@@ -114,7 +158,10 @@ function AppearanceSettingsSection() {
             <label
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[0.68rem] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ rem: 0.68 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -135,7 +182,15 @@ function AppearanceSettingsSection() {
                 cm.w('full'),
                 cm.h(12),
                 cm.sp('px', 4),
-                'rounded-lg bg-surface-container-low border-none focus:bg-surface focus:ring-1 focus:ring-primary-container/20 transition-all outline-none appearance-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).bgColor('surface'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary-container', 20),
+                cm.transition('all'),
+                cm.outline('none'),
+                cm.appearance,
               )}
             >
               {[...locales]

@@ -113,7 +113,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -122,7 +127,10 @@ export function PlanUpdated() {
           </span>
         </span>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'md' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <Link
             to="/dashboard"
@@ -131,7 +139,15 @@ export function PlanUpdated() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
             )}
           >
             {t('planUpdated.openDashboard', {}, { defaultValue: 'Open dashboard' })}
@@ -143,7 +159,14 @@ export function PlanUpdated() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-xl border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('planUpdated.openStreams', {}, { defaultValue: 'Manage streams' })}

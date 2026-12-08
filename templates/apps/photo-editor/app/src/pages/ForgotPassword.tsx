@@ -63,24 +63,41 @@ export function ForgotPassword() {
       }}
     >
       {!submitted ? (
-        <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
-          <div className={cm.cn('flex flex-col gap-2')}>
+        <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))} onSubmit={handleSubmit}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
             <label
               htmlFor="email"
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-muted)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-muted' }),
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
             </label>
             <div
               className={cm.cn(
-                'flex items-center px-4 py-3.5 bg-[var(--photo-input-bg)] border border-[var(--photo-input-border)] rounded-lg focus-within:border-[var(--photo-input-border-focus)] transition-colors',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 4),
+                cm.sp('py', 3.5),
+                cm.bgColor({ var: '--photo-input-bg' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--photo-input-border' }),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus-within' }).borderColor({ var: '--photo-input-border-focus' }),
+                cm.transition('colors'),
               )}
             >
               <span
                 className={cm.cn(
-                  'material-symbols-outlined text-[var(--photo-panel-text-muted)] text-xl mr-3',
+                  cm.iconGlyphFont,
+                  cm.textColor({ var: '--photo-panel-text-muted' }),
+                  cm.textSize('xl'),
+                  cm.sp('mr', 3),
                 )}
                 aria-hidden="true"
               >
@@ -99,7 +116,13 @@ export function ForgotPassword() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={cm.cn(
-                  'w-full bg-transparent border-none outline-none text-[var(--photo-input-text)] placeholder:text-[var(--photo-input-placeholder)] font-medium',
+                  cm.w('full'),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.textColor({ var: '--photo-input-text' }),
+                  cm.when({ part: 'placeholder' }).textColor({ var: '--photo-input-placeholder' }),
+                  cm.fontWeight('medium'),
                 )}
               />
             </div>
@@ -108,7 +131,13 @@ export function ForgotPassword() {
           {requestError && (
             <div
               role="alert"
-              className={cm.cn('px-4 py-3 text-sm text-center rounded-xl')}
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textSize('sm'),
+                cm.textAlign('center'),
+                cm.cornerRadius('xl'),
+              )}
               style={{
                 color: 'var(--mol-color-error)',
                 backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 15%, transparent)',
@@ -125,9 +154,20 @@ export function ForgotPassword() {
             data-mol-id="forgot-submit"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'w-full py-3.5 mt-2 rounded-lg text-white text-base',
-              'bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] hover:opacity-90 active:scale-95',
-              'transition-all disabled:opacity-60 shadow-lg',
+              cm.w('full'),
+              cm.sp('py', 3.5),
+              cm.sp('mt', 2),
+              cm.cornerRadius('lg'),
+              cm.textColor('white'),
+              cm.textSize('base'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--photo-accent' }),
+              cm.gradientTo({ var: '--photo-danger' }),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.shadow('lg'),
             )}
           >
             {isSubmitting
@@ -144,18 +184,34 @@ export function ForgotPassword() {
         >
           <div
             className={cm.cn(
-              'w-16 h-16 rounded-full bg-gradient-to-br from-[var(--photo-accent)] to-[var(--photo-danger)] flex items-center justify-center shadow-xl',
+              cm.w(16),
+              cm.h(16),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom({ var: '--photo-accent' }),
+              cm.gradientTo({ var: '--photo-danger' }),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('xl'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-white text-[32px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), cm.textSize({ px: 32 }))}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-hidden="true"
             >
               mark_email_read
             </span>
           </div>
-          <p className={cm.cn('text-sm text-[var(--photo-text-muted)] text-center max-w-xs')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.textAlign('center'),
+              cm.maxW('xs'),
+            )}
+          >
             {t(
               'forgotPassword.successBody',
               { email },
@@ -168,13 +224,20 @@ export function ForgotPassword() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-          'font-mono text-[10px] uppercase tracking-widest text-[var(--photo-text-muted)]',
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor({ var: '--photo-text-muted' }),
         )}
       >
         <button
           type="button"
           onClick={openPrivacy}
-          className={cm.cn('hover:text-[var(--photo-danger)] transition-colors')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+            cm.transition('colors'),
+          )}
         >
           {t('footer.privacy', {}, { defaultValue: 'Privacy' })}
         </button>
@@ -182,7 +245,10 @@ export function ForgotPassword() {
         <button
           type="button"
           onClick={openTerms}
-          className={cm.cn('hover:text-[var(--photo-danger)] transition-colors')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+            cm.transition('colors'),
+          )}
         >
           {t('footer.terms', {}, { defaultValue: 'Terms' })}
         </button>

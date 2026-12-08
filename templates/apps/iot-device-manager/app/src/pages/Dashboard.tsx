@@ -113,10 +113,11 @@ export function Dashboard() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -127,10 +128,16 @@ export function Dashboard() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.heading', {}, { defaultValue: 'Fleet command' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('secondary'))}>
             {t(
               'dashboard.subheading',
               {},
@@ -147,11 +154,20 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'inline-flex items-center gap-2 rounded-xl text-white shadow-md transition-all hover:shadow-lg',
-              'bg-gradient-to-br from-primary to-primary-container',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               add
             </span>
             {t('dashboard.provisionCta', {}, { defaultValue: 'Provision Device' })}
@@ -166,7 +182,13 @@ export function Dashboard() {
         messagesPerMin={s.messages_per_min}
       />
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <DeviceKpiCard
           label={t('dashboard.kpi.fleet', {}, { defaultValue: 'Devices in fleet' })}
           value={s.devices_total.toLocaleString()}
@@ -197,7 +219,7 @@ export function Dashboard() {
           accentColor={
             s.active_alerts > 0 ? 'var(--color-error)' : 'var(--color-on-surface-variant)'
           }
-          valueTone={s.active_alerts > 0 ? 'text-error' : 'text-on-surface'}
+          valueTone={s.active_alerts > 0 ? cm.textColor('error') : cm.textColor('on-surface')}
           meta={
             s.active_alerts > 0
               ? t('dashboard.kpi.alertsMeta', {}, { defaultValue: 'needs attention' })
@@ -206,10 +228,16 @@ export function Dashboard() {
         />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn('lg:col-span-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
           <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-            <h2 className={cm.cn('text-xl font-bold')}>
+            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t(
                 'dashboard.activeDevicesHeading',
                 {},
@@ -218,12 +246,26 @@ export function Dashboard() {
             </h2>
             <Link
               to="/devices"
-              className={cm.cn('inline-block py-2 text-sm font-bold text-primary hover:underline')}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
             </Link>
           </div>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-1 mb-4')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.sp('mb', 4),
+            )}
+          >
             {t(
               'dashboard.activeDevicesSubtitle',
               { count: devices.length },
@@ -238,13 +280,17 @@ export function Dashboard() {
                 cm.sp('py', 12),
                 cm.sp('px', 6),
                 cm.textCenter,
-                'rounded-2xl border border-dashed border-outline-variant text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <p className={cm.cn('text-sm font-medium')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                 {t('dashboard.noDevices', {}, { defaultValue: 'No devices yet.' })}
               </p>
-              <p className={cm.cn('text-xs mt-1')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1))}>
                 {t(
                   'dashboard.noDevicesHint',
                   {},
@@ -254,7 +300,13 @@ export function Dashboard() {
               <Link
                 to="/devices"
                 className={cm.cn(
-                  'inline-block mt-2 py-2 text-sm font-bold text-primary hover:underline',
+                  cm.display('inline-block'),
+                  cm.sp('mt', 2),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.registerCta', {}, { defaultValue: 'Register a device →' })}
@@ -264,7 +316,7 @@ export function Dashboard() {
         </div>
 
         <aside>
-          <h2 className={cm.cn('text-xl font-bold mb-4')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('form.priority', {}, { defaultValue: 'Priority' })}
           </h2>
           {alerts.length > 0 ? (
@@ -275,13 +327,17 @@ export function Dashboard() {
                 cm.sp('py', 8),
                 cm.sp('px', 4),
                 cm.textCenter,
-                'rounded-2xl border border-dashed border-outline-variant text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <p className={cm.cn('text-sm font-medium')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                 {t('dashboard.noAlerts', {}, { defaultValue: 'All clear.' })}
               </p>
-              <p className={cm.cn('text-xs mt-1')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1))}>
                 {t(
                   'dashboard.noAlertsHint',
                   {},

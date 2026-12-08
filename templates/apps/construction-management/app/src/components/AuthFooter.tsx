@@ -11,7 +11,13 @@ export default function AuthFooter() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const legalLinkClass = cm.cn(
-    'text-[10px] uppercase tracking-[0.15em] font-bold text-on-surface-variant hover:text-primary transition-colors',
+    cm.textSize({ px: 10 }),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing({ em: 0.15 }),
+    cm.fontWeight('bold'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
   return (
     <footer
@@ -22,13 +28,17 @@ export default function AuthFooter() {
         // Static flow (mt-auto pins it below short content) — a fixed footer
         // painted OVER tall auth panels and broke the axe color-contrast gate
         // whenever content extended under it.
-        'mt-auto w-full',
+        cm.sp('mt', 'auto'),
+        cm.w('full'),
       )}
     >
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[10px] uppercase tracking-[0.15em] text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.15 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(
@@ -47,7 +57,13 @@ export default function AuthFooter() {
         />
         <Link
           className={cm.cn(
-            'text-[10px] uppercase tracking-[0.15em] font-bold text-on-surface-variant hover:text-primary transition-colors',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.15 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           to="/about"
         >

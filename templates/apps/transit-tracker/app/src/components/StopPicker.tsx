@@ -29,7 +29,9 @@ export function StopPicker({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -42,7 +44,15 @@ export function StopPicker({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
-          'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('colors'),
         )}
       >
         <option value="">

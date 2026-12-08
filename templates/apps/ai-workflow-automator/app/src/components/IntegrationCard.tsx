@@ -65,13 +65,22 @@ export function IntegrationCard({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-xl bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
       style={{ border: '1px solid var(--color-border)' }}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'sm' }))}>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'rounded-xl shrink-0')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.cornerRadius('xl'),
+            cm.flexShrink(0),
+          )}
           style={{
             width: 44,
             height: 44,
@@ -89,7 +98,12 @@ export function IntegrationCard({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'rounded-full uppercase tracking-widest whitespace-nowrap px-2.5 py-1',
+            cm.cornerRadius('full'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.whiteSpace('nowrap'),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
           )}
           style={{
             background: STATUS_COLOR[status].bg,
@@ -105,24 +119,25 @@ export function IntegrationCard({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-widest',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{ color: brandColor }}
         >
           {category}
         </div>
         <h3
-          className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-foreground)' }}
         >
           {name}
         </h3>
       </div>
 
-      <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'line-clamp-2')}>{description}</p>
+      <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.lineClamp(2))}>{description}</p>
 
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mt-auto')}
+        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 'auto'))}
         style={{ borderTop: '1px solid var(--color-border)', paddingTop: 12 }}
       >
         {badge ?? <span />}
@@ -136,7 +151,10 @@ export function IntegrationCard({
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-widest transition-all',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
             )}
             style={{
               background:

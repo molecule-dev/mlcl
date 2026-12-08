@@ -24,11 +24,36 @@ const FILTERS = ['active', 'pending_pharmacy', 'filled', 'expired', 'all'] as co
 type Filter = (typeof FILTERS)[number]
 
 const STATUS_COLOR: Record<Prescription['status'], string> = {
-  active: 'bg-success-container text-on-success-container',
-  pending_pharmacy: 'bg-warning-container text-on-warning-container',
-  filled: 'bg-info-container text-on-info-container',
-  expired: 'bg-surface-container text-on-surface',
-  cancelled: 'bg-error-container text-on-error-container',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get pending_pharmacy() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get filled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get expired() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 export function Prescriptions() {
@@ -68,22 +93,32 @@ export function Prescriptions() {
   }, [list, filter])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('prescriptions.eyebrow', {}, { defaultValue: 'E-prescribing' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('prescriptions.heading', {}, { defaultValue: 'Prescriptions' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'prescriptions.subheading',
             { count: visible.length },
@@ -94,7 +129,7 @@ export function Prescriptions() {
 
       <nav
         aria-label={t('prescriptions.filterLabel', {}, { defaultValue: 'Filter prescriptions' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {FILTERS.map((f) => {
           const active = filter === f
@@ -108,10 +143,15 @@ export function Prescriptions() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -126,38 +166,53 @@ export function Prescriptions() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('prescriptions.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('prescriptions.empty', {}, { defaultValue: 'No prescriptions match.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((p) => (
             <li key={p.id}>
               <article className={cm.cn(cm.card(), cm.sp('p', 4))}>
                 <div className={cm.flex({ align: 'start', justify: 'between', gap: 'md' })}>
-                  <div className={cm.cn(cm.flex1, 'min-w-0 space-y-1')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0), cm.spaceBetween(1, 'vertical'))}>
                     <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
                       <p
                         className={cm.cn(
                           cm.textSize('base'),
                           cm.fontWeight('semibold'),
-                          'truncate',
+                          cm.textTruncate,
                         )}
                         style={{ fontFamily: 'var(--font-family-mono)' }}
                       >
                         {p.drug}
                       </p>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {p.dose} · {p.frequency}
                       </span>
                     </div>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {t(
                         'prescriptions.forPatient',
                         { patient: p.patient_name },
@@ -165,7 +220,7 @@ export function Prescriptions() {
                       )}{' '}
                       · {p.pharmacy}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'prescriptions.refills',
                         { qty: p.quantity, refills: p.refills_left },
@@ -173,13 +228,13 @@ export function Prescriptions() {
                       )}
                     </p>
                   </div>
-                  <div className={cm.cn(cm.shrink0, cm.textCenter, 'space-y-2')}>
+                  <div className={cm.cn(cm.shrink0, cm.textCenter, cm.spaceBetween(2, 'vertical'))}>
                     <span
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded',
+                        cm.cornerRadius('default'),
                         STATUS_COLOR[p.status],
                       )}
                     >
@@ -189,7 +244,7 @@ export function Prescriptions() {
                         { defaultValue: p.status.replace('_', ' ') },
                       )}
                     </span>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {new Date(p.prescribed_at).toLocaleDateString()}
                     </p>
                   </div>

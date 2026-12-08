@@ -48,19 +48,34 @@ export function PresetTile({ preset, active, onApply }: PresetTileProps) {
       onClick={() => onApply?.(preset.id)}
       data-mol-id={`preset-${preset.id}`}
       className={cm.cn(
-        'group block text-left rounded-xl bg-[var(--photo-surface-elevated)] border overflow-hidden transition-all hover:-translate-y-0.5',
+        'group',
+        cm.display('block'),
+        cm.textAlign('left'),
+        cm.cornerRadius('xl'),
+        cm.bgColor({ var: '--photo-surface-elevated' }),
+        cm.borderWidth(),
+        cm.overflow('hidden'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
         active
-          ? 'border-[var(--photo-accent)] shadow-lg'
-          : 'border-[var(--photo-border)] hover:border-[var(--photo-accent)]/50 hover:shadow-md',
+          ? cm.cn(cm.borderColor({ var: '--photo-accent' }), cm.shadow('lg'))
+          : cm.cn(
+              cm.borderColor({ var: '--photo-border' }),
+              cm.when({ on: 'hover' }).borderColor({ var: '--photo-accent' }, undefined, 50),
+              cm.when({ on: 'hover' }).shadow('md'),
+            ),
       )}
     >
       <div
-        className={cm.cn('relative aspect-square overflow-hidden')}
+        className={cm.cn(cm.position('relative'), cm.aspectRatio('square'), cm.overflow('hidden'))}
         style={{ background: gradient }}
       >
         <div
           className={cm.cn(
-            'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:14px_14px] opacity-50',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.appStyle('photo-dot-grid-14'),
+            cm.opacity(50),
           )}
           aria-hidden="true"
         />
@@ -69,7 +84,7 @@ export function PresetTile({ preset, active, onApply }: PresetTileProps) {
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className={cm.cn('absolute inset-0 w-full h-full')}
+          className={cm.cn(cm.position('absolute'), cm.inset(0), cm.w('full'), cm.h('full'))}
           aria-hidden="true"
         >
           <path
@@ -88,11 +103,27 @@ export function PresetTile({ preset, active, onApply }: PresetTileProps) {
         {active && (
           <span
             className={cm.cn(
-              'absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded-full bg-[var(--photo-accent)] text-white shadow',
+              cm.position('absolute'),
+              cm.offset('top', 2),
+              cm.offset('right', 2),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 9 }),
+              cm.fontFamily('mono'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--photo-accent' }),
+              cm.textColor('white'),
+              cm.shadow(),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[12px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-hidden="true"
             >
@@ -104,7 +135,20 @@ export function PresetTile({ preset, active, onApply }: PresetTileProps) {
 
         <span
           className={cm.cn(
-            'absolute bottom-2 left-2 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded bg-foreground/55 backdrop-blur text-white',
+            cm.position('absolute'),
+            cm.offset('bottom', 2),
+            cm.offset('left', 2),
+            cm.sp('px', 2),
+            cm.sp('py', 0.5),
+            cm.textSize({ px: 9 }),
+            cm.fontFamily('mono'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('default'),
+            cm.bgColor('foreground', 55),
+            cm.backdropBlur(),
+            cm.textColor('white'),
           )}
         >
           {t(
@@ -120,17 +164,35 @@ export function PresetTile({ preset, active, onApply }: PresetTileProps) {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'tracking-tight text-[var(--photo-text)] line-clamp-1 group-hover:text-[var(--photo-panel-text-highlight)] transition-colors',
+            cm.letterSpacing('tight'),
+            cm.textColor({ var: '--photo-text' }),
+            cm.lineClamp(1),
+            cm.when({ group: 'hover' }).textColor({ var: '--photo-panel-text-highlight' }),
+            cm.transition('colors'),
           )}
         >
           {preset.name}
         </h3>
-        <p className={cm.cn('text-xs text-[var(--photo-text-muted)] line-clamp-2 leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor({ var: '--photo-text-muted' }),
+            cm.lineClamp(2),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {preset.description}
         </p>
         <div
           className={cm.cn(
-            'flex items-center gap-3 mt-1 text-[10px] font-mono tabular-nums text-[var(--photo-panel-text-highlight)]',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.sp('mt', 1),
+            cm.textSize({ px: 10 }),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor({ var: '--photo-panel-text-highlight' }),
           )}
         >
           <span>{fmtSigned(preset.adjustments.contrast)} CONT</span>

@@ -124,7 +124,14 @@ export function Analytics() {
         )}
         <div data-testid="analytics-stats" className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
           {stats.map((s) => (
-            <div key={s.label} className={cm.cn('col-span-12 sm:col-span-6 lg:col-span-3')}>
+            <div
+              key={s.label}
+              className={cm.cn(
+                cm.columnSpan(12),
+                cm.when({ from: 'sm' }).columnSpan(6),
+                cm.when({ from: 'lg' }).columnSpan(3),
+              )}
+            >
               <AnalyticsStatTile {...s} />
             </div>
           ))}
@@ -135,14 +142,22 @@ export function Analytics() {
             cm.flex({ direction: 'col' }),
             cm.sp('p', 6),
             cm.stack(4),
-            'col-span-12 bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+            cm.columnSpan(12),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.stack(1)}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-primary',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('analytics.topDecks.eyebrow', {}, { defaultValue: 'Top decks' })}
@@ -151,7 +166,8 @@ export function Analytics() {
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'text-on-surface tracking-tight',
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('analytics.topDecks.title', {}, { defaultValue: 'Largest decks in your studio' })}
@@ -160,7 +176,11 @@ export function Analytics() {
           {loading ? (
             <div
               data-testid="analytics-loading"
-              className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant text-center')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
+              )}
             >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </div>
@@ -171,23 +191,34 @@ export function Analytics() {
                 cm.flex({ direction: 'col', align: 'center' }),
                 cm.sp('p', 8),
                 cm.stack(2),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[28px]')}>monitoring</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}>monitoring</span>
               <span>
                 {t('analytics.empty', {}, { defaultValue: 'Create decks to see analytics here.' })}
               </span>
             </div>
           ) : (
-            <table data-testid="analytics-top-table" className={cm.cn(cm.w('full'), 'text-left')}>
+            <table
+              data-testid="analytics-top-table"
+              className={cm.cn(cm.w('full'), cm.textAlign('left'))}
+            >
               <thead>
-                <tr className={cm.cn('border-b border-outline-variant/30')}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                  )}
+                >
                   <th
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('analytics.topDecks.deck', {}, { defaultValue: 'Deck' })}
@@ -196,7 +227,11 @@ export function Analytics() {
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant text-right',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t('analytics.topDecks.slides', {}, { defaultValue: 'Slides' })}
@@ -205,25 +240,32 @@ export function Analytics() {
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant text-right',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t('analytics.topDecks.updated', {}, { defaultValue: 'Updated' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-surface-container')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {topDecks.map((d) => (
                   <tr
                     key={d.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td
                       className={cm.cn(
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {d.title}
@@ -233,7 +275,9 @@ export function Analytics() {
                         cm.sp('py', 3),
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'text-on-surface tabular-nums text-right',
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                        cm.textAlign('right'),
                       )}
                     >
                       {d.slides.toLocaleString()}
@@ -243,7 +287,8 @@ export function Analytics() {
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface-variant text-right',
+                        cm.textColor('on-surface-variant'),
+                        cm.textAlign('right'),
                       )}
                     >
                       {d.updated}

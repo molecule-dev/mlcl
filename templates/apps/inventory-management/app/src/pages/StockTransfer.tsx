@@ -228,16 +228,33 @@ export function StockTransfer() {
   return (
     <div className={cm.stack(6)}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('stockTransfer.eyebrow', {}, { defaultValue: 'Network rebalance' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('stockTransfer.title', {}, { defaultValue: 'Stock transfers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'stockTransfer.subtitle',
               {},
@@ -273,17 +290,20 @@ export function StockTransfer() {
           className={cm.cn(
             cm.stack(2),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
-          <p className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t(
               'stockTransfer.needWarehouses.title',
               {},
               { defaultValue: 'You need at least two warehouses' },
             )}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'stockTransfer.needWarehouses.body',
               {},
@@ -298,7 +318,17 @@ export function StockTransfer() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'self-start rounded-lg bg-gradient-to-br from-primary to-primary-dark text-sm font-bold text-white shadow shadow-primary/30 hover:opacity-95',
+              cm.alignSelf('start'),
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-dark'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(95),
             )}
           >
             {t('stockTransfer.openWarehouses', {}, { defaultValue: 'Open warehouses' })}
@@ -308,7 +338,9 @@ export function StockTransfer() {
 
       {!loading && !loadError && warehouses.length >= 2 && (
         <>
-          <section className={cm.cn('grid lg:grid-cols-3 gap-4')}>
+          <section
+            className={cm.cn(cm.display('grid'), cm.when({ from: 'lg' }).gridColumns(3), cm.gap(4))}
+          >
             <InventoryKpiCard
               label={t('stockTransfer.kpis.scanned', {}, { defaultValue: 'Lines scanned' })}
               value={String(lines.length)}
@@ -334,10 +366,13 @@ export function StockTransfer() {
             className={cm.cn(
               cm.stack(5),
               cm.sp('p', 6),
-              'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
-            <header className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
+            <header className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
               <Selector
                 label={t('stockTransfer.source', {}, { defaultValue: 'Source warehouse' })}
                 value={source}
@@ -347,7 +382,7 @@ export function StockTransfer() {
                 testId="transfer-source"
               />
               <span
-                className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 data-icon="arrow_forward"
                 aria-hidden="true"
               >
@@ -375,11 +410,20 @@ export function StockTransfer() {
                 cm.sp('p', 4),
                 // Wrap on narrow screens so the commit button never gets
                 // pushed past the viewport edge (flex-nowrap overflowed 390px).
-                'flex-wrap rounded-xl border border-dashed border-primary/40 bg-primary/5',
+                cm.flexWrap('wrap'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('primary', undefined, 40),
+                cm.bgColor('primary', 5),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[28px] text-primary')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 28 }),
+                  cm.textColor('primary'),
+                )}
                 data-icon="qr_code_scanner"
                 aria-hidden="true"
               >
@@ -395,7 +439,15 @@ export function StockTransfer() {
                   { defaultValue: 'Scan an SKU or barcode and press Enter' },
                 )}
                 className={cm.cn(
-                  'min-w-0 flex-1 bg-transparent border-none outline-none text-base font-mono text-on-surface placeholder:text-on-surface-variant',
+                  cm.minW(0),
+                  cm.flexFactor(1),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.textSize('base'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                 )}
               />
               <button
@@ -407,10 +459,17 @@ export function StockTransfer() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95',
+                  cm.cornerRadius('lg'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-dark'),
+                  cm.textColor('white'),
+                  cm.shadow(),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).opacity(95),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="add">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="add">
                   add
                 </span>
                 {t('stockTransfer.add', {}, { defaultValue: 'Add to manifest' })}
@@ -418,68 +477,97 @@ export function StockTransfer() {
             </form>
 
             {scanError && (
-              <p role="alert" className={cm.cn('text-xs text-error')}>
+              <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                 {scanError}
               </p>
             )}
 
-            <div className={cm.cn('overflow-x-auto')}>
-              <table className={cm.cn(cm.w('full'), 'text-left')}>
+            <div className={cm.cn(cm.overflow('auto', 'x'))}>
+              <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
                 <thead>
                   <tr
                     className={cm.cn(
-                      'border-b border-outline-variant/40 text-[10px] font-black uppercase tracking-[0.16em] text-on-surface-variant',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.16 }),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <th className={cm.cn('py-2')}>
+                    <th className={cm.cn(cm.sp('py', 2))}>
                       {t('stockTransfer.col.sku', {}, { defaultValue: 'SKU' })}
                     </th>
-                    <th className={cm.cn('py-2')}>
+                    <th className={cm.cn(cm.sp('py', 2))}>
                       {t('nav.product', {}, { defaultValue: 'Product' })}
                     </th>
-                    <th className={cm.cn('py-2 text-right')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                       {t('stockTransfer.col.qty', {}, { defaultValue: 'Qty' })}
                     </th>
-                    <th className={cm.cn('py-2 text-right')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                       {t('common.remove', {}, { defaultValue: 'Remove' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                   {lines.map((line) => (
                     <tr key={line.uid} data-testid="manifest-line">
                       <td
-                        className={cm.cn('py-3 font-mono text-sm')}
+                        className={cm.cn(cm.sp('py', 3), cm.fontFamily('mono'), cm.textSize('sm'))}
                         style={{ color: 'var(--color-sku)' }}
                       >
                         {line.sku}
                       </td>
-                      <td className={cm.cn('py-3 text-sm text-on-surface')}>{line.name}</td>
-                      <td className={cm.cn('py-3 text-right')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('py', 3),
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
+                        {line.name}
+                      </td>
+                      <td className={cm.cn(cm.sp('py', 3), cm.textAlign('right'))}>
                         <input
                           type="number"
                           min={1}
                           value={line.quantity}
                           onChange={(e) => updateQty(line.uid, Number.parseInt(e.target.value, 10))}
                           className={cm.cn(
-                            'w-20 text-right tabular-nums rounded-md border border-outline-variant bg-background-secondary px-2 py-1 text-sm focus:border-primary outline-none',
+                            cm.w(20),
+                            cm.textAlign('right'),
+                            cm.tabularNumbers,
+                            cm.cornerRadius('md'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.bgColor('background-secondary'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 1),
+                            cm.textSize('sm'),
+                            cm.when({ on: 'focus' }).borderColor('primary'),
+                            cm.outline('none'),
                           )}
                           data-testid="line-qty"
                         />
                       </td>
-                      <td className={cm.cn('py-3 text-right')}>
+                      <td className={cm.cn(cm.sp('py', 3), cm.textAlign('right'))}>
                         <button
                           type="button"
                           onClick={() => removeLine(line.uid)}
                           aria-label={t('common.remove', {}, { defaultValue: 'Remove' })}
                           className={cm.cn(
-                            'h-7 w-7 rounded-full',
+                            cm.h(7),
+                            cm.w(7),
+                            cm.cornerRadius('full'),
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'text-on-surface-variant hover:bg-background-secondary hover:text-error',
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                            cm.when({ on: 'hover' }).textColor('error'),
                           )}
                         >
                           <span
-                            className={cm.cn('material-symbols-outlined text-[18px]')}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                             data-icon="delete"
                           >
                             delete
@@ -492,7 +580,12 @@ export function StockTransfer() {
                     <tr>
                       <td
                         colSpan={4}
-                        className={cm.cn('py-8 text-center text-sm text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.sp('py', 8),
+                          cm.textAlign('center'),
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {t(
                           'stockTransfer.linesEmpty',
@@ -520,13 +613,21 @@ export function StockTransfer() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-background-secondary text-sm text-on-surface focus:border-primary focus:bg-surface outline-none',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('background-secondary'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).bgColor('surface'),
+                cm.outline('none'),
               )}
               data-testid="transfer-notes"
             />
 
             {commitError && (
-              <p role="alert" className={cm.cn('text-xs text-error')}>
+              <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                 {commitError}
               </p>
             )}
@@ -536,7 +637,11 @@ export function StockTransfer() {
                 role="status"
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-md border border-success/40 bg-success/10 text-xs',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('success', undefined, 40),
+                  cm.bgColor('success', 10),
+                  cm.textSize('xs'),
                 )}
                 style={{ color: 'var(--color-stock-in)' }}
               >
@@ -547,10 +652,10 @@ export function StockTransfer() {
             <footer
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
-              <p className={cm.cn('text-xs text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'stockTransfer.confirmation',
                   {},
@@ -570,11 +675,17 @@ export function StockTransfer() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-secondary text-white shadow hover:opacity-95 disabled:opacity-40 transition-opacity',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow(),
+                  cm.when({ on: 'hover' }).opacity(95),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.transition('opacity'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[18px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   data-icon="local_shipping"
                 >
                   local_shipping
@@ -590,7 +701,11 @@ export function StockTransfer() {
             data-testid="transfers-list"
             className={cm.cn(
               cm.stack(2),
-              'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.overflow('hidden'),
             )}
           >
             <header
@@ -603,27 +718,48 @@ export function StockTransfer() {
               <div className={cm.stack(1)}>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.2 }),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('stockTransfer.list.eyebrow', {}, { defaultValue: 'Manifest log' })}
                 </p>
-                <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t('stockTransfer.list.title', {}, { defaultValue: 'Recent transfers' })}
                 </h2>
               </div>
               <Link
                 to="/notifications"
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-[0.2em] text-primary hover:underline',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('stockTransfer.list.viewMovements', {}, { defaultValue: 'View movements' })}
               </Link>
             </header>
-            <div className={cm.cn('divide-y divide-outline-variant/40')}>
+            <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {transfers.length === 0 && (
-                <p className={cm.cn(cm.sp('p', 6), 'text-sm text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('p', 6),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'stockTransfer.list.empty',
                     {},
@@ -649,10 +785,21 @@ export function StockTransfer() {
                     )}
                   >
                     <div className={cm.stack(1)}>
-                      <p className={cm.cn('text-sm font-bold text-on-surface')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {fromName} → {toName}
                       </p>
-                      <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {new Date(tr.created_at).toLocaleString()} ·{' '}
                         {tr.notes ||
                           t('stockTransfer.list.noNotes', {}, { defaultValue: 'No notes' })}
@@ -663,7 +810,14 @@ export function StockTransfer() {
                         data-testid="transfer-status"
                         data-status={tr.status}
                         className={cm.cn(
-                          'inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+                          cm.display('inline-flex'),
+                          cm.cornerRadius('full'),
+                          cm.sp('px', 3),
+                          cm.sp('py', 1),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing({ em: 0.16 }),
                         )}
                         style={
                           tr.status === 'completed'
@@ -698,7 +852,17 @@ export function StockTransfer() {
                             className={cm.cn(
                               cm.sp('px', 3),
                               cm.sp('py', 1),
-                              'min-h-[36px] rounded-md text-[10px] font-black uppercase tracking-wider text-primary border border-primary/40 hover:bg-primary/10 disabled:opacity-40',
+                              cm.minH({ px: 36 }),
+                              cm.cornerRadius('md'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
+                              cm.textColor('primary'),
+                              cm.borderWidth(),
+                              cm.borderColor('primary', undefined, 40),
+                              cm.when({ on: 'hover' }).bgColor('primary', 10),
+                              cm.when({ on: 'disabled' }).opacity(40),
                             )}
                           >
                             {t('stockTransfer.complete', {}, { defaultValue: 'Complete' })}
@@ -711,7 +875,18 @@ export function StockTransfer() {
                             className={cm.cn(
                               cm.sp('px', 3),
                               cm.sp('py', 1),
-                              'min-h-[36px] rounded-md text-[10px] font-black uppercase tracking-wider text-on-surface-variant border border-outline-variant hover:text-error hover:border-error/40 disabled:opacity-40',
+                              cm.minH({ px: 36 }),
+                              cm.cornerRadius('md'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
+                              cm.textColor('on-surface-variant'),
+                              cm.borderWidth(),
+                              cm.borderColor('outline-variant'),
+                              cm.when({ on: 'hover' }).textColor('error'),
+                              cm.when({ on: 'hover' }).borderColor('error', undefined, 40),
+                              cm.when({ on: 'disabled' }).opacity(40),
                             )}
                           >
                             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -742,9 +917,15 @@ interface SelectorProps {
 function Selector({ label, value, onChange, options, icon, testId }: SelectorProps) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn(cm.stack(1), 'flex-1 min-w-[200px]')}>
+    <label className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW({ px: 200 }))}>
       <span
-        className={cm.cn('text-[10px] font-bold uppercase tracking-wider text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
       </span>
@@ -752,11 +933,21 @@ function Selector({ label, value, onChange, options, icon, testId }: SelectorPro
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('px', 3),
-          'h-11 rounded-lg border border-outline-variant bg-background-secondary text-sm text-on-surface',
+          cm.h(11),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('background-secondary'),
+          cm.textSize('sm'),
+          cm.textColor('on-surface'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-[18px] text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize({ px: 18 }),
+            cm.textColor('on-surface-variant'),
+          )}
           data-icon={icon}
         >
           {icon}
@@ -765,7 +956,14 @@ function Selector({ label, value, onChange, options, icon, testId }: SelectorPro
           value={value}
           onChange={(e) => onChange(e.target.value)}
           data-testid={testId}
-          className={cm.cn('flex-1 bg-transparent border-none outline-none text-sm font-semibold')}
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+          )}
         >
           {options.map((option) => (
             <option key={option.id} value={option.id}>

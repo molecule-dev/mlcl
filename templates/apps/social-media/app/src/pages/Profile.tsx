@@ -72,16 +72,27 @@ export function Profile() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.sp('py', 8),
-          'lg:px-10 mx-auto w-full max-w-3xl text-center',
+          cm.when({ from: 'lg' }).sp('px', 10),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('3xl'),
+          cm.textAlign('center'),
         )}
       >
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold')}>
+        <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'))}>
           {t('profile.notFoundTitle', {}, { defaultValue: 'Profile not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-2')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
           {profileError.message}
         </p>
-        <Link to="/explore" className={cm.cn('inline-block mt-6 underline')}>
+        <Link
+          to="/explore"
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.sp('mt', 6),
+            cm.textDecoration('underline'),
+          )}
+        >
           {t('profile.exploreCta', {}, { defaultValue: 'Browse Explore' })}
         </Link>
       </div>
@@ -90,8 +101,17 @@ export function Profile() {
 
   if (profileLoading || !profile) {
     return (
-      <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-6xl')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.sp('py', 8),
+          cm.when({ from: 'lg' }).sp('px', 10),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('6xl'),
+        )}
+      >
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
         </p>
       </div>
@@ -99,7 +119,16 @@ export function Profile() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-6xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('py', 8),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('6xl'),
+      )}
+    >
       <ProfileHeaderCard
         author={{
           id: profile.id,
@@ -121,17 +150,17 @@ export function Profile() {
       />
 
       {followError && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-error mt-2')} role="alert">
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.sp('mt', 2))} role="alert">
           {followError}
         </p>
       )}
 
       {(posts ?? []).length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 16), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('py', 16), cm.textColor('on-surface-variant'))}
           data-testid="profile-empty"
         >
-          <p className={cm.cn('text-sm italic')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.italic)}>
             {postsLoading
               ? t('profile.loadingPosts', {}, { defaultValue: 'Loading posts…' })
               : profile.is_self
@@ -152,7 +181,15 @@ export function Profile() {
             <Link
               to="/compose"
               className={cm.cn(
-                'inline-block mt-4 px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-bold',
+                cm.display('inline-block'),
+                cm.sp('mt', 4),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
               )}
             >
               {t('profile.composeCta', {}, { defaultValue: 'New post' })}
@@ -161,7 +198,7 @@ export function Profile() {
         </div>
       ) : (
         <ul
-          className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-3 mt-8')}
+          className={cm.cn(cm.grid({ gap: 'sm' }), cm.gridColumns(3), cm.sp('mt', 8))}
           data-testid="profile-posts-grid"
         >
           {(posts ?? []).map((post) => {
@@ -170,17 +207,34 @@ export function Profile() {
               <li key={post.id}>
                 <Link
                   to={`/posts/${post.id}`}
-                  className={cm.cn('relative block aspect-square overflow-hidden rounded-md group')}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.display('block'),
+                    cm.aspectRatio('square'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('md'),
+                    'group',
+                  )}
                   style={{ background: cover }}
                 >
                   <span
                     className={cm.cn(
-                      'absolute inset-0 flex items-center justify-center pointer-events-none',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.pointerEvents('none'),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-white/30 text-[64px] group-hover:scale-110 transition-transform duration-300',
+                        cm.iconGlyphFont,
+                        cm.textColor('white', 30),
+                        cm.textSize({ px: 64 }),
+                        cm.when({ group: 'hover' }).scale(110),
+                        cm.transition('transform'),
+                        cm.duration(300),
                       )}
                     >
                       photo
@@ -188,12 +242,30 @@ export function Profile() {
                   </span>
                   <span
                     className={cm.cn(
-                      'absolute inset-0 bg-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-5 text-white text-sm font-semibold',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.bgColor('foreground', 30),
+                      cm.opacity(0),
+                      cm.when({ group: 'hover' }).opacity(100),
+                      cm.transition('opacity'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.gap(5),
+                      cm.textColor('white'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
                     )}
                   >
-                    <span className={cm.cn('inline-flex items-center gap-1.5')}>
+                    <span
+                      className={cm.cn(
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1.5),
+                      )}
+                    >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[20px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                         aria-hidden="true"
                       >
@@ -201,9 +273,15 @@ export function Profile() {
                       </span>
                       {fmtCount(post.like_count)}
                     </span>
-                    <span className={cm.cn('inline-flex items-center gap-1.5')}>
+                    <span
+                      className={cm.cn(
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1.5),
+                      )}
+                    >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[20px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                         aria-hidden="true"
                       >
                         chat_bubble

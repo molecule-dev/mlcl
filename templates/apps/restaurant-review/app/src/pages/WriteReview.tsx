@@ -224,14 +224,16 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-[0.3em] text-primary',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.3 }),
+          cm.textColor('primary'),
         )}
       >
         {t('writeReview.eyebrow', {}, { defaultValue: 'Tasting notes' })}
       </p>
       <h1
         data-testid="write-review-heading"
-        className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), 'leading-tight')}
+        className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), cm.lineHeight('tight'))}
         style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
       >
         {heading}
@@ -241,7 +243,8 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
           cm.textSize('base'),
           cm.sp('mt', 3),
           cm.maxW('xl'),
-          'text-on-surface-variant leading-relaxed',
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
         )}
       >
         {t(
@@ -263,7 +266,10 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('writeReview.ratingLabel', {}, { defaultValue: 'Your rating' })}
@@ -285,12 +291,17 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                     { defaultValue: 'Rate {{n}} out of 5' },
                   )}
                   className={cm.cn(
-                    'p-1 rounded-md transition-transform hover:scale-110',
-                    active ? 'text-accent-on-surface' : 'text-on-surface-variant/75',
+                    cm.sp('p', 1),
+                    cm.cornerRadius('md'),
+                    cm.transition('transform'),
+                    cm.when({ on: 'hover' }).scale(110),
+                    active
+                      ? cm.textColor('accent-on-surface')
+                      : cm.textColor('on-surface-variant', 75),
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-[32px]"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 32 }))}
                     aria-hidden="true"
                     style={{
                       fontVariationSettings: active
@@ -303,7 +314,13 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                 </button>
               )
             })}
-            <span className={cm.cn(cm.textSize('sm'), cm.sp('ml', 3), 'text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('ml', 3),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {rating > 0
                 ? t(
                     `writeReview.label.${rating}`,
@@ -323,7 +340,10 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('writeReview.bodyLabel', {}, { defaultValue: 'Your review' })}
@@ -342,7 +362,17 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
               cm.sp('mt', 2),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors leading-relaxed',
+              cm.w('full'),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
+              cm.transition('colors'),
+              cm.lineHeight('relaxed'),
             )}
             style={{ fontFamily: '"Lora", Georgia, serif' }}
           />
@@ -351,13 +381,13 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
               cm.textSize('xs'),
               cm.sp('mt', 2),
               cm.flex({ justify: 'between' }),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>
               {t('writeReview.minLength', {}, { defaultValue: 'At least 30 characters.' })}
             </span>
-            <span className="tabular-nums">
+            <span className={cm.tabularNumbers}>
               {charCount.toLocaleString()} / {maxChars.toLocaleString()}
             </span>
           </p>
@@ -369,7 +399,10 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('writeReview.photosLabel', {}, { defaultValue: 'Add photos' })}
@@ -379,16 +412,21 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
               <span
                 key={`${url}-${i}`}
                 className={cm.cn(
-                  'relative block',
+                  cm.position('relative'),
+                  cm.display('block'),
                   cm.w(20),
                   cm.h(20),
-                  'rounded-lg overflow-hidden border border-outline-variant shrink-0',
+                  cm.cornerRadius('lg'),
+                  cm.overflow('hidden'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.flexShrink(0),
                 )}
               >
                 <img
                   src={url}
                   alt={t('writeReview.photoAlt', { n: i + 1 }, { defaultValue: 'Photo {{n}}' })}
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 />
                 <button
                   type="button"
@@ -402,10 +440,17 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                     cm.w(7),
                     cm.h(7),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors',
+                    cm.position('absolute'),
+                    cm.offset('top', 0.5),
+                    cm.offset('right', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('black', 60),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('black', 80),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     close
                   </span>
                 </button>
@@ -417,11 +462,16 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                   cm.w(20),
                   cm.h(20),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded-lg border-2 border-dashed border-outline-variant text-on-surface-variant shrink-0',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(2),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
                 )}
                 aria-hidden={photoUrl.length > 0 ? undefined : true}
               >
-                <span className={'material-symbols-outlined text-2xl'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                   add_a_photo
                 </span>
               </span>
@@ -453,7 +503,17 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 min-w-0 bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                cm.flexFactor(1),
+                cm.minW(0),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.transition('colors'),
               )}
             />
             <button
@@ -466,18 +526,28 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('writeReview.photoAdd', {}, { defaultValue: 'Add' })}
             </button>
           </div>
           {photoError ? (
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-error')} role="alert">
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('error'))}
+              role="alert"
+            >
               {photoError}
             </p>
           ) : null}
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'writeReview.photosHint',
               { max: MAX_PHOTOS },
@@ -487,7 +557,10 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
         </section>
 
         {submitError ? (
-          <p data-testid="write-review-error" className={cm.cn('text-error text-sm')}>
+          <p
+            data-testid="write-review-error"
+            className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}
+          >
             {submitError}
           </p>
         ) : null}
@@ -520,7 +593,8 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant hover:text-primary',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -536,10 +610,17 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs', justify: 'center' }),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
+              cm.shadow('lg'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               check
             </span>
             {submitting
@@ -555,7 +636,11 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
         aria-labelledby="review-tips-title"
         className={cm.cn(
           cm.sp('mt', 8),
-          'rounded-xl bg-surface-container p-5 border border-outline-variant/60',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container'),
+          cm.sp('p', 5),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
         )}
       >
         <h2
@@ -563,10 +648,12 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
           className={cm.cn(
             cm.textSize('base'),
             cm.fontWeight('semibold'),
-            'flex items-center gap-2',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
         >
-          <span className="material-symbols-outlined text-accent" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
             lightbulb
           </span>
           {t('writeReview.tipsTitle', {}, { defaultValue: 'Tips for great reviews' })}
@@ -575,17 +662,34 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
           {REVIEW_TIPS.map((tip) => (
             <details
               key={tip.summaryKey}
-              className="group border-b border-outline-variant/40 pb-2 last:border-0"
+              className={cm.cn(
+                'group',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pb', 2),
+                cm.when({ last: true }).borderWidth(0),
+              )}
             >
               <summary
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'xs' }),
-                  'cursor-pointer list-none text-sm font-medium text-on-surface hover:text-primary transition-colors',
+                  cm.cursor('pointer'),
+                  cm.listStyle('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {t(tip.summaryKey, {}, { defaultValue: tip.summary })}
                 <span
-                  className="material-symbols-outlined text-sm transition-transform group-open:rotate-180"
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('sm'),
+                    cm.transition('transform'),
+                    cm.when({ group: 'open' }).rotate(180),
+                  )}
                   aria-hidden="true"
                 >
                   expand_more
@@ -595,7 +699,8 @@ export function WriteReview({ initial }: WriteReviewProps = {}) {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 2),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(tip.bodyKey, {}, { defaultValue: tip.body })}

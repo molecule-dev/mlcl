@@ -212,7 +212,14 @@ export function EditObjective() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('editObjective.loading', {}, { defaultValue: 'Loading objective…' })}
       </div>
     )
@@ -221,11 +228,14 @@ export function EditObjective() {
   if (!objective) {
     return (
       <div className={cm.cn(cm.stack(4), cm.sp('p', 8), cm.textCenter)}>
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {error ?? t('editObjective.notFound', {}, { defaultValue: 'Objective not found.' })}
         </p>
         <div>
-          <Link to="/objectives" className={cm.cn('text-sm font-bold text-indigo-700')}>
+          <Link
+            to="/objectives"
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('indigo-700'))}
+          >
             {t('editObjective.backToList', {}, { defaultValue: 'Back to objectives' })}
           </Link>
         </div>
@@ -239,21 +249,30 @@ export function EditObjective() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/objectives" className={cm.cn('hover:text-indigo-700 transition-colors')}>
+        <Link
+          to="/objectives"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('indigo-700'),
+            cm.transition('colors'),
+          )}
+        >
           {t('editObjective.breadcrumbAll', {}, { defaultValue: 'Objectives' })}
         </Link>
         <span aria-hidden>/</span>
         <Link
           to={`/objectives/${objective.id}`}
-          className={cm.cn('hover:text-indigo-700 transition-colors')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('indigo-700'),
+            cm.transition('colors'),
+          )}
         >
           {objective.title}
         </Link>
         <span aria-hidden>/</span>
-        <span className="font-semibold text-on-surface">
+        <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('common.edit', {}, { defaultValue: 'Edit' })}
         </span>
       </nav>
@@ -263,13 +282,21 @@ export function EditObjective() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-[0.22em] text-indigo-700',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('indigo-700'),
             )}
           >
             {t('editObjective.eyebrow', {}, { defaultValue: 'Edit objective' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-heading-ink)' }}
           >
             {t(
@@ -287,7 +314,11 @@ export function EditObjective() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -310,7 +341,12 @@ export function EditObjective() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-light border border-red-100 hover:bg-error-light transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-light'),
+              cm.borderWidth(),
+              cm.borderColor('red-100'),
+              cm.when({ on: 'hover' }).bgColor('error-light'),
+              cm.transition('colors'),
             )}
           />
         </div>
@@ -321,7 +357,12 @@ export function EditObjective() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-light border border-red-200 text-error text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-light'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
+            cm.textColor('error'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -329,20 +370,33 @@ export function EditObjective() {
       )}
 
       <form onSubmit={handleSubmit} className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8', cm.stack(5))}>
+        <section
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8), cm.stack(5))}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('editObjective.outcomeHeading', {}, { defaultValue: 'Outcome' })}
             </h2>
             <label className={cm.cn(cm.stack(1))}>
               <span
-                className={cm.cn(cm.textSize('sm'), 'font-semibold')}
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}
                 style={{ color: 'var(--color-heading-ink)' }}
               >
                 {t('form.title', {}, { defaultValue: 'Title' })}
@@ -357,13 +411,22 @@ export function EditObjective() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant/40 focus:bg-surface focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).bgColor('surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                  cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                  cm.outline('none'),
+                  cm.transition('all'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.stack(1))}>
               <span
-                className={cm.cn(cm.textSize('sm'), 'font-semibold')}
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}
                 style={{ color: 'var(--color-heading-ink)' }}
               >
                 {t('editObjective.descriptionLabel', {}, { defaultValue: 'Why this matters' })}
@@ -377,7 +440,18 @@ export function EditObjective() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant/40 focus:bg-surface focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all leading-relaxed resize-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).bgColor('surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                  cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                  cm.outline('none'),
+                  cm.transition('all'),
+                  cm.lineHeight('relaxed'),
+                  cm.resize('none'),
                 )}
               />
             </label>
@@ -387,11 +461,22 @@ export function EditObjective() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <header className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('editObjective.krsHeading', {}, { defaultValue: 'Key results' })}
               </h2>
               <button
@@ -403,10 +488,14 @@ export function EditObjective() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('indigo-100'),
+                  cm.textColor('indigo-700'),
+                  cm.when({ on: 'hover' }).bgColor('indigo-200'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-[16px]">add</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
                 {t('editObjective.addKr', {}, { defaultValue: 'Add KR' })}
               </button>
             </header>
@@ -417,14 +506,20 @@ export function EditObjective() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.stack(3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant/40',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -437,7 +532,11 @@ export function EditObjective() {
                       type="button"
                       onClick={() => removeKr(kr.id)}
                       className={cm.cn(
-                        'text-xs font-bold text-error hover:text-error transition-colors',
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -452,7 +551,15 @@ export function EditObjective() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                      cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                      cm.outline('none'),
+                      cm.transition('all'),
                     )}
                   />
                   <div className={cm.cn(cm.grid({ cols: 4, gap: 'sm' }))}>
@@ -465,7 +572,15 @@ export function EditObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
                       )}
                     >
                       <option value="percentage">
@@ -490,7 +605,16 @@ export function EditObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'tabular-nums bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                        cm.tabularNumbers,
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
                       )}
                     />
                     <input
@@ -502,7 +626,16 @@ export function EditObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'tabular-nums bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                        cm.tabularNumbers,
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
                       )}
                     />
                     <input
@@ -518,7 +651,16 @@ export function EditObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'tabular-nums bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                        cm.tabularNumbers,
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
                       )}
                     />
                   </div>
@@ -528,33 +670,48 @@ export function EditObjective() {
           </article>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4', cm.stack(4))}>
+        <aside
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4), cm.stack(4))}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]">history_edu</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>history_edu</span>
               {t('editObjective.recentEditsHeading', {}, { defaultValue: 'Recent edits' })}
             </span>
             {audit.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('editObjective.noEdits', {}, { defaultValue: 'No edits yet.' })}
               </p>
             ) : (
               <ul className={cm.cn(cm.stack(3))}>
                 {audit.slice(0, 5).map((entry) => (
                   <li key={entry.id} className={cm.cn(cm.stack(1))}>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-snug')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                        cm.lineHeight('snug'),
+                      )}
+                    >
                       {entry.action} ·{' '}
                       {new Date(entry.occurred_at).toLocaleString(undefined, {
                         month: 'short',
@@ -578,13 +735,24 @@ export function EditObjective() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl text-white bg-gradient-to-br from-indigo-600 to-sky-500 shadow-lg shadow-indigo-500/30 hover:scale-[1.01] active:scale-[0.99] transition-transform disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('indigo-600'),
+              cm.gradientTo('sky-500'),
+              cm.shadow('lg'),
+              cm.shadowColor('indigo-500', 30),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+              cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+              cm.transition('transform'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {submitting
               ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
               : t('common.saveChanges', {}, { defaultValue: 'Save changes' })}
-            <span className="material-symbols-outlined text-[18px]">save</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>save</span>
           </button>
         </aside>
       </form>

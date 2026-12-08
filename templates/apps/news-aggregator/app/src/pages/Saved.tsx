@@ -48,16 +48,31 @@ export function Saved() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'uppercase tracking-widest text-orange-800 dark:text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-800'),
+            cm.when({ dark: true }).textColor('secondary'),
           )}
         >
           {t('saved.eyebrow', {}, { defaultValue: 'Read it later' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-headline font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('saved.heading', {}, { defaultValue: 'Saved stories' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'saved.subheading',
@@ -71,9 +86,9 @@ export function Saved() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading && !loading && stories.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('saved.loading', {}, { defaultValue: 'Loading your saved stories…' })}
         </p>
       ) : !loading && stories.length === 0 ? (
@@ -82,20 +97,27 @@ export function Saved() {
             cm.sp('p', 12),
             cm.textCenter,
             cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className="material-symbols-outlined text-5xl text-primary"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
             bookmark
           </span>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-headline font-bold')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}
+          >
             {t('saved.emptyHeading', {}, { defaultValue: 'Nothing saved yet' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('md'))}
+          >
             {t(
               'saved.emptyBody',
               {},
@@ -112,7 +134,10 @@ export function Saved() {
               cm.sp('py', 3),
               cm.roundedFull,
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
             {t('saved.browseLink', {}, { defaultValue: 'Browse today’s briefing' })}

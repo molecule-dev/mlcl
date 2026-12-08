@@ -34,22 +34,30 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tileSize = size === 'sm' ? 'w-6 h-6' : size === 'lg' ? 'w-9 h-9' : 'w-8 h-8'
-  const iconSize = size === 'sm' ? 'text-sm' : 'text-base'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.w(6), cm.h(6))
+      : size === 'lg'
+        ? cm.cn(cm.w(9), cm.h(9))
+        : cm.cn(cm.w(8), cm.h(8))
+  const iconSize = size === 'sm' ? cm.textSize('sm') : cm.textSize('base')
   const textSize =
     size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('lg') : cm.textSize('xl')
   const filled = { fontVariationSettings: "'FILL' 1" } as const
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'rounded-md shadow-sm shrink-0 text-white',
+          cm.cornerRadius('md'),
+          cm.shadow('sm'),
+          cm.flexShrink(0),
+          cm.textColor('white'),
         )}
         style={{ backgroundColor: 'var(--color-forest)' }}
       >
@@ -57,16 +65,26 @@ export function BrandWordmark({
           park
         </span>
       </span>
-      <span className={cm.cn(cm.flex({ direction: 'col' }), 'whitespace-nowrap')}>
+      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.whiteSpace('nowrap'))}>
         <span
-          className={cm.cn(textSize, cm.fontWeight('semibold'), 'leading-none tracking-tight')}
+          className={cm.cn(
+            textSize,
+            cm.fontWeight('semibold'),
+            cm.lineHeight('none'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
           {APP_NAME}
         </span>
         {withTagline ? (
           <span
-            className={cm.cn(cm.textSize('xs'), 'tracking-widest uppercase mt-0.5')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.sp('mt', 0.5),
+            )}
             style={{ color: 'var(--color-forest-hover)' }}
           >
             {t('landing.footer.tagline', {}, { defaultValue: 'Your family, connected' })}
@@ -77,7 +95,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+    <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
       {mark}
     </Link>
   )

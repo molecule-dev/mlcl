@@ -95,7 +95,10 @@ function Pay() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('px', 6),
-        'bg-background text-foreground relative overflow-hidden',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <AmbientOrbs />
@@ -104,7 +107,15 @@ function Pay() {
           className={cm.cn(
             cm.w('full'),
             cm.sp('p', 8),
-            'relative z-10 max-w-[440px] rounded-3xl bg-surface border border-border shadow-2xl shadow-primary/10',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.maxW({ px: 440 }),
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 10),
           )}
         >
           <BrandWordmark as="span" size="sm" />
@@ -121,7 +132,7 @@ function Pay() {
             </p>
           </>
           <p className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.sp('mt', 6))}>
-            <Link to="/" className="hover:text-foreground">
+            <Link to="/" className={cm.when({ on: 'hover' }).textColor('foreground')}>
               {t('pay.about', { app: APP_NAME }, { defaultValue: 'Sent by a {{app}} traveler.' })}
             </Link>
           </p>
@@ -131,7 +142,15 @@ function Pay() {
           className={cm.cn(
             cm.w('full'),
             cm.sp('p', 8),
-            'relative z-10 max-w-[440px] rounded-3xl bg-surface border border-border shadow-2xl shadow-primary/10',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.maxW({ px: 440 }),
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 10),
           )}
         >
           <BrandWordmark as="span" size="sm" />
@@ -139,7 +158,7 @@ function Pay() {
             {t('pay.loading', {}, { defaultValue: 'Loading…' })}
           </p>
           <p className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.sp('mt', 6))}>
-            <Link to="/" className="hover:text-foreground">
+            <Link to="/" className={cm.when({ on: 'hover' }).textColor('foreground')}>
               {t('pay.about', { app: APP_NAME }, { defaultValue: 'Sent by a {{app}} traveler.' })}
             </Link>
           </p>
@@ -149,7 +168,15 @@ function Pay() {
           className={cm.cn(
             cm.w('full'),
             cm.sp('p', 8),
-            'relative z-10 max-w-[440px] rounded-3xl bg-surface border border-border shadow-2xl shadow-primary/10',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.maxW({ px: 440 }),
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 10),
           )}
           data-mol-id="pay-card"
         >
@@ -163,7 +190,7 @@ function Pay() {
                 cm.textSize('4xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 4),
-                'tabular-nums',
+                cm.tabularNumbers,
               )}
               data-mol-id="pay-amount"
             >
@@ -183,7 +210,11 @@ function Pay() {
                   cm.sp('mt', 6),
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-success/15 text-success border border-success/30',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('success', 15),
+                  cm.textColor('success'),
+                  cm.borderWidth(),
+                  cm.borderColor('success', undefined, 30),
                 )}
               >
                 {t('pay.paid', {}, { defaultValue: 'Paid. Thank you.' })}
@@ -210,12 +241,21 @@ function Pay() {
                       cm.w('full'),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-xl bg-surface-secondary border border-border text-foreground focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none tabular-nums',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-secondary'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.textColor('foreground'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
+                      cm.outline('none'),
+                      cm.tabularNumbers,
                     )}
                   />
                 </label>
                 {error ? (
-                  <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+                  <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                     {error}
                   </p>
                 ) : null}
@@ -227,7 +267,15 @@ function Pay() {
                     cm.roundedFull,
                     cm.fontWeight('bold'),
                     cm.sp('py', 3),
-                    'bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 disabled:opacity-50 transition-all',
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('secondary'),
+                    cm.textColor('white'),
+                    cm.shadow('lg'),
+                    cm.shadowColor('primary', 30),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.transition('all'),
                   )}
                 >
                   {t(
@@ -240,7 +288,7 @@ function Pay() {
             )}
           </>
           <p className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.sp('mt', 6))}>
-            <Link to="/" className="hover:text-foreground">
+            <Link to="/" className={cm.when({ on: 'hover' }).textColor('foreground')}>
               {t('pay.about', { app: APP_NAME }, { defaultValue: 'Sent by a {{app}} traveler.' })}
             </Link>
           </p>

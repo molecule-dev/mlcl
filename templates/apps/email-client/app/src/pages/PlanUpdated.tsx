@@ -91,7 +91,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary-dark',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary-dark'),
           )}
           aria-hidden="true"
         >
@@ -99,7 +104,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'planUpdated.description',
             { plan: planKey, appName: APP_NAME },

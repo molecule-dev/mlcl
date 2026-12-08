@@ -74,12 +74,18 @@ export function NuzzleLayout(): JSX.Element {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'min-h-[44px] rounded-md transition-colors',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('md'),
+          cm.transition('colors'),
           isActive
             ? // Container pair, not a primary tint under brand-colored text
               // (contrast — see the shared SidebarLayout's rationale).
-              'bg-primary-container text-on-primary-container'
-            : cm.cn('text-on-surface-variant', 'hover:bg-surface-container hover:text-on-surface'),
+              cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
         <span className="material-symbols-outlined" aria-hidden="true">
@@ -91,7 +97,7 @@ export function NuzzleLayout(): JSX.Element {
   })
 
   return (
-    <ResponsiveAppShell sidebarWidth="lg" className="antialiased">
+    <ResponsiveAppShell sidebarWidth="lg" className={cm.antialiased}>
       {/*
         Mobile top bar (<768px): brand + the shell-rendered menu trigger.
         The sidebar is unmounted below the breakpoint, so the brand needs
@@ -121,7 +127,7 @@ export function NuzzleLayout(): JSX.Element {
         header={brand}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         footer={<UserMenu />}
       >
         <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>{nav}</ul>

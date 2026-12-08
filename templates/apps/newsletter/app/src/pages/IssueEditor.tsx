@@ -221,16 +221,21 @@ function IssueEditor() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center' }),
         cm.sp('px', 6),
-        'pt-6 md:pt-10 pb-16 md:pb-24',
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('pt', 10),
+        cm.sp('pb', 16),
+        cm.when({ from: 'md' }).sp('pb', 24),
       )}
     >
-      <div className={cm.cn(cm.w('full'), 'max-w-[720px]', cm.stack(8))}>
+      <div className={cm.cn(cm.w('full'), cm.maxW({ px: 720 }), cm.stack(8))}>
         {/* Header + actions — stack on phones so Save/Publish never
               overlaps the heading. */}
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'md:flex-row md:items-center md:justify-between',
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.when({ from: 'md' }).justifyContent('between'),
           )}
         >
           <div>
@@ -238,7 +243,8 @@ function IssueEditor() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                "font-['Newsreader'] text-on-background",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-background'),
               )}
             >
               {routeId
@@ -249,7 +255,9 @@ function IssueEditor() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`issues.status_${status}`, {}, { defaultValue: status })}
@@ -274,7 +282,10 @@ function IssueEditor() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'bg-surface-container text-on-surface hover:bg-surface-container-high disabled:opacity-50',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               onClick={() => void handleSaveDraft()}
             >
@@ -290,7 +301,10 @@ function IssueEditor() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               onClick={() => void handlePublish()}
             >
@@ -301,7 +315,7 @@ function IssueEditor() {
 
         {/* Subject */}
         <div>
-          <label htmlFor="issue-subject" className="sr-only">
+          <label htmlFor="issue-subject" className={cm.srOnly}>
             {t('issueEditor.subjectLabel', {}, { defaultValue: 'Subject' })}
           </label>
           <input
@@ -314,8 +328,12 @@ function IssueEditor() {
               cm.sp('py', 3),
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              "font-['Newsreader']",
-              'bg-transparent border-b border-outline-variant focus:border-primary outline-none',
+              cm.fontFamily('Newsreader'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
             )}
             placeholder={t('issueEditor.subjectPlaceholder', {}, { defaultValue: 'Issue subject' })}
             value={subject}
@@ -325,7 +343,7 @@ function IssueEditor() {
 
         {/* Preview text */}
         <div>
-          <label htmlFor="issue-preview" className="sr-only">
+          <label htmlFor="issue-preview" className={cm.srOnly}>
             {t('issueEditor.previewLabel', {}, { defaultValue: 'Preview text' })}
           </label>
           <input
@@ -337,7 +355,11 @@ function IssueEditor() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'bg-transparent border-b border-outline-variant focus:border-primary outline-none',
+              cm.bgColor('transparent'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
             )}
             placeholder={t(
               'issueEditor.previewPlaceholder',
@@ -351,7 +373,7 @@ function IssueEditor() {
 
         {/* Markdown body */}
         <div>
-          <label htmlFor="issue-body" className="sr-only">
+          <label htmlFor="issue-body" className={cm.srOnly}>
             {t('issueEditor.bodyLabel', {}, { defaultValue: 'Body (markdown)' })}
           </label>
           <textarea
@@ -362,7 +384,13 @@ function IssueEditor() {
               cm.w('full'),
               cm.sp('p', 6),
               cm.textSize('base'),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary outline-none leading-relaxed',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
+              cm.lineHeight('relaxed'),
             )}
             placeholder={t(
               'issueEditor.bodyPlaceholder',
@@ -380,15 +408,24 @@ function IssueEditor() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'stretch', gap: 'sm' }),
             cm.sp('p', 6),
-            'md:flex-row md:items-center md:gap-4',
-            'rounded-xl bg-surface-container-low',
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.when({ from: 'md' }).gap(4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           <div className={cm.flex1}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('issueEditor.scheduleTitle', {}, { defaultValue: 'Schedule for later' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'issueEditor.scheduleHint',
                 {},
@@ -399,7 +436,7 @@ function IssueEditor() {
               )}
             </p>
           </div>
-          <label htmlFor="issue-schedule-at" className="sr-only">
+          <label htmlFor="issue-schedule-at" className={cm.srOnly}>
             {t('issueEditor.scheduleAtLabel', {}, { defaultValue: 'Send time' })}
           </label>
           <input
@@ -410,7 +447,12 @@ function IssueEditor() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'w-full md:w-auto rounded-lg bg-surface-container-lowest border border-outline-variant',
+              cm.w('full'),
+              cm.when({ from: 'md' }).w('auto'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
             )}
             value={scheduleAt}
             onChange={(e) => setScheduleAt(e.target.value)}
@@ -425,7 +467,10 @@ function IssueEditor() {
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'bg-secondary-container text-on-secondary-container hover:opacity-80 disabled:opacity-50',
+              cm.bgColor('secondary-container'),
+              cm.textColor('on-secondary-container'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={() => void handleSchedule()}
           >
@@ -438,7 +483,9 @@ function IssueEditor() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
               cm.textSize('sm'),
             )}
           >

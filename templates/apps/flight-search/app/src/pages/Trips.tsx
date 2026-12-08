@@ -113,7 +113,9 @@ export function Trips() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('trips.eyebrow', {}, { defaultValue: 'Your itineraries' })}
@@ -123,7 +125,8 @@ export function Trips() {
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('trips.heading', {}, { defaultValue: 'Trips' })}
@@ -136,10 +139,15 @@ export function Trips() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('trips.bookNew', {}, { defaultValue: 'Book new trip' })}
@@ -151,12 +159,12 @@ export function Trips() {
         // no retry handler; refetch happens on next mount).
         <LoadErrorBanner message={error} />
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('trips.loading', {}, { defaultValue: 'Loading itineraries…' })}
         </p>
       ) : trips.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 20), cm.textCenter)}>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
             {t('trips.empty', {}, { defaultValue: 'No trips yet — find your first deal.' })}
           </p>
           <Link
@@ -166,7 +174,13 @@ export function Trips() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.fontWeight('bold'),
-              'inline-block rounded-full bg-accent text-on-accent hover:bg-accent/90 transition-colors shadow-sm',
+              cm.display('inline-block'),
+              cm.cornerRadius('full'),
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.when({ on: 'hover' }).bgColor('accent', 90),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
             {t('trips.searchCta', {}, { defaultValue: 'Search flights' })}
@@ -181,7 +195,9 @@ export function Trips() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 4),
-                  'uppercase tracking-[0.25em] text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('status.upcoming', {}, { defaultValue: 'Upcoming' })}
@@ -201,12 +217,14 @@ export function Trips() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 4),
-                  'uppercase tracking-[0.25em] text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('trips.pastHeading', {}, { defaultValue: 'Past Trips' })}
                 <span
-                  className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                   aria-hidden="true"
                 >
                   expand_more

@@ -19,7 +19,13 @@ export function LandingTopNavBar() {
     <nav
       data-mol-id="public-nav"
       className={cm.cn(
-        'sticky top-0 z-50 backdrop-blur-md border-b border-outline-variant bg-background/85',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('background', 85),
       )}
     >
       <div
@@ -31,7 +37,7 @@ export function LandingTopNavBar() {
           cm.mxAuto,
         )}
       >
-        <Link to="/" data-mol-id="nav-brand" className={cm.cn('group shrink-0')}>
+        <Link to="/" data-mol-id="nav-brand" className={cm.cn('group', cm.flexShrink(0))}>
           <BrandWordmark size="md" />
         </Link>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -40,7 +46,18 @@ export function LandingTopNavBar() {
               to="/dashboard"
               data-mol-id="nav-dashboard"
               className={cm.cn(
-                'px-5 py-2 font-mono font-semibold text-sm rounded-lg bg-primary text-on-primary transition-all hover:bg-primary-light shadow-lg shadow-primary/25',
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).bgColor('primary-light'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 25),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -51,7 +68,11 @@ export function LandingTopNavBar() {
                 to="/login"
                 data-mol-id="nav-login"
                 className={cm.cn(
-                  'text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -60,7 +81,18 @@ export function LandingTopNavBar() {
                 to="/signup"
                 data-mol-id="nav-signup"
                 className={cm.cn(
-                  'px-5 py-2 font-mono font-semibold text-sm rounded-lg bg-primary text-on-primary transition-all hover:bg-primary-light shadow-lg shadow-primary/25',
+                  cm.sp('px', 5),
+                  cm.sp('py', 2),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).bgColor('primary-light'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 25),
                 )}
               >
                 {t('common.startFree', {}, { defaultValue: 'Start free' })}

@@ -185,7 +185,7 @@ export function NoteEditor() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 10), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 10), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -194,10 +194,10 @@ export function NoteEditor() {
   if (error && !page) {
     return (
       <div className={cm.cn(cm.sp('p', 10))}>
-        <p className={cm.cn('text-on-surface mb-3')}>{error}</p>
+        <p className={cm.cn(cm.textColor('on-surface'), cm.sp('mb', 3))}>{error}</p>
         <Link
           to="/notes"
-          className={cm.cn('text-primary font-semibold')}
+          className={cm.cn(cm.textColor('primary'), cm.fontWeight('semibold'))}
           onClick={(e) => {
             e.preventDefault()
             navigate('/notes')
@@ -212,21 +212,41 @@ export function NoteEditor() {
   if (!page) return null
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'row' }), 'min-h-full')}>
-      <div className={cm.cn(cm.flex1, 'min-w-0 px-6 py-10 lg:px-12 lg:py-14 bg-background')}>
-        <article className={cm.cn('mx-auto w-full max-w-[720px]')}>
+    <div className={cm.cn(cm.flex({ direction: 'row' }), cm.minH('full'))}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.minW(0),
+          cm.sp('px', 6),
+          cm.sp('py', 10),
+          cm.when({ from: 'lg' }).sp('px', 12),
+          cm.when({ from: 'lg' }).sp('py', 14),
+          cm.bgColor('background'),
+        )}
+      >
+        <article className={cm.cn(cm.sp('mx', 'auto'), cm.w('full'), cm.maxW({ px: 720 }))}>
           {workspace ? (
             <nav
               className={cm.cn(
                 cm.flex({ align: 'center', wrap: 'wrap' }),
-                'gap-1 text-[12px] text-on-surface-variant font-medium mb-6',
+                cm.gap(1),
+                cm.textSize({ px: 12 }),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('medium'),
+                cm.sp('mb', 6),
               )}
             >
-              <Link to="/notes" className={cm.cn('hover:text-on-surface transition-colors')}>
+              <Link
+                to="/notes"
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                )}
+              >
                 {workspace.name}
               </Link>
               <span aria-hidden="true">/</span>
-              <span className={cm.cn('text-on-surface font-semibold')}>
+              <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('semibold'))}>
                 {title || t('status.untitled', {}, { defaultValue: 'Untitled' })}
               </span>
             </nav>
@@ -239,11 +259,13 @@ export function NoteEditor() {
                   cm.w(12),
                   cm.h(12),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded-xl bg-primary/10 text-primary',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[28px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                   aria-hidden="true"
                 >
@@ -252,7 +274,11 @@ export function NoteEditor() {
               </span>
               <span
                 className={cm.cn(
-                  'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.32 }),
+                  cm.textColor('on-surface-variant'),
                 )}
                 data-testid="updated-label"
               >
@@ -270,14 +296,24 @@ export function NoteEditor() {
                 data-testid="pin-toggle"
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-11 w-11 rounded-full transition-colors',
+                  cm.h(11),
+                  cm.w(11),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   page.is_favorited
-                    ? 'text-warning hover:bg-warning/10'
-                    : 'text-on-surface-variant hover:text-warning hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.textColor('warning'),
+                        cm.when({ on: 'hover' }).bgColor('warning', 10),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('warning'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-[22px]"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}
                   style={{ fontVariationSettings: page.is_favorited ? "'FILL' 1" : "'FILL' 0" }}
                   aria-hidden="true"
                 >
@@ -309,8 +345,22 @@ export function NoteEditor() {
             aria-label={t('noteEditor.titleLabel', {}, { defaultValue: 'Note title' })}
             data-testid="note-title"
             className={cm.cn(
-              'mt-4 w-full bg-transparent border-0 rounded text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.1] text-on-surface placeholder:text-on-surface-variant/40',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              cm.sp('mt', 4),
+              cm.w('full'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.cornerRadius('default'),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.1 }),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 40),
+              cm.when({ on: 'focus-visible' }).outline(),
+              cm.when({ on: 'focus-visible' }).outline(2),
+              cm.when({ on: 'focus-visible' }).outlineOffset(2),
+              cm.when({ on: 'focus-visible' }).outlineColor('primary'),
             )}
             style={{ fontFamily: TITLE_FONT }}
           />
@@ -318,11 +368,21 @@ export function NoteEditor() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', wrap: 'wrap' }),
-              'gap-2 mt-4 text-[12px] text-on-surface-variant',
+              cm.gap(2),
+              cm.sp('mt', 4),
+              cm.textSize({ px: 12 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('inline-flex items-center gap-1 font-semibold')}>
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.fontWeight('semibold'),
+              )}
+            >
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 edit_note
               </span>
               <span data-testid="word-count">
@@ -343,8 +403,20 @@ export function NoteEditor() {
             data-testid="note-body"
             rows={18}
             className={cm.cn(
-              'mt-10 w-full bg-transparent border-0 rounded resize-y text-[17px] leading-[1.7] text-on-surface placeholder:text-on-surface-variant/50',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              cm.sp('mt', 10),
+              cm.w('full'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.cornerRadius('default'),
+              cm.resize('y'),
+              cm.textSize({ px: 17 }),
+              cm.lineHeight({ ratio: 1.7 }),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
+              cm.when({ on: 'focus-visible' }).outline(),
+              cm.when({ on: 'focus-visible' }).outline(2),
+              cm.when({ on: 'focus-visible' }).outlineOffset(2),
+              cm.when({ on: 'focus-visible' }).outlineColor('primary'),
             )}
             style={{ fontFamily: TITLE_FONT }}
           />
@@ -355,7 +427,11 @@ export function NoteEditor() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.sp('mt', 4),
-                'rounded-xl border border-error/40 bg-error/5 text-on-surface',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.bgColor('error', 5),
+                cm.textColor('on-surface'),
               )}
             >
               {error}

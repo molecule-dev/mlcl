@@ -47,9 +47,15 @@ function CartRecommendationsSection() {
   if (products.length === 0) return null
 
   return (
-    <section className={cm.cn('mt-24')}>
+    <section className={cm.cn(cm.sp('mt', 24))}>
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 8))}>
-        <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold text-foreground')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('foreground'),
+          )}
+        >
           {t('cartRecommendations.heading', {}, { defaultValue: 'You May Also Like' })}
         </h2>
         <Link
@@ -57,28 +63,48 @@ function CartRecommendationsSection() {
             cm.textPrimary,
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'hover:underline',
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
           to="/search"
         >
           {t('cartRecommendations.viewAll', {}, { defaultValue: 'View All Recommendations' })}
         </Link>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {products.map((p) => (
           <Link
             key={p.id}
             to={`/product/${p.id}`}
             className={cm.cn(
-              'block bg-surface rounded-lg shadow-sm border border-border overflow-hidden hover:shadow-md transition-shadow',
+              cm.display('block'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('lg'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.overflow('hidden'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
             )}
           >
-            <div className={cm.cn('aspect-square bg-surface-secondary overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.aspectRatio('square'),
+                cm.bgColor('surface-secondary'),
+                cm.overflow('hidden'),
+              )}
+            >
               {p.thumbnails && p.thumbnails[0] ? (
                 <img
                   alt={p.name}
                   src={p.thumbnails[0]}
-                  className={cm.cn('w-full h-full object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 />
               ) : null}
             </div>
@@ -87,7 +113,8 @@ function CartRecommendationsSection() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-foreground line-clamp-2',
+                  cm.textColor('foreground'),
+                  cm.lineClamp(2),
                 )}
               >
                 {p.name}

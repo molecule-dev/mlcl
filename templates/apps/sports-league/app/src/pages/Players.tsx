@@ -166,17 +166,40 @@ export function Players() {
   }, [players, position, search])
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('players.eyebrow', {}, { defaultValue: 'Roster directory' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('players.title', {}, { defaultValue: 'Players' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'players.subtitle',
             {},
@@ -190,7 +213,11 @@ export function Players() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
-            'rounded-full bg-surface-container-lowest border border-outline-variant/40 w-fit',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.w('fit'),
           )}
         >
           {POSITIONS.map((p) => (
@@ -203,10 +230,14 @@ export function Players() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 position === p
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'text-on-surface-variant hover:bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
             >
               {p}
@@ -218,12 +249,17 @@ export function Players() {
             cm.flex({ align: 'center' }),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-full bg-surface-container-lowest border border-outline-variant/40 max-w-md flex-1',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.maxW('md'),
+            cm.flexFactor(1),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-on-surface-variant mr-3')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'), cm.sp('mr', 3))}
           >
             search
           </span>
@@ -233,81 +269,140 @@ export function Players() {
             placeholder={t('players.searchPlaceholder', {}, { defaultValue: 'Search by name…' })}
             className={cm.cn(
               cm.w('full'),
-              'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
             )}
           />
         </div>
       </div>
 
       <div
-        className={cm.cn('overflow-x-auto rounded-2xl border border-outline-variant/40 bg-surface')}
+        className={cm.cn(
+          cm.overflow('auto', 'x'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+        )}
       >
-        <table className={cm.cn(cm.w('full'), 'min-w-[560px]')}>
+        <table className={cm.cn(cm.w('full'), cm.minW({ px: 560 }))}>
           <thead
             style={{ backgroundColor: 'var(--color-secondary)' }}
-            className={cm.cn('text-on-secondary')}
+            className={cm.cn(cm.textColor('on-secondary'))}
           >
             <tr>
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-left',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textAlign('left'),
                 )}
               >
                 {t('players.colName', {}, { defaultValue: 'Player' })}
               </th>
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-left',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textAlign('left'),
                 )}
               >
                 {t('nav.team', {}, { defaultValue: 'Team' })}
               </th>
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-left',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.textAlign('left'),
                 )}
               >
                 {t('players.colPos', {}, { defaultValue: 'Pos' })}
               </th>
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-right',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('players.colGoals', {}, { defaultValue: 'G' })}
               </th>
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-right',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('players.colAssists', {}, { defaultValue: 'A' })}
               </th>
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-right',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('players.colPoints', {}, { defaultValue: 'PTS' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {visible.map((p) => (
               <tr
                 key={p.id}
-                className={cm.cn('hover:bg-surface-container-lowest transition-colors')}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+                  cm.transition('colors'),
+                )}
               >
-                <td className={cm.cn('px-4 py-3')}>
+                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
                       aria-hidden="true"
-                      className={cm.cn('inline-block w-2 h-8 rounded-full')}
+                      className={cm.cn(
+                        cm.display('inline-block'),
+                        cm.w(2),
+                        cm.h(8),
+                        cm.cornerRadius('full'),
+                      )}
                       style={{ backgroundColor: p.team_color ?? 'var(--color-primary)' }}
                     />
                     <Link
                       to={`/players/${p.id}`}
-                      className={cm.cn('text-sm font-bold text-on-surface hover:text-primary')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      )}
                     >
                       {p.name}
                     </Link>
@@ -315,33 +410,65 @@ export function Players() {
                 </td>
                 <td
                   className={cm.cn(
-                    'px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {p.team_abbr ?? '—'}
                 </td>
                 <td
                   className={cm.cn(
-                    'px-3 py-3 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {p.position ?? '—'}
                 </td>
                 <td
-                  className={cm.cn('px-3 py-3 text-sm tabular-nums text-right text-on-surface')}
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('on-surface'),
+                  )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
                   {p.goals ?? 0}
                 </td>
                 <td
-                  className={cm.cn('px-3 py-3 text-sm tabular-nums text-right text-on-surface')}
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('on-surface'),
+                  )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
                   {p.assists ?? 0}
                 </td>
                 <td
                   className={cm.cn(
-                    'px-4 py-3 text-base font-extrabold tabular-nums text-right text-primary',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('primary'),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
@@ -357,7 +484,7 @@ export function Players() {
                     cm.sp('py', 12),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('players.empty', {}, { defaultValue: 'No players match those filters.' })}

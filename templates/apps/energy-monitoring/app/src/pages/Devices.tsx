@@ -111,21 +111,21 @@ export function Devices() {
       label: 'Total draw right now',
       value: `${draw.toLocaleString()} W`,
       icon: 'electric_bolt',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
     {
       key: 'production',
       label: 'Producing right now',
       value: `${production.toLocaleString()} W`,
       icon: 'solar_power',
-      tint: 'text-warning',
+      tint: cm.textColor('warning'),
     },
     {
       key: 'export',
       label: 'Online circuits',
       value: `${onlineCount}/${items.length}`,
       icon: 'sensors',
-      tint: 'text-success',
+      tint: cm.textColor('success'),
     },
   ]
 
@@ -197,15 +197,17 @@ export function Devices() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('devices.eyebrow', {}, { defaultValue: 'Connected meters' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('devices.heading', {}, { defaultValue: 'Devices & circuits' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'devices.subheading',
             { appName: APP_NAME },
@@ -223,7 +225,10 @@ export function Devices() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-error-container text-on-error-container rounded-xl text-sm',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -248,10 +253,16 @@ export function Devices() {
                 cm.roundedFull,
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest transition-all',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
                 filter === f.key
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
             >
               {t(`devices.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -269,11 +280,21 @@ export function Devices() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 transition-all',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('all'),
             )}
           >
             <span
-              className={'material-symbols-outlined text-base align-middle mr-1'}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               add
@@ -290,11 +311,21 @@ export function Devices() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest bg-surface-container text-on-surface hover:bg-surface-container-high transition-all',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('all'),
             )}
           >
             <span
-              className={'material-symbols-outlined text-base align-middle mr-1'}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               notifications
@@ -308,14 +339,28 @@ export function Devices() {
         <form
           data-mol-id="devices-add-form"
           onSubmit={submitAdd}
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl', cm.stack(4))}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.stack(4),
+          )}
         >
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             <label className={cm.stack(2)}>
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -333,7 +378,13 @@ export function Devices() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none transition-colors',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
@@ -341,7 +392,10 @@ export function Devices() {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.type', {}, { defaultValue: 'Type' })}
@@ -353,7 +407,12 @@ export function Devices() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
                 )}
               >
                 {METER_TYPES.map((m) => (
@@ -367,7 +426,10 @@ export function Devices() {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('devices.field.location', {}, { defaultValue: 'Location' })}
@@ -385,7 +447,13 @@ export function Devices() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none transition-colors',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
@@ -394,7 +462,7 @@ export function Devices() {
             <p
               data-mol-id="devices-add-error"
               role="alert"
-              className={cm.cn(cm.textSize('sm'), 'text-error')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
             >
               {addError}
             </p>
@@ -409,7 +477,12 @@ export function Devices() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {addBusy
@@ -426,7 +499,9 @@ export function Devices() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('devices.loading', {}, { defaultValue: 'Polling each meter\u2026' })}
@@ -437,7 +512,9 @@ export function Devices() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -452,7 +529,9 @@ export function Devices() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('devices.noResults', {}, { defaultValue: 'No circuits match this filter.' })}
@@ -461,7 +540,7 @@ export function Devices() {
         <div data-mol-id="devices-list" className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           {filtered.map((d) => (
             <div key={d.id} className={cm.cn(cm.flex({ align: 'stretch', gap: 'sm' }), 'group')}>
-              <div className={cm.cn('flex-1 min-w-0')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                 <DeviceWattageRow device={d} />
               </div>
               <button
@@ -473,7 +552,15 @@ export function Devices() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors disabled:opacity-50',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {busyId === d.id

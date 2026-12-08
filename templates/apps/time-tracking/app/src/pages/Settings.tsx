@@ -217,22 +217,48 @@ export function Settings() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1200px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}
       data-test="settings-page"
     >
       <section className={cm.stack(2)}>
-        <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-blue-600')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('blue-600'),
+          )}
+        >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6 items-start')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
         <aside
           className={cm.cn(
-            'lg:col-span-3 bg-surface rounded-2xl shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(3),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('p', 3),
             cm.stack(1),
           )}
@@ -248,10 +274,22 @@ export function Settings() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg transition-colors text-left',
+                cm.cornerRadius('lg'),
+                cm.transition('colors'),
+                cm.textAlign('left'),
                 section === s.key
-                  ? 'bg-blue-50 text-blue-700 border-l-[3px] border-blue-500 -ml-[3px]'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('blue-50'),
+                      cm.textColor('blue-700'),
+                      cm.borderWidth({ px: 3 }, 'left'),
+                      cm.borderColor('blue-500'),
+                      cm.sp('ml', { px: -3 }),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               data-test={`settings-tab-${s.key}`}
             >
@@ -263,7 +301,14 @@ export function Settings() {
           ))}
         </aside>
 
-        <div className={cm.cn('lg:col-span-9 grid grid-cols-1 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(9),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.gap(6),
+          )}
+        >
           {section === 'profile' && (
             <Card title={t('settings.profile.title', {}, { defaultValue: 'Profile' })}>
               <form
@@ -274,7 +319,14 @@ export function Settings() {
                 className={cm.stack(4)}
                 data-test="profile-form"
               >
-                <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.gap(4),
+                  )}
+                >
                   <Field
                     label={t('form.displayName', {}, { defaultValue: 'Display name' })}
                     value={profile.name ?? ''}
@@ -296,10 +348,14 @@ export function Settings() {
                   />
                 </div>
                 {profileError && (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-rose-600')}>{profileError}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('rose-600'))}>
+                    {profileError}
+                  </p>
                 )}
                 {profileMsg && (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-emerald-600')}>{profileMsg}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('emerald-600'))}>
+                    {profileMsg}
+                  </p>
                 )}
                 <div>
                   <button
@@ -310,7 +366,12 @@ export function Settings() {
                       cm.sp('py', 2.5),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'rounded-xl bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface transition-colors disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('inverse-surface'),
+                      cm.textColor('inverse-on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                     data-test="profile-save"
                   >
@@ -325,7 +386,13 @@ export function Settings() {
 
           {section === 'language' && (
             <Card title={t('footer.language', {}, { defaultValue: 'Language' })}>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mb', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -346,7 +413,14 @@ export function Settings() {
                 className={cm.stack(4)}
                 data-test="password-form"
               >
-                <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.gap(4),
+                  )}
+                >
                   <Field
                     label={t('settings.security.current', {}, { defaultValue: 'Current password' })}
                     value={pwCurrent}
@@ -362,8 +436,12 @@ export function Settings() {
                     testId="password-new"
                   />
                 </div>
-                {pwError && <p className={cm.cn(cm.textSize('sm'), 'text-rose-600')}>{pwError}</p>}
-                {pwMsg && <p className={cm.cn(cm.textSize('sm'), 'text-emerald-600')}>{pwMsg}</p>}
+                {pwError && (
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('rose-600'))}>{pwError}</p>
+                )}
+                {pwMsg && (
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('emerald-600'))}>{pwMsg}</p>
+                )}
                 <div>
                   <button
                     type="submit"
@@ -373,7 +451,12 @@ export function Settings() {
                       cm.sp('py', 2.5),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'rounded-xl bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface transition-colors disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('inverse-surface'),
+                      cm.textColor('inverse-on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                     data-test="password-save"
                   >
@@ -398,7 +481,11 @@ export function Settings() {
                     cm.sp('p', 3),
                     cm.sp('mb', 4),
                     cm.textSize('sm'),
-                    'text-rose-700 bg-rose-50 border border-rose-200 rounded-lg',
+                    cm.textColor('rose-700'),
+                    cm.bgColor('rose-50'),
+                    cm.borderWidth(),
+                    cm.borderColor('rose-200'),
+                    cm.cornerRadius('lg'),
                   )}
                   data-test="billing-error"
                 >
@@ -406,7 +493,7 @@ export function Settings() {
                 </p>
               )}
               {billingLoading ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('settings.billing.loading', {}, { defaultValue: 'Loading billing…' })}
                 </p>
               ) : (
@@ -414,25 +501,41 @@ export function Settings() {
                   <div
                     className={cm.cn(
                       cm.sp('p', 4),
-                      'rounded-xl border border-outline-variant bg-surface-container',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container'),
                     )}
                     data-test="billing-status"
                   >
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'uppercase tracking-widest font-bold text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
                     </p>
                     <p
-                      className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('xl'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {status?.name ?? t('nav.free', {}, { defaultValue: 'Free' })}
                     </p>
                     {status?.expiresAt && (
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('mt', 1),
+                        )}
+                      >
                         {status.autoRenews
                           ? t(
                               'settings.billing.renewsOn',
@@ -468,14 +571,26 @@ export function Settings() {
                         variant="outline"
                         color="secondary"
                         size="sm"
-                        className={cm.cn(cm.sp('mt', 3), 'rounded-full uppercase tracking-widest')}
+                        className={cm.cn(
+                          cm.sp('mt', 3),
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                        )}
                         data-mol-id="billing-cancel"
                         data-test="billing-cancel"
                       />
                     )}
                   </div>
 
-                  <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gridColumns(1),
+                      cm.when({ from: 'sm' }).gridColumns(3),
+                      cm.gap(4),
+                    )}
+                  >
                     {monthlyTiers.map(({ tier, monthly }) => {
                       const isFreeTier = tier.key === 'free'
                       const current =
@@ -490,10 +605,20 @@ export function Settings() {
                           className={cm.cn(
                             cm.sp('p', 5),
                             cm.stack(3),
-                            'rounded-xl border-2 transition-all',
+                            cm.cornerRadius('xl'),
+                            cm.borderWidth(2),
+                            cm.transition('all'),
                             current
-                              ? 'border-blue-500 bg-blue-50/40 shadow-md'
-                              : 'border-outline-variant hover:border-outline bg-surface',
+                              ? cm.cn(
+                                  cm.borderColor('blue-500'),
+                                  cm.bgColor('blue-50', 40),
+                                  cm.shadow('md'),
+                                )
+                              : cm.cn(
+                                  cm.borderColor('outline-variant'),
+                                  cm.when({ on: 'hover' }).borderColor('outline'),
+                                  cm.bgColor('surface'),
+                                ),
                           )}
                           data-test={`billing-tier-${tier.key}`}
                         >
@@ -502,7 +627,7 @@ export function Settings() {
                               className={cm.cn(
                                 cm.textSize('lg'),
                                 cm.fontWeight('bold'),
-                                'text-on-surface',
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {tier.name}
@@ -510,7 +635,17 @@ export function Settings() {
                             {current && (
                               <span
                                 className={cm.cn(
-                                  'px-2 h-5 inline-flex items-center rounded-full text-[10px] font-black uppercase tracking-widest bg-primary text-on-primary',
+                                  cm.sp('px', 2),
+                                  cm.h(5),
+                                  cm.display('inline-flex'),
+                                  cm.alignItems('center'),
+                                  cm.cornerRadius('full'),
+                                  cm.textSize({ px: 10 }),
+                                  cm.fontWeight('black'),
+                                  cm.textTransform('uppercase'),
+                                  cm.letterSpacing('widest'),
+                                  cm.bgColor('primary'),
+                                  cm.textColor('on-primary'),
                                 )}
                               >
                                 {t('nav.current', {}, { defaultValue: 'Current' })}
@@ -520,13 +655,21 @@ export function Settings() {
                           <p
                             className={cm.cn(
                               cm.textSize('3xl'),
-                              'font-extrabold tabular-nums font-mono text-on-surface',
+                              cm.fontWeight('extrabold'),
+                              cm.tabularNumbers,
+                              cm.fontFamily('mono'),
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {monthly?.price ?? (isFreeTier ? '$0/mo' : '—')}
                           </p>
                           {tier.description && (
-                            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('sm'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {tier.description}
                             </p>
                           )}
@@ -538,11 +681,11 @@ export function Settings() {
                                   className={cm.cn(
                                     cm.flex({ align: 'center', gap: 'xs' }),
                                     cm.textSize('sm'),
-                                    'text-on-surface-variant',
+                                    cm.textColor('on-surface-variant'),
                                   )}
                                 >
                                   <span
-                                    className={cm.cn('material-symbols-outlined text-emerald-500')}
+                                    className={cm.cn(cm.iconGlyphFont, cm.textColor('emerald-500'))}
                                   >
                                     check
                                   </span>
@@ -562,10 +705,19 @@ export function Settings() {
                                 cm.sp('py', 2),
                                 cm.fontWeight('bold'),
                                 cm.textSize('sm'),
-                                'rounded-xl transition-colors disabled:opacity-60',
+                                cm.cornerRadius('xl'),
+                                cm.transition('colors'),
+                                cm.when({ on: 'disabled' }).opacity(60),
                                 current
-                                  ? 'bg-surface-container text-on-surface'
-                                  : 'bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface',
+                                  ? cm.cn(
+                                      cm.bgColor('surface-container'),
+                                      cm.textColor('on-surface'),
+                                    )
+                                  : cm.cn(
+                                      cm.bgColor('inverse-surface'),
+                                      cm.textColor('inverse-on-surface'),
+                                      cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+                                    ),
                               )}
                               data-test={`billing-cta-${tier.key}`}
                             >
@@ -594,12 +746,16 @@ export function Settings() {
           )}
         </div>
       </section>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -616,12 +772,19 @@ export function Settings() {
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <h2
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'text-on-surface',
+          cm.textColor('on-surface'),
           cm.sp('mb', 5),
         )}
       >
@@ -651,7 +814,13 @@ function Field({
   return (
     <label className={cm.cn(cm.stack(1), cm.flex1)}>
       <span
-        className={cm.cn('text-[10px] uppercase tracking-widest font-bold text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.fontWeight('bold'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
       </span>
@@ -665,8 +834,16 @@ function Field({
           cm.sp('px', 4),
           cm.sp('py', 2.5),
           cm.textSize('sm'),
-          'rounded-lg border border-outline-variant focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all',
-          readOnly ? 'bg-surface-container text-on-surface-variant' : 'bg-surface',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('blue-500', 30),
+          cm.transition('all'),
+          readOnly
+            ? cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
+            : cm.bgColor('surface'),
         )}
       />
     </label>

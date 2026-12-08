@@ -41,32 +41,44 @@ export function BrandWordmark({
   subtitle?: string
 }) {
   const cm = getClassMap()
-  const iconSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const iconSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined text-primary shrink-0', iconSize)}
+        className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.flexShrink(0), iconSize)}
         style={{ fontVariationSettings: "'FILL' 1" }}
       >
         landscape
       </span>
-      <span className={cm.cn('flex flex-col min-w-0')}>
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
-            'truncate font-bold tracking-tighter leading-none',
+            cm.textTruncate,
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight('none'),
             textSize,
-            invert ? 'text-white' : 'text-on-surface',
+            invert ? cm.textColor('white') : cm.textColor('on-surface'),
           )}
         >
           {APP_NAME}
         </span>
         {subtitle ? (
-          <span className={cm.cn('truncate text-xs text-on-surface-variant mt-0.5')}>
+          <span
+            className={cm.cn(
+              cm.textTruncate,
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 0.5),
+            )}
+          >
             {subtitle}
           </span>
         ) : null}
@@ -75,7 +87,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

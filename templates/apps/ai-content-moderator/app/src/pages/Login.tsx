@@ -56,9 +56,16 @@ export function Login() {
       heading={t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
       subheading={t('login.subheading', {}, { defaultValue: 'Sign in to the moderation console' })}
       footer={
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('login.noAccount', {}, { defaultValue: 'Need access?' })}{' '}
-          <Link className={cm.cn('text-primary font-semibold hover:underline')} to="/signup">
+          <Link
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+            to="/signup"
+          >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </Link>
         </p>
@@ -88,7 +95,12 @@ export function Login() {
             </FieldLabel>
             <Link
               to="/forgot-password"
-              className={cm.cn('text-xs font-semibold text-primary hover:underline')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
             </Link>
@@ -134,7 +146,13 @@ function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor:
     <label
       htmlFor={htmlFor}
       className={cm.cn(
-        'block text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-2',
+        cm.display('block'),
+        cm.textSize({ px: 11 }),
+        cm.fontWeight('bold'),
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.sp('mb', 2),
       )}
     >
       {children}
@@ -148,7 +166,20 @@ function AuthInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={cm.cn(
-        'w-full bg-surface-container-low border-0 border-b-2 border-transparent focus:border-primary focus:outline-none text-on-surface text-base px-4 py-3 rounded-lg transition-colors auth-input-hint',
+        cm.w('full'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(0),
+        cm.borderWidth(2, 'bottom'),
+        cm.borderColor('transparent'),
+        cm.when({ on: 'focus' }).borderColor('primary'),
+        cm.when({ on: 'focus' }).outline('none'),
+        cm.textColor('on-surface'),
+        cm.textSize('base'),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.cornerRadius('lg'),
+        cm.transition('colors'),
+        'auth-input-hint',
       )}
     />
   )
@@ -160,7 +191,14 @@ function FormErrorMessage({ children }: { children: React.ReactNode }) {
     <div
       role="alert"
       className={cm.cn(
-        'rounded-lg bg-error-container/40 border border-error/40 text-on-error-container px-4 py-3 text-sm',
+        cm.cornerRadius('lg'),
+        cm.bgColor('error-container', 40),
+        cm.borderWidth(),
+        cm.borderColor('error', undefined, 40),
+        cm.textColor('on-error-container'),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.textSize('sm'),
       )}
     >
       {children}
@@ -181,7 +219,25 @@ function SubmitButton({
       type="submit"
       disabled={submitting}
       className={cm.cn(
-        'w-full bg-gradient-to-br from-primary to-primary-container text-white font-bold text-sm uppercase tracking-wide px-6 py-4 rounded-lg hover:shadow-[0_8px_16px_rgba(249,115,22,0.2)] transition-all mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+        cm.w('full'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('white'),
+        cm.fontWeight('bold'),
+        cm.textSize('sm'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wide'),
+        cm.sp('px', 6),
+        cm.sp('py', 4),
+        cm.cornerRadius('lg'),
+        cm
+          .when({ on: 'hover' })
+          .shadow({ x: 0, y: 8, blur: 16, color: { rgb: [249, 115, 22], alpha: 0.2 } }),
+        cm.transition('all'),
+        cm.sp('mt', 2),
+        cm.when({ on: 'disabled' }).opacity(60),
+        cm.when({ on: 'disabled' }).cursor('not-allowed'),
       )}
     >
       {children}

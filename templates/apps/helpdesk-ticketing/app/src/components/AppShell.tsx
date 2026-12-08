@@ -44,14 +44,23 @@ function ShellBrand() {
         cm.flex({ direction: 'col', gap: 1 }),
       )}
     >
-      <span className={cm.cn(cm.textSize('2xl'), cm.textPrimary, 'font-black tracking-tighter')}>
+      <span
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.textPrimary,
+          cm.fontWeight('black'),
+          cm.letterSpacing('tighter'),
+        )}
+      >
         {t('sideNavBar.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </span>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'text-foreground-secondary tracking-tight uppercase',
+          cm.textColor('foreground-secondary'),
+          cm.letterSpacing('tight'),
+          cm.textTransform('uppercase'),
         )}
       >
         {t('sideNavBar.productTagline', {}, { defaultValue: 'Support Desk' })}
@@ -115,14 +124,22 @@ function ShellNavLinks() {
               cm.flex({ align: 'center', gap: 3 }),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'transition-colors duration-200',
+              cm.transition('colors'),
+              cm.duration(200),
               active
                 ? cm.cn(
                     cm.textPrimary,
                     cm.fontWeight('bold'),
-                    'border-r-2 border-primary hover:bg-border/50 scale-[0.98]',
+                    cm.borderWidth(2, 'right'),
+                    cm.borderColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('border', 50),
+                    cm.scale({ ratio: 0.98 }),
                   )
-                : 'text-foreground-secondary hover:text-foreground hover:bg-border/50',
+                : cm.cn(
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('foreground'),
+                    cm.when({ on: 'hover' }).bgColor('border', 50),
+                  ),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon={link.icon}>
@@ -132,7 +149,8 @@ function ShellNavLinks() {
               className={cm.cn(
                 cm.fontWeight('medium'),
                 cm.textSize('sm'),
-                "font-['Inter'] tracking-tight",
+                cm.fontFamily('Inter'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t(link.labelKey, {}, { defaultValue: link.fallback })}
@@ -199,18 +217,22 @@ export default function AppShell({ topBar, mobileTitle, contentMolId, children }
   const nav = <ShellNavLinks />
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className={cm.cn('md:flex-wrap')}>
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.when({ from: 'md' }).flexWrap('wrap'))}
+    >
       {topBar}
       {mobileTitle ? (
         <ResponsiveAppShell.TopBar
           mobileOnly
-          className="w-full"
+          className={cm.w('full')}
           brand={
             <span
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'text-on-surface truncate',
+                cm.textColor('on-surface'),
+                cm.textTruncate,
               )}
             >
               {mobileTitle}

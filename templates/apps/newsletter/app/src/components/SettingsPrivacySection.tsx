@@ -19,15 +19,25 @@ function SettingsPrivacySection({
     <section
       className={cm.cn(
         cm.grid({ cols: 1, gap: 'none' }),
-        'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+        cm.when({ from: 'md' }).gridColumns(12),
+        cm.alignItems('start'),
+        cm.columnGap(10),
+        cm.rowGap(6),
       )}
     >
       <div className={cm.fvf71e6921}>
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+        <h3
+          className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.fontFamily('headline'))}
+        >
           {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
         </h3>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant font-label')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('label'),
+          )}
         >
           {t(
             'settingsPrivacySection.description',
@@ -40,25 +50,35 @@ function SettingsPrivacySection({
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(6),
-          'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+          cm.when({ from: 'md' }).columnSpan(8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          'editorial-shadow',
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('py', 2),
-            'border-b border-surface-container-low',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container-low'),
           )}
         >
           <div>
-            <p className={cm.cn(cm.fontWeight('medium'), 'font-label text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'settingsPrivacySection.profileVisibilityLabel',
                 {},
                 { defaultValue: 'Public Profile Visibility' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsPrivacySection.profileVisibilityHint',
                 {},
@@ -79,14 +99,20 @@ function SettingsPrivacySection({
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}>
           <div>
-            <p className={cm.cn(cm.fontWeight('medium'), 'font-label text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'settingsPrivacySection.showEmailLabel',
                 {},
                 { defaultValue: 'Show Email on Profile' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsPrivacySection.showEmailHint',
                 {},

@@ -112,22 +112,23 @@ function Unsubscribe() {
       )}
     >
       {state === 'working' ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading...' })}
         </p>
       ) : state === 'done' ? (
         <>
-          <div className={cm.cn(cm.stack(4), 'text-center max-w-md')}>
+          <div className={cm.cn(cm.stack(4), cm.textAlign('center'), cm.maxW('md'))}>
             <h1
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-black',
-                "font-['Newsreader'] text-on-background",
+                cm.fontWeight('black'),
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-background'),
               )}
             >
               {t('unsubscribe.doneTitle', {}, { defaultValue: "You're unsubscribed." })}
             </h1>
-            <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
               {t(
                 'unsubscribe.doneBody',
                 {},
@@ -141,7 +142,7 @@ function Unsubscribe() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
-                'text-tertiary',
+                cm.textColor('tertiary'),
               )}
             >
               <span className={cm.fv5b245ffa} aria-hidden>
@@ -166,18 +167,19 @@ function Unsubscribe() {
               {},
               { defaultValue: 'Granular Delivery Rhythm' },
             )}
-            className={cm.cn(cm.stack(4), 'w-full max-w-2xl text-left')}
+            className={cm.cn(cm.stack(4), cm.w('full'), cm.maxW('2xl'), cm.textAlign('left'))}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('semibold'),
-                "font-['Newsreader'] text-on-background",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-background'),
               )}
             >
               {t('unsubscribe.rhythm.title', {}, { defaultValue: 'Granular Delivery Rhythm' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'unsubscribe.rhythm.intro',
                 {},
@@ -187,7 +189,12 @@ function Unsubscribe() {
                 },
               )}
             </p>
-            <ul className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+            <ul
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'md' }),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
+            >
               {DELIVERY_CHANNELS.map((c) => (
                 <li
                   key={c.id}
@@ -195,12 +202,20 @@ function Unsubscribe() {
                   className={cm.cn(
                     cm.stack(1),
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface-container-highest'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'self-start px-2 py-0.5 rounded bg-surface-container text-tertiary',
+                      cm.alignSelf('start'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('tertiary'),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
                     )}
@@ -211,12 +226,12 @@ function Unsubscribe() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(c.titleKey, {}, { defaultValue: c.titleDefault })}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(c.bodyKey, {}, { defaultValue: c.bodyDefault })}
                   </p>
                 </li>
@@ -226,7 +241,17 @@ function Unsubscribe() {
               data-mol-id="unsubscribe-resubscribe"
               to="/"
               className={cm.cn(
-                'self-start inline-flex items-center gap-2 rounded-full bg-surface-container text-on-surface px-5 py-2.5 hover:bg-surface-container-high transition-colors',
+                cm.alignSelf('start'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
               )}
@@ -240,8 +265,9 @@ function Unsubscribe() {
           <h1
             className={cm.cn(
               cm.textSize('2xl'),
-              'font-black',
-              "font-['Newsreader'] text-on-background",
+              cm.fontWeight('black'),
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
             )}
           >
             {t('unsubscribe.errorTitle', {}, { defaultValue: 'That link is not valid.' })}
@@ -249,8 +275,9 @@ function Unsubscribe() {
           <p
             className={cm.cn(
               cm.textSize('base'),
-              'text-on-surface-variant',
-              'text-center max-w-md',
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
+              cm.maxW('md'),
             )}
           >
             {t(
@@ -261,7 +288,14 @@ function Unsubscribe() {
           </p>
         </>
       )}
-      <SafeLink to="/" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+      <SafeLink
+        to="/"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         {t('publicIssue.backHome', {}, { defaultValue: 'Back to the publication' })}
       </SafeLink>
     </main>

@@ -186,20 +186,23 @@ function KeyValueEditor({
     onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   }
   return (
-    <div className={cm.cn('flex flex-col gap-2')} data-mol-id="kv-editor">
+    <div
+      className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}
+      data-mol-id="kv-editor"
+    >
       {/* Visually-hidden column headers keep the inputs labelled for screen readers. */}
-      <div className={cm.cn('sr-only')}>
+      <div className={cm.cn(cm.srOnly)}>
         <span>{keyLabel}</span>
         <span>{valueLabel}</span>
       </div>
       {rows.map((row) => (
-        <div key={row.id} className={cm.cn('flex items-center gap-2')}>
+        <div key={row.id} className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <input
             type="checkbox"
             checked={row.enabled}
             onChange={(e) => update(row.id, { enabled: e.target.checked })}
             aria-label={`${keyLabel}: ${row.key || keyPlaceholder} — enabled`}
-            className={cm.cn('h-4 w-4 shrink-0 accent-current')}
+            className={cm.cn(cm.h(4), cm.w(4), cm.flexShrink(0), cm.accentColor('current'))}
             style={{ accentColor: 'var(--color-primary)' }}
           />
           <input
@@ -208,7 +211,16 @@ function KeyValueEditor({
             onChange={(e) => update(row.id, { key: e.target.value })}
             placeholder={keyPlaceholder}
             aria-label={keyLabel}
-            className={cm.cn('min-w-0 flex-1 px-2 py-2 rounded-md font-mono text-xs outline-none')}
+            className={cm.cn(
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.sp('px', 2),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.outline('none'),
+            )}
             style={{
               backgroundColor: 'var(--color-background)',
               color: 'var(--color-text-primary)',
@@ -222,7 +234,14 @@ function KeyValueEditor({
             placeholder={valuePlaceholder}
             aria-label={valueLabel}
             className={cm.cn(
-              'min-w-0 flex-[1.4] px-2 py-2 rounded-md font-mono text-xs outline-none',
+              cm.minW(0),
+              cm.flexFactor(1.4),
+              cm.sp('px', 2),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.outline('none'),
             )}
             style={{
               backgroundColor: 'var(--color-background)',
@@ -235,11 +254,19 @@ function KeyValueEditor({
             onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
             aria-label={removeLabel}
             className={cm.cn(
-              'shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-md transition-colors hover:opacity-80',
+              cm.flexShrink(0),
+              cm.h(9),
+              cm.w(9),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('md'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               delete
             </span>
           </button>
@@ -249,11 +276,24 @@ function KeyValueEditor({
         type="button"
         onClick={() => onChange([...rows, emptyRow()])}
         className={cm.cn(
-          'self-start inline-flex items-center gap-1 px-3 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:opacity-80',
+          cm.alignSelf('start'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.sp('px', 3),
+          cm.sp('py', 2),
+          cm.cornerRadius('md'),
+          cm.fontFamily('mono'),
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).opacity(80),
         )}
         style={{ color: 'var(--color-primary)' }}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           add
         </span>
         {addLabel}
@@ -515,20 +555,46 @@ export function Workspace() {
 
   return (
     <div
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minH('screen'), 'p-4 md:p-6')}
+      className={cm.cn(
+        cm.flex({ direction: 'col' }),
+        cm.flex1,
+        cm.minH('screen'),
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 6),
+      )}
     >
-      <header className={cm.cn('flex items-start justify-between gap-4 flex-wrap mb-6')}>
-        <div className={cm.cn('min-w-0')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
+        <div className={cm.cn(cm.minW(0))}>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('workspace.eyebrow', {}, { defaultValue: '$ pylon workspace --pane split' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'workspace.subheading',
               {},
@@ -539,13 +605,24 @@ export function Workspace() {
             )}
           </p>
         </div>
-        <div className={cm.cn('flex items-center gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <button
             type="button"
             onClick={handleSave}
             disabled={busy !== null || !url}
             className={cm.cn(
-              'px-3 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border transition-colors hover:opacity-80 disabled:opacity-50',
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',
@@ -563,7 +640,20 @@ export function Workspace() {
             onClick={handleSend}
             disabled={busy !== null || !url}
             className={cm.cn(
-              'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-50',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -577,7 +667,14 @@ export function Workspace() {
               ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
               : t('common.send', {}, { defaultValue: 'Send' })}
             <span
-              className={cm.cn('px-1 rounded text-[10px] font-mono hidden sm:inline')}
+              className={cm.cn(
+                cm.sp('px', 1),
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.display('hidden'),
+                cm.when({ from: 'sm' }).display('inline'),
+              )}
               style={{ backgroundColor: 'color-mix(in srgb, var(--color-text) 25%, transparent)' }}
             >
               ⌘↵
@@ -588,7 +685,14 @@ export function Workspace() {
 
       {statusMsg ? (
         <div
-          className={cm.cn('mb-4 px-4 py-2 rounded-md font-mono text-xs')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+          )}
           style={
             statusTone === 'error'
               ? {
@@ -610,7 +714,15 @@ export function Workspace() {
       ) : null}
 
       {/* Top stats */}
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 6),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('nav.status', {}, { defaultValue: 'Status' })}
           value={response?.status ? String(response.status) : '—'}
@@ -687,14 +799,29 @@ export function Workspace() {
 
       {/* URL bar */}
       <div
-        className={cm.cn('rounded-xl p-3 mb-6 flex items-center gap-2 font-mono')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.sp('p', 3),
+          cm.sp('mb', 6),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.fontFamily('mono'),
+        )}
         style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
       >
         <select
           value={method}
           onChange={(e) => setMethod(e.target.value as HttpMethod)}
           className={cm.cn(
-            'bg-transparent border-none outline-none font-extrabold text-sm pr-2 cursor-pointer shrink-0',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.fontWeight('extrabold'),
+            cm.textSize('sm'),
+            cm.sp('pr', 2),
+            cm.cursor('pointer'),
+            cm.flexShrink(0),
           )}
           style={{ color: 'var(--color-text-primary)' }}
           aria-label={t('workspace.methodLabel', {}, { defaultValue: 'HTTP method' })}
@@ -706,7 +833,7 @@ export function Workspace() {
             </option>
           ))}
         </select>
-        <span className={cm.cn('shrink-0')} style={{ color: 'var(--color-surface)' }}>
+        <span className={cm.cn(cm.flexShrink(0))} style={{ color: 'var(--color-surface)' }}>
           |
         </span>
         <input
@@ -718,14 +845,33 @@ export function Workspace() {
             {},
             { defaultValue: 'https://api.example.com/v1/resource' },
           )}
-          className={cm.cn('flex-1 min-w-0 bg-transparent border-none outline-none text-sm')}
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.textSize('sm'),
+          )}
           style={{ color: 'var(--color-text-primary)' }}
           aria-label={t('workspace.urlLabel', {}, { defaultValue: 'Request URL' })}
           data-mol-id="workspace-url"
         />
         <span
           className={cm.cn(
-            'font-mono text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded shrink-0 truncate max-w-24 hidden sm:inline-block',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('px', 2),
+            cm.sp('py', 1),
+            cm.cornerRadius('default'),
+            cm.flexShrink(0),
+            cm.textTruncate,
+            cm.maxW(24),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('inline-block'),
           )}
           title={activeEnv?.name}
           style={{
@@ -737,14 +883,33 @@ export function Workspace() {
         </span>
       </div>
 
-      <div className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         {/* Request panel */}
         <section
-          className={cm.cn('rounded-2xl overflow-hidden flex flex-col')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+          )}
           style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
         >
           <header
-            className={cm.cn('flex items-center gap-1 px-2 border-b overflow-x-auto')}
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 2),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.overflow('auto', 'x'),
+            )}
             style={{
               borderColor: PANEL_BORDER,
               backgroundColor: 'color-mix(in srgb, var(--color-background) 40%, transparent)',
@@ -758,7 +923,17 @@ export function Workspace() {
                   type="button"
                   onClick={() => setActiveRequestTab(tab.key)}
                   className={cm.cn(
-                    'px-3 py-3 font-mono text-[11px] font-extrabold uppercase tracking-widest border-b-2 transition-colors whitespace-nowrap shrink-0',
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('extrabold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.transition('colors'),
+                    cm.whiteSpace('nowrap'),
+                    cm.flexShrink(0),
                   )}
                   style={{
                     color: active ? 'var(--color-primary)' : 'var(--color-text-secondary)',
@@ -768,7 +943,13 @@ export function Workspace() {
                 >
                   {t(`workspace.tab.${tab.key}`, {}, { defaultValue: tab.defaultLabel })}
                   <span
-                    className={cm.cn('ml-2 px-1.5 py-0.5 rounded text-[10px]')}
+                    className={cm.cn(
+                      cm.sp('ml', 2),
+                      cm.sp('px', 1.5),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
+                      cm.textSize({ px: 10 }),
+                    )}
                     style={{
                       backgroundColor:
                         'color-mix(in srgb, var(--color-surface-elevated) 80%, transparent)',
@@ -781,7 +962,9 @@ export function Workspace() {
               )
             })}
           </header>
-          <div className={cm.cn('p-4 md:p-5 flex-1')}>
+          <div
+            className={cm.cn(cm.sp('p', 4), cm.when({ from: 'md' }).sp('p', 5), cm.flexFactor(1))}
+          >
             {activeRequestTab === 'params' ? (
               <KeyValueEditor
                 rows={paramRows}
@@ -805,10 +988,16 @@ export function Workspace() {
                 addLabel={t('workspace.kv.addHeader', {}, { defaultValue: 'Add header' })}
               />
             ) : activeRequestTab === 'body' ? (
-              <div className={cm.cn('flex flex-col gap-3')}>
-                <div className={cm.cn('flex items-center gap-3')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
                   <label
-                    className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                     htmlFor="workspace-body-type"
                   >
@@ -818,7 +1007,13 @@ export function Workspace() {
                     id="workspace-body-type"
                     value={bodyType}
                     onChange={(e) => setBodyType(e.target.value as BodyType)}
-                    className={cm.cn('px-3 py-2 rounded-md font-mono text-xs')}
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                    )}
                     style={editorInputStyle}
                   >
                     <option value="none">
@@ -848,12 +1043,23 @@ export function Workspace() {
                     )}
                     data-mol-id="workspace-body-content"
                     className={cm.cn(
-                      'w-full px-3 py-2 rounded-md font-mono text-xs outline-none resize-y min-h-32',
+                      cm.w('full'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.outline('none'),
+                      cm.resize('y'),
+                      cm.minH(32),
                     )}
                     style={editorInputStyle}
                   />
                 ) : (
-                  <p className={cm.cn('text-[11px]')} style={{ color: 'var(--color-text-muted)' }}>
+                  <p
+                    className={cm.cn(cm.textSize({ px: 11 }))}
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
                     {t(
                       'workspace.body.noneHint',
                       {},
@@ -865,7 +1071,7 @@ export function Workspace() {
                   </p>
                 )}
                 <p
-                  className={cm.cn('text-[11px]')}
+                  className={cm.cn(cm.textSize({ px: 11 }))}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {t(
@@ -880,7 +1086,7 @@ export function Workspace() {
               </div>
             ) : activeRequestTab === 'tests' ? (
               <div
-                className={cm.cn('rounded-md p-4 text-center')}
+                className={cm.cn(cm.cornerRadius('md'), cm.sp('p', 4), cm.textAlign('center'))}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--color-background) 50%, transparent)',
                   border: `1px solid ${PANEL_BORDER}`,
@@ -888,13 +1094,20 @@ export function Workspace() {
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-3xl opacity-40 mb-2 inline-block',
+                    cm.iconGlyphFont,
+                    cm.textSize('3xl'),
+                    cm.opacity(40),
+                    cm.sp('mb', 2),
+                    cm.display('inline-block'),
                   )}
                   aria-hidden="true"
                 >
                   checklist
                 </span>
-                <p className={cm.cn('text-sm mb-1')} style={{ color: 'var(--color-text-primary)' }}>
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.sp('mb', 1))}
+                  style={{ color: 'var(--color-text-primary)' }}
+                >
                   {t(
                     'workspace.tests.autoTitle',
                     {},
@@ -902,7 +1115,7 @@ export function Workspace() {
                   )}
                 </p>
                 <p
-                  className={cm.cn('text-[11px]')}
+                  className={cm.cn(cm.textSize({ px: 11 }))}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {t(
@@ -917,10 +1130,16 @@ export function Workspace() {
               </div>
             ) : (
               /* auth (default tab) */
-              <div className={cm.cn('flex flex-col gap-4')}>
-                <div className={cm.cn('flex items-center gap-3')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(4))}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
                   <span
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest font-mono')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontFamily('mono'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t('workspace.authType', {}, { defaultValue: 'Type' })}
@@ -928,7 +1147,13 @@ export function Workspace() {
                   <select
                     value={authType}
                     onChange={(e) => setAuthType(e.target.value as AuthType)}
-                    className={cm.cn('px-3 py-2 rounded-md font-mono text-xs')}
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                    )}
                     style={editorInputStyle}
                     aria-label={t('workspace.authTypeLabel', {}, { defaultValue: 'Auth type' })}
                     data-mol-id="workspace-auth-type"
@@ -951,18 +1176,24 @@ export function Workspace() {
                   </select>
                 </div>
                 <div
-                  className={cm.cn('rounded-md p-4')}
+                  className={cm.cn(cm.cornerRadius('md'), cm.sp('p', 4))}
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--color-background) 50%, transparent)',
                     border: `1px solid ${PANEL_BORDER}`,
                   }}
                 >
                   {authType === 'basic' ? (
-                    <div className={cm.cn('flex flex-col gap-3')}>
-                      <div className={cm.cn('flex flex-col gap-1')}>
+                    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <label
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                           htmlFor="workspace-auth-username"
@@ -976,15 +1207,27 @@ export function Workspace() {
                           onChange={(e) => setAuthUsername(e.target.value)}
                           autoComplete="off"
                           className={cm.cn(
-                            'w-full px-3 py-2 rounded-md font-mono text-sm outline-none',
+                            cm.w('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                            cm.cornerRadius('md'),
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.outline('none'),
                           )}
                           style={editorInputStyle}
                         />
                       </div>
-                      <div className={cm.cn('flex flex-col gap-1')}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <label
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                           htmlFor="workspace-auth-password"
@@ -998,18 +1241,30 @@ export function Workspace() {
                           onChange={(e) => setAuthPassword(e.target.value)}
                           autoComplete="off"
                           className={cm.cn(
-                            'w-full px-3 py-2 rounded-md font-mono text-sm outline-none',
+                            cm.w('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                            cm.cornerRadius('md'),
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.outline('none'),
                           )}
                           style={editorInputStyle}
                         />
                       </div>
                     </div>
                   ) : authType === 'apikey' ? (
-                    <div className={cm.cn('flex flex-col gap-3')}>
-                      <div className={cm.cn('flex flex-col gap-1')}>
+                    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <label
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                           htmlFor="workspace-auth-key"
@@ -1023,15 +1278,27 @@ export function Workspace() {
                           onChange={(e) => setAuthKeyName(e.target.value)}
                           placeholder="X-API-Key"
                           className={cm.cn(
-                            'w-full px-3 py-2 rounded-md font-mono text-sm outline-none',
+                            cm.w('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                            cm.cornerRadius('md'),
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.outline('none'),
                           )}
                           style={editorInputStyle}
                         />
                       </div>
-                      <div className={cm.cn('flex flex-col gap-1')}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <label
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                           htmlFor="workspace-auth-key-value"
@@ -1044,7 +1311,13 @@ export function Workspace() {
                           value={authKeyValue}
                           onChange={(e) => setAuthKeyValue(e.target.value)}
                           className={cm.cn(
-                            'w-full px-3 py-2 rounded-md font-mono text-sm outline-none',
+                            cm.w('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                            cm.cornerRadius('md'),
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.outline('none'),
                           )}
                           style={editorInputStyle}
                         />
@@ -1052,7 +1325,7 @@ export function Workspace() {
                     </div>
                   ) : authType === 'none' ? (
                     <p
-                      className={cm.cn('text-[11px]')}
+                      className={cm.cn(cm.textSize({ px: 11 }))}
                       style={{ color: 'var(--color-text-muted)' }}
                     >
                       {t(
@@ -1063,10 +1336,21 @@ export function Workspace() {
                     </p>
                   ) : (
                     <>
-                      <div className={cm.cn('flex items-center justify-between mb-2')}>
+                      <div
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('between'),
+                          cm.sp('mb', 2),
+                        )}
+                      >
                         <label
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                           htmlFor="workspace-token"
@@ -1074,7 +1358,14 @@ export function Workspace() {
                           {t('workspace.token', {}, { defaultValue: 'Token' })}
                         </label>
                         <span
-                          className={cm.cn('font-mono text-[10px] font-bold px-2 py-0.5 rounded')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('default'),
+                          )}
                           style={{
                             backgroundColor:
                               'color-mix(in srgb, var(--color-method-patch) 18%, transparent)',
@@ -1095,7 +1386,13 @@ export function Workspace() {
                           { defaultValue: '{{API_TOKEN}}' },
                         )}
                         className={cm.cn(
-                          'w-full px-3 py-2 rounded-md font-mono text-sm outline-none',
+                          cm.w('full'),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.cornerRadius('md'),
+                          cm.fontFamily('mono'),
+                          cm.textSize('sm'),
+                          cm.outline('none'),
                         )}
                         style={{
                           backgroundColor: 'var(--color-background)',
@@ -1104,7 +1401,7 @@ export function Workspace() {
                         }}
                       />
                       <p
-                        className={cm.cn('mt-2 text-[11px]')}
+                        className={cm.cn(cm.sp('mt', 2), cm.textSize({ px: 11 }))}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         {t(
@@ -1126,17 +1423,32 @@ export function Workspace() {
 
         {/* Response panel */}
         <section
-          className={cm.cn('rounded-2xl overflow-hidden flex flex-col')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+          )}
           style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
         >
           <header
-            className={cm.cn('flex items-center justify-between px-4 py-3 border-b gap-2')}
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.gap(2),
+            )}
             style={{
               borderColor: PANEL_BORDER,
               backgroundColor: 'color-mix(in srgb, var(--color-background) 40%, transparent)',
             }}
           >
-            <div className={cm.cn('flex items-center gap-2 min-w-0')}>
+            <div
+              className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2), cm.minW(0))}
+            >
               <MethodBadge method={method} />
               {response?.status ? (
                 <StatusPill
@@ -1147,7 +1459,14 @@ export function Workspace() {
               ) : (
                 <span
                   className={cm.cn(
-                    'font-mono text-[11px] font-bold uppercase tracking-widest px-2 py-1 rounded',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
                   )}
                   style={{
                     backgroundColor:
@@ -1160,19 +1479,27 @@ export function Workspace() {
               )}
             </div>
             <div
-              className={cm.cn('flex items-center gap-3 font-mono text-[11px] shrink-0 min-w-0')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.flexShrink(0),
+                cm.minW(0),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {response?.duration_ms ? (
                 <>
                   <span
-                    className={cm.cn('whitespace-nowrap')}
+                    className={cm.cn(cm.whiteSpace('nowrap'))}
                     style={{ color: 'var(--color-success)' }}
                   >
                     {response.duration_ms} ms
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className={cm.cn('whitespace-nowrap')}>
+                  <span className={cm.cn(cm.whiteSpace('nowrap'))}>
                     {responseSize >= 1024
                       ? `${(responseSize / 1024).toFixed(1)} KB`
                       : `${responseSize} B`}
@@ -1185,7 +1512,15 @@ export function Workspace() {
           </header>
           {response?.error ? (
             <div
-              className={cm.cn('mx-4 mt-4 px-3 py-2 rounded-md font-mono text-xs')}
+              className={cm.cn(
+                cm.sp('mx', 4),
+                cm.sp('mt', 4),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--color-error) 10%, transparent)',
                 border: '1px solid color-mix(in srgb, var(--color-error) 30%, transparent)',
@@ -1199,7 +1534,18 @@ export function Workspace() {
           ) : null}
           <pre
             className={cm.cn(
-              'flex-1 p-4 md:p-5 m-0 font-mono text-[12px] leading-relaxed overflow-auto whitespace-pre-wrap break-words max-h-[50vh] lg:max-h-none',
+              cm.flexFactor(1),
+              cm.sp('p', 4),
+              cm.when({ from: 'md' }).sp('p', 5),
+              cm.sp('m', 0),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 12 }),
+              cm.lineHeight('relaxed'),
+              cm.overflow('auto'),
+              cm.whiteSpace('pre-wrap'),
+              cm.wordBreak('words'),
+              cm.maxH({ vh: 50 }),
+              cm.when({ from: 'lg' }).maxH('none'),
             )}
             style={{
               backgroundColor: 'var(--color-background)',
@@ -1218,13 +1564,19 @@ export function Workspace() {
           </pre>
           {response && responseHeaderEntries.length > 0 ? (
             <details
-              className={cm.cn('border-t px-4 py-2')}
+              className={cm.cn(cm.borderWidth(undefined, 'top'), cm.sp('px', 4), cm.sp('py', 2))}
               style={{ borderColor: PANEL_BORDER }}
               data-mol-id="workspace-response-headers"
             >
               <summary
                 className={cm.cn(
-                  'font-mono text-[11px] font-extrabold uppercase tracking-widest cursor-pointer select-none',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('extrabold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cursor('pointer'),
+                  cm.userSelect('none'),
                 )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
@@ -1234,11 +1586,17 @@ export function Workspace() {
                   { defaultValue: 'Response headers ({{count}})' },
                 )}
               </summary>
-              <ul className={cm.cn('py-2 max-h-40 overflow-auto')}>
+              <ul className={cm.cn(cm.sp('py', 2), cm.maxH(40), cm.overflow('auto'))}>
                 {responseHeaderEntries.map(([name, value]) => (
                   <li
                     key={name}
-                    className={cm.cn('font-mono text-[11px] px-1 py-0.5 break-all')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.sp('px', 1),
+                      cm.sp('py', 0.5),
+                      cm.wordBreak('all'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     <span style={{ color: 'var(--color-text-primary)' }}>{name}:</span> {value}
@@ -1248,7 +1606,7 @@ export function Workspace() {
             </details>
           ) : null}
           <footer
-            className={cm.cn('border-t')}
+            className={cm.cn(cm.borderWidth(undefined, 'top'))}
             style={{
               borderColor: PANEL_BORDER,
               backgroundColor: 'color-mix(in srgb, var(--color-background) 40%, transparent)',
@@ -1256,19 +1614,31 @@ export function Workspace() {
           >
             <div
               className={cm.cn(
-                'flex items-center px-4 py-2 border-b font-mono text-[11px] font-extrabold uppercase tracking-widest',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{ borderColor: PANEL_BORDER }}
             >
-              <span style={{ color: 'var(--color-text-primary)' }} className={cm.cn('mr-4')}>
+              <span
+                style={{ color: 'var(--color-text-primary)' }}
+                className={cm.cn(cm.sp('mr', 4))}
+              >
                 {t('workspace.testResults', {}, { defaultValue: 'Test results' })}
               </span>
               <span
-                className={cm.cn('flex items-center gap-1')}
+                className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(1))}
                 style={{ color: 'var(--color-success)' }}
               >
                 <span
-                  className={cm.cn('w-2 h-2 rounded-full')}
+                  className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                   style={{ backgroundColor: 'var(--color-method-get)' }}
                   aria-hidden="true"
                 />
@@ -1279,11 +1649,16 @@ export function Workspace() {
                 )}
               </span>
               <span
-                className={cm.cn('ml-3 flex items-center gap-1')}
+                className={cm.cn(
+                  cm.sp('ml', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                )}
                 style={{ color: failed > 0 ? 'var(--color-error)' : 'var(--color-text-secondary)' }}
               >
                 <span
-                  className={cm.cn('w-2 h-2 rounded-full')}
+                  className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                   style={{
                     backgroundColor:
                       failed > 0 ? 'var(--color-method-delete)' : 'var(--color-border-light)',
@@ -1297,10 +1672,23 @@ export function Workspace() {
                 )}
               </span>
             </div>
-            <ul className={cm.cn('px-4 py-3 space-y-1.5 max-h-40 overflow-auto')}>
+            <ul
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.spaceBetween(1.5, 'vertical'),
+                cm.maxH(40),
+                cm.overflow('auto'),
+              )}
+            >
               {assertions.length === 0 ? (
                 <li
-                  className={cm.cn('font-mono text-[12px] px-3 py-1.5')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 12 }),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                  )}
                   style={{ color: 'var(--color-text-muted)' }}
                 >
                   {t(
@@ -1314,7 +1702,14 @@ export function Workspace() {
                   <li
                     key={i}
                     className={cm.cn(
-                      'flex items-center gap-2 font-mono text-[12px] px-3 py-1.5 rounded',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 12 }),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('default'),
                     )}
                     style={{
                       color: assertion.passed ? 'var(--color-text-primary)' : 'var(--color-error)',
@@ -1323,7 +1718,7 @@ export function Workspace() {
                     }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base shrink-0')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.flexShrink(0))}
                       style={{
                         color: assertion.passed
                           ? 'var(--color-method-get)'

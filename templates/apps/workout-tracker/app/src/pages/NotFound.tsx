@@ -15,41 +15,79 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'lg' }),
         cm.minH('screen'),
         cm.sp('p', 8),
-        'bg-accent text-white text-center relative overflow-hidden',
+        cm.bgColor('accent'),
+        cm.textColor('white'),
+        cm.textAlign('center'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -top-32 -left-32 w-[400px] h-[400px] rounded-full bg-primary/30 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -32),
+          cm.w({ px: 400 }),
+          cm.h({ px: 400 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -bottom-32 -right-32 w-[400px] h-[400px] rounded-full bg-primary/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('right', -32),
+          cm.w({ px: 400 }),
+          cm.h({ px: 400 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
 
-      <span className={cm.cn('relative z-10')}>
+      <span className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <BrandWordmark size="lg" invert />
       </span>
 
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'relative z-10 max-w-xl')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'md' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW('xl'),
+        )}
+      >
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-[0.32em] text-primary-light',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('primary-light'),
           )}
         >
           404 · {t('forja.notFound.eyebrow', {}, { defaultValue: 'Lost rep' })}
         </span>
         <h1
-          className={cm.cn('text-6xl md:text-7xl font-extrabold tracking-tighter leading-[0.95]')}
+          className={cm.cn(
+            cm.textSize('6xl'),
+            cm.when({ from: 'md' }).textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight({ ratio: 0.95 }),
+          )}
         >
           {t('forja.notFound.title', {}, { defaultValue: 'No bar here.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-white/70 leading-relaxed')}>
+        <p
+          className={cm.cn(cm.textSize('lg'), cm.textColor('white', 70), cm.lineHeight('relaxed'))}
+        >
           {t(
             'forja.notFound.body',
             {},
@@ -59,14 +97,22 @@ export function NotFound() {
             },
           )}
         </p>
-        <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'center' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'center' }), cm.flexWrap('wrap'))}>
           <Link
             to="/dashboard"
             className={cm.cn(
               cm.sp('px', 8),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors shadow-lg shadow-primary/30 uppercase tracking-wide',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -77,7 +123,14 @@ export function NotFound() {
               cm.sp('px', 8),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full border border-surface/30 text-white hover:bg-surface/10 transition-colors uppercase tracking-wide',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 30),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('surface', 10),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('forja.notFound.home', {}, { defaultValue: 'Marketing home' })}

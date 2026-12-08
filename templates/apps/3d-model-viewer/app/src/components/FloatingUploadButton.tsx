@@ -8,14 +8,43 @@ function FloatingUploadButton() {
   return (
     <Link
       className={cm.cn(
-        'fixed bottom-20 md:bottom-8 right-4 md:right-8 h-14 px-5 md:px-6 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-[0_12px_40px_rgba(15,15,35,0.15)] flex items-center gap-2 hover:scale-[1.02] active:scale-98 transition-all duration-200 z-50 group',
+        cm.position('fixed'),
+        cm.offset('bottom', 20),
+        cm.when({ from: 'md' }).offset('bottom', 8),
+        cm.offset('right', 4),
+        cm.when({ from: 'md' }).offset('right', 8),
+        cm.h(14),
+        cm.sp('px', 5),
+        cm.when({ from: 'md' }).sp('px', 6),
+        cm.cornerRadius('xl'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('on-primary'),
+        cm.shadow({ x: 0, y: 12, blur: 40, color: { rgb: [15, 15, 35], alpha: 0.15 } }),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+        cm.when({ on: 'active' }).scale(98),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.zIndex(50),
+        'group',
       )}
       to="/upload"
     >
-      <span className="material-symbols-outlined text-[20px] transition-transform group-hover:-translate-y-0.5">
+      <span
+        className={cm.cn(
+          cm.iconGlyphFont,
+          cm.textSize({ px: 20 }),
+          cm.transition('transform'),
+          cm.when({ group: 'hover' }).translateY(-0.5),
+        )}
+      >
         cloud_upload
       </span>
-      <span className={cm.cn(cm.fontWeight('medium'), 'tracking-wide')}>
+      <span className={cm.cn(cm.fontWeight('medium'), cm.letterSpacing('wide'))}>
         {t('floatingUploadButton.label', {}, { defaultValue: 'Upload Model' })}
       </span>
     </Link>

@@ -80,18 +80,32 @@ export function Queue() {
     })
   }
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6 px-4 sm:px-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
           <p
@@ -99,15 +113,21 @@ export function Queue() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('queue.eyebrow', {}, { defaultValue: 'Listening queue' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('status.upNext', {}, { defaultValue: 'Up next' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {(() => {
               const totalSec = items.reduce((s, x) => s + (x.duration_seconds ?? 0), 0)
               const hours = Math.floor(totalSec / 3600)
@@ -130,7 +150,10 @@ export function Queue() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'border border-outline-variant rounded-md disabled:opacity-50',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('queue.clearLabel', {}, { defaultValue: 'Clear queue' })}
@@ -139,7 +162,7 @@ export function Queue() {
 
       {items.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
           data-testid="queue-empty"
         >
           {t(
@@ -149,7 +172,7 @@ export function Queue() {
           )}
         </p>
       ) : (
-        <ul className={'space-y-1'} data-testid="queue-list">
+        <ul className={cm.spaceBetween(1, 'vertical')} data-testid="queue-list">
           {items.map((it) => (
             <li key={it.id}>
               <QueueRow
@@ -182,23 +205,33 @@ function QueueRow({
         cm.sp('px', 3),
         cm.sp('py', 2),
         cm.flex({ align: 'center', gap: 'md' }),
-        'rounded hover:bg-surface-container',
+        cm.cornerRadius('default'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
       )}
     >
       <div
-        className={cm.cn(cm.h(11), cm.w(11), 'rounded shrink-0')}
+        className={cm.cn(cm.h(11), cm.w(11), cm.cornerRadius('default'), cm.flexShrink(0))}
         style={{ background: `var(--color-cover-${item.cover_index ?? 0})` }}
         aria-hidden="true"
       />
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
           {item.episode_title}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {item.show_title}
         </p>
       </div>
-      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0 font-mono')}>
+      <span
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.flexShrink(0),
+          cm.fontFamily('mono'),
+        )}
+      >
         {Math.floor((item.duration_seconds ?? 0) / 60)}:
         {((item.duration_seconds ?? 0) % 60).toString().padStart(2, '0')}
       </span>
@@ -208,7 +241,13 @@ function QueueRow({
         onClick={onPlay}
         className={cm.cn(
           cm.sp('px', 3),
-          'py-2 text-xs font-medium rounded border border-outline-variant min-h-[36px]',
+          cm.sp('py', 2),
+          cm.textSize('xs'),
+          cm.fontWeight('medium'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.minH({ px: 36 }),
         )}
       >
         {t('common.play', {}, { defaultValue: 'Play' })}
@@ -220,7 +259,12 @@ function QueueRow({
         aria-label={t('queue.removeAria', {}, { defaultValue: 'Remove from queue' })}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'h-9 w-9 shrink-0 rounded text-on-surface-variant hover:text-error',
+          cm.h(9),
+          cm.w(9),
+          cm.flexShrink(0),
+          cm.cornerRadius('default'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('error'),
         )}
       >
         ×

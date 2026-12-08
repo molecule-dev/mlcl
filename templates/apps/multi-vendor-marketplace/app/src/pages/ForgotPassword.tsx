@@ -47,7 +47,12 @@ export function ForgotPassword() {
           {t('auth.login.rememberedIt', {}, { defaultValue: 'Remembered it?' })}{' '}
           <Link
             to="/login"
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -57,7 +62,7 @@ export function ForgotPassword() {
       {!submitted ? (
         <form onSubmit={handleSubmit} className={cm.cn(cm.stack(5))}>
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('forgotPassword.emailLabel', {}, { defaultValue: 'Account email' })}
             </span>
             <div
@@ -65,10 +70,18 @@ export function ForgotPassword() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus-within:border-primary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+                aria-hidden
+              >
                 alternate_email
               </span>
               <input
@@ -80,7 +93,11 @@ export function ForgotPassword() {
                 placeholder="you@example.com"
                 className={cm.cn(
                   cm.w('full'),
-                  'bg-transparent border-none focus:outline-none text-on-surface placeholder:text-on-surface-variant',
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                 )}
               />
             </div>
@@ -92,7 +109,9 @@ export function ForgotPassword() {
                 cm.sp('p', 3),
                 cm.textSize('sm'),
                 cm.textCenter,
-                'rounded-xl bg-error/10 text-error',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
               )}
             >
               {requestError.message}
@@ -107,7 +126,13 @@ export function ForgotPassword() {
               cm.fontWeight('bold'),
               cm.sp('py', 4),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden>
@@ -125,13 +150,16 @@ export function ForgotPassword() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(16),
               cm.h(16),
-              'mx-auto rounded-full bg-success/15 text-success',
+              cm.sp('mx', 'auto'),
+              cm.cornerRadius('full'),
+              cm.bgColor('success', 15),
+              cm.textColor('success'),
             )}
             aria-hidden
           >
-            <span className="material-symbols-outlined text-3xl">mark_email_read</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>mark_email_read</span>
           </span>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface'))}>
             {t(
               'forgotPassword.success',
               { email },
@@ -148,7 +176,10 @@ export function ForgotPassword() {
               cm.fontWeight('bold'),
               cm.sp('py', 3),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
             )}
           >
             {t('forgotPassword.continue', {}, { defaultValue: 'I have my reset code' })}

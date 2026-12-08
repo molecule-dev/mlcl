@@ -228,7 +228,13 @@ export function Dashboard() {
         }}
       >
         <section
-          className={cm.cn(cm.sp('p', 0), 'bg-surface rounded-2xl shadow-sm overflow-hidden')}
+          className={cm.cn(
+            cm.sp('p', 0),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
           style={{ border: '1px solid var(--mol-color-border)' }}
         >
           <div

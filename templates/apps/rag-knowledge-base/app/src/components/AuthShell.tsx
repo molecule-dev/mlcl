@@ -31,20 +31,36 @@ export function AuthShell({ children, title, subtitle, footerPrompt }: AuthShell
   return (
     <AuthShellContainer
       layout="column"
-      className={cm.cn('bg-surface-container-low text-on-surface')}
+      className={cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface'))}
     >
       <AuthShellDecoration>
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full opacity-25 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', -32),
+            cm.offset('left', -32),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.opacity(25),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ background: BRAND_GRADIENT }}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -bottom-40 -right-40 w-[520px] h-[520px] rounded-full opacity-20 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('bottom', -40),
+            cm.offset('right', -40),
+            cm.w({ px: 520 }),
+            cm.h({ px: 520 }),
+            cm.cornerRadius('full'),
+            cm.opacity(20),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ background: 'radial-gradient(circle, var(--color-accent) 0%, transparent 70%)' }}
         />
@@ -55,14 +71,20 @@ export function AuthShell({ children, title, subtitle, footerPrompt }: AuthShell
           cm.flex({ align: 'center', justify: 'center' }),
           cm.flex1,
           cm.sp('p', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
           <AuthShellCard
             outerClassName={cm.cn(cm.w('full'))}
             surfaceClassName={cm.cn(
-              'rounded-3xl bg-surface-container-lowest shadow-2xl shadow-primary/10 border border-outline-variant/30',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('2xl'),
+              cm.shadowColor('primary', 10),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
             className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 10))}
           >
@@ -73,13 +95,17 @@ export function AuthShell({ children, title, subtitle, footerPrompt }: AuthShell
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.sp('mb', 1),
-                  'font-bold tracking-tight text-on-surface',
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {title}
               </h2>
               {subtitle ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{subtitle}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {subtitle}
+                </p>
               ) : null}
             </div>
 
@@ -88,7 +114,9 @@ export function AuthShell({ children, title, subtitle, footerPrompt }: AuthShell
 
           {footerPrompt ? (
             <footer className={cm.cn(cm.sp('mt', 6), cm.textCenter)}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{footerPrompt}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                {footerPrompt}
+              </p>
             </footer>
           ) : (
             <p
@@ -96,17 +124,23 @@ export function AuthShell({ children, title, subtitle, footerPrompt }: AuthShell
                 cm.sp('mt', 6),
                 cm.textCenter,
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <Link to="/" className={cm.cn('hover:text-primary transition-colors')}>
+              <Link
+                to="/"
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
+              >
                 {t('authShell.backToLanding', {}, { defaultValue: '← Back to landing' })}
               </Link>
             </p>
           )}
         </div>
       </main>
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <Footer />
       </div>
     </AuthShellContainer>

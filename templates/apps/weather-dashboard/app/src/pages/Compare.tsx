@@ -85,22 +85,24 @@ const ACTIVITY_VERDICTS = [
 ] as const
 
 function verdict(loc: CompareLocation, key: string): { tone: string; label: string } {
+  const cm = getClassMap()
   const temp = num(loc.current?.temperature, 60)
   const wind = num(loc.current?.wind_speed, 5)
   const precip = num(loc.daily0?.precipitation_pct, 0)
   if (key === 'running') {
-    if (temp >= 50 && precip < 30 && wind < 15) return { tone: 'text-success', label: 'Great' }
-    if (precip >= 30 || wind >= 15) return { tone: 'text-warning', label: 'Fair' }
-    return { tone: 'text-error', label: 'Skip' }
+    if (temp >= 50 && precip < 30 && wind < 15)
+      return { tone: cm.textColor('success'), label: 'Great' }
+    if (precip >= 30 || wind >= 15) return { tone: cm.textColor('warning'), label: 'Fair' }
+    return { tone: cm.textColor('error'), label: 'Skip' }
   }
   if (key === 'biking') {
-    if (precip < 20 && wind < 12) return { tone: 'text-success', label: 'Great' }
-    if (precip < 50) return { tone: 'text-warning', label: 'Fair' }
-    return { tone: 'text-error', label: 'Skip' }
+    if (precip < 20 && wind < 12) return { tone: cm.textColor('success'), label: 'Great' }
+    if (precip < 50) return { tone: cm.textColor('warning'), label: 'Fair' }
+    return { tone: cm.textColor('error'), label: 'Skip' }
   }
-  if (temp >= 70 && precip < 10) return { tone: 'text-success', label: 'Great' }
-  if (temp >= 60) return { tone: 'text-warning', label: 'Fair' }
-  return { tone: 'text-error', label: 'Skip' }
+  if (temp >= 70 && precip < 10) return { tone: cm.textColor('success'), label: 'Great' }
+  if (temp >= 60) return { tone: cm.textColor('warning'), label: 'Fair' }
+  return { tone: cm.textColor('error'), label: 'Skip' }
 }
 
 export function Compare() {
@@ -174,15 +176,24 @@ export function Compare() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('compare.eyebrow', {}, { defaultValue: 'Side by side' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('compare.heading', {}, { defaultValue: 'Where would you rather be?' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'compare.subheading',
             {},
@@ -195,21 +206,29 @@ export function Compare() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('compare.loading', {}, { defaultValue: 'Comparing skies…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : locations.length < 2 ? (
         <div
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
             cm.stack(3),
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined', cm.textSize('5xl'), 'text-primary')}>
+          <span
+            className={cm.cn(
+              'material-symbols-outlined',
+              cm.textSize('5xl'),
+              cm.textColor('primary'),
+            )}
+          >
             compare_arrows
           </span>
           <p className={cm.fontWeight('bold')}>
@@ -232,7 +251,14 @@ export function Compare() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'rounded-full bg-primary text-on-primary font-bold inline-flex items-center gap-2 hover:opacity-90',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.fontWeight('bold'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               <span className="material-symbols-outlined">add_location</span>
@@ -242,7 +268,12 @@ export function Compare() {
         </div>
       ) : (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {locations.map((loc) => (
             <article
@@ -250,7 +281,8 @@ export function Compare() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'md' }),
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
                 cm.accentCard({ tone: 'primary' }),
               )}
             >
@@ -263,7 +295,7 @@ export function Compare() {
 
               <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }))}>
                 <span
-                  className={cm.cn('tabular-nums text-on-surface')}
+                  className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface'))}
                   style={{
                     fontSize: '3.5rem',
                     fontWeight: 200,
@@ -281,7 +313,8 @@ export function Compare() {
                     cm.roundedFull,
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'bg-primary/15 text-primary',
+                    cm.bgColor('primary', 15),
+                    cm.textColor('primary'),
                   )}
                 >
                   <span
@@ -295,7 +328,14 @@ export function Compare() {
                 </span>
               </div>
 
-              <dl className={cm.cn('grid grid-cols-2 gap-2', cm.fontWeight('semibold'))}>
+              <dl
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(2),
+                  cm.fontWeight('semibold'),
+                )}
+              >
                 {[
                   {
                     key: 'feels',
@@ -329,19 +369,26 @@ export function Compare() {
                     className={cm.cn(
                       cm.flex({ direction: 'col', gap: 'xs' }),
                       cm.sp('p', 3),
-                      'rounded-xl',
-                      'bg-surface-container/40',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container', 40),
                     )}
                   >
                     <dt
                       className={cm.cn(
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`compare.metric.${row.key}.label`, {}, { defaultValue: row.label })}
                     </dt>
                     <dd
-                      className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'tabular-nums')}
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textSize('base'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {row.value}
                     </dd>
@@ -354,7 +401,10 @@ export function Compare() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('compare.activityHeading', {}, { defaultValue: 'Activity verdicts' })}
@@ -371,7 +421,10 @@ export function Compare() {
                           cm.sp('py', 1),
                           cm.roundedFull,
                           cm.fontWeight('bold'),
-                          'text-[10px] uppercase tracking-widest bg-surface-container',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.bgColor('surface-container'),
                           v.tone,
                         )}
                       >
@@ -382,7 +435,7 @@ export function Compare() {
                           {a.icon}
                         </span>
                         {t(`compare.activity.${a.key}.label`, {}, { defaultValue: a.label })}
-                        <span className="text-on-surface-variant"> · </span>
+                        <span className={cm.textColor('on-surface-variant')}> · </span>
                         {t(
                           `compare.activity.${a.key}.${v.label.toLowerCase()}`,
                           {},

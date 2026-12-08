@@ -33,11 +33,12 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -46,7 +47,7 @@ export function BrandWordmark({
           cm.h(8),
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
-          'shrink-0',
+          cm.flexShrink(0),
         )}
         style={{
           background:
@@ -54,7 +55,7 @@ export function BrandWordmark({
         }}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-white text-base')}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), cm.textSize('base'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           pets
@@ -64,7 +65,12 @@ export function BrandWordmark({
         className={cm.cn(
           textSize,
           cm.fontWeight('bold'),
-          'tracking-tight leading-none truncate min-w-0 font-headline text-primary',
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          cm.minW(0),
+          cm.fontFamily('headline'),
+          cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -73,7 +79,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" aria-label={APP_NAME} className={cm.cn('shrink-0')}>
+    <Link to="/" aria-label={APP_NAME} className={cm.cn(cm.flexShrink(0))}>
       {mark}
     </Link>
   )

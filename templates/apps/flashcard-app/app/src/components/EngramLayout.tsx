@@ -21,8 +21,13 @@ const NAV_KEYS = [
   { to: '/settings', key: 'settings', defaultLabel: 'Settings', icon: 'settings' },
 ] as const
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Signed-in shell, built on the shared `ResponsiveAppShell`.
@@ -52,7 +57,13 @@ export function EngramLayout() {
   const brand = (
     <Link
       to="/dashboard"
-      className={cm.cn('flex items-center truncate rounded', FOCUS_RING)}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.textTruncate,
+        cm.cornerRadius('default'),
+        FOCUS_RING(),
+      )}
       aria-label={APP_NAME}
     >
       <BrandWordmark as="span" />
@@ -74,11 +85,19 @@ export function EngramLayout() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('px', 3),
-              'min-h-[44px] gap-3 py-2.5 rounded-lg text-sm font-medium',
+              cm.minH({ px: 44 }),
+              cm.gap(3),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
               isActive
-                ? 'bg-primary-container/40 text-primary'
-                : 'text-on-surface-variant hover:bg-surface-container',
-              FOCUS_RING,
+                ? cm.cn(cm.bgColor('primary-container', 40), cm.textColor('primary'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
+              FOCUS_RING(),
             )}
           >
             <span
@@ -129,8 +148,19 @@ function DrawerSignOut({ onSignOut }: { onSignOut: () => Promise<void> }) {
         cm.flex({ align: 'center' }),
         cm.sp('px', 3),
         cm.w('full'),
-        'min-h-[44px] gap-3 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-left text-on-surface-variant hover:text-error hover:bg-error-container/20',
-        FOCUS_RING,
+        cm.minH({ px: 44 }),
+        cm.gap(3),
+        cm.sp('py', 2.5),
+        cm.cornerRadius('lg'),
+        cm.textSize('xs'),
+        cm.fontWeight('semibold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
+        cm.textAlign('left'),
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).textColor('error'),
+        cm.when({ on: 'hover' }).bgColor('error-container', 20),
+        FOCUS_RING(),
       )}
     >
       <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')} aria-hidden="true">

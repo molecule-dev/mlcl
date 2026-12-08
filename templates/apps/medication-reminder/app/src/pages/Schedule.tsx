@@ -83,36 +83,52 @@ export function Schedule() {
     return map
   }, [doses])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('schedule.heading', {}, { defaultValue: 'Weekly schedule' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+        >
           {t('schedule.subheading', {}, { defaultValue: 'Every dose, every day, at a glance.' })}
         </p>
       </header>
 
-      <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-        <table className={cm.cn('w-full text-left text-sm')}>
+      <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
           <thead>
-            <tr className={cm.cn('border-b border-outline-variant')}>
+            <tr
+              className={cm.cn(
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+              )}
+            >
               <th
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 3),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                   cm.fontWeight('medium'),
-                  'w-16',
+                  cm.w(16),
                 )}
               >
                 {t('schedule.timeColumn', {}, { defaultValue: 'Time' })}
@@ -123,7 +139,7 @@ export function Schedule() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 3),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     cm.fontWeight('medium'),
                     cm.textCenter,
                   )}
@@ -138,13 +154,19 @@ export function Schedule() {
               const hasAnyDose = WEEKDAYS.some((_, dayIdx) => grid.has(`${dayIdx}-${h}`))
               if (!hasAnyDose) return null
               return (
-                <tr key={h} className={cm.cn('border-b border-outline-variant')}>
+                <tr
+                  key={h}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
                   <td
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 3),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                       cm.fontWeight('medium'),
                     )}
                   >
@@ -163,7 +185,12 @@ export function Schedule() {
                                 {},
                                 { defaultValue: d.status },
                               )}`}
-                              className={cm.cn(cm.h(4), cm.w(4), 'rounded-full inline-block')}
+                              className={cm.cn(
+                                cm.h(4),
+                                cm.w(4),
+                                cm.cornerRadius('full'),
+                                cm.display('inline-block'),
+                              )}
                               style={{
                                 backgroundColor: PILL_COLOR[d.pill_color],
                                 opacity:
@@ -186,7 +213,7 @@ export function Schedule() {
         </table>
       </div>
 
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.textCenter)}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textCenter)}>
         {t(
           'schedule.legend',
           {},

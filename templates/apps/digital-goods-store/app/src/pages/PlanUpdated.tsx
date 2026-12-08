@@ -77,7 +77,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -86,7 +91,11 @@ export function PlanUpdated() {
           </span>
         </span>
         <div
-          className={cm.cn(cm.flex({ gap: 'sm', justify: 'center' }), cm.sp('mt', 2), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ gap: 'sm', justify: 'center' }),
+            cm.sp('mt', 2),
+            cm.flexWrap('wrap'),
+          )}
         >
           <Link
             to="/dashboard"
@@ -94,7 +103,11 @@ export function PlanUpdated() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-xl bg-primary text-on-primary hover:bg-primary-hover transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('colors'),
             )}
             data-testid="plan-updated-dashboard-link"
           >
@@ -106,7 +119,11 @@ export function PlanUpdated() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             {t('planUpdated.settings', {}, { defaultValue: 'Open settings' })}

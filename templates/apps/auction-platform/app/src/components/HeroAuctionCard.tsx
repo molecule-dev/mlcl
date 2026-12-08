@@ -46,9 +46,15 @@ export function HeroAuctionCard({
   const { t } = useTranslation()
   const placeholder = !imageUrl
   return (
-    <div className={cm.cn('relative w-full max-w-lg')}>
+    <div className={cm.cn(cm.position('relative'), cm.w('full'), cm.maxW('lg'))}>
       <div
-        className={cm.cn('absolute -inset-1 rounded-[2rem] blur-2xl opacity-30')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(-1),
+          cm.cornerRadius({ rem: 2 }),
+          cm.blur('2xl'),
+          cm.opacity(30),
+        )}
         style={{
           background: 'linear-gradient(135deg, var(--mol-color-primary), var(--color-accent))',
         }}
@@ -56,20 +62,40 @@ export function HeroAuctionCard({
       />
       <article
         className={cm.cn(
-          'relative bg-surface rounded-[2rem] overflow-hidden shadow-2xl shadow-primary/20 border border-outline-variant/40',
+          cm.position('relative'),
+          cm.bgColor('surface'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 20),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <div className={cm.cn('relative aspect-[4/3] bg-surface-container overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.aspectRatio([4, 3]),
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
+          )}
+        >
           {placeholder ? (
             <div
-              className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'w-full h-full')}
+              className={cm.cn(
+                cm.flex({ align: 'center', justify: 'center' }),
+                cm.w('full'),
+                cm.h('full'),
+              )}
               aria-hidden="true"
               style={{
                 background:
                   'linear-gradient(135deg, var(--color-bid-panel), var(--mol-color-background-secondary))',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-7xl text-primary/60')}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('7xl'), cm.textColor('primary', 60))}
+              >
                 image
               </span>
             </div>
@@ -77,18 +103,35 @@ export function HeroAuctionCard({
             <img
               src={imageUrl}
               alt={imageAlt}
-              className={cm.cn('absolute inset-0 w-full h-full object-cover')}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.w('full'),
+                cm.h('full'),
+                cm.objectFit('cover'),
+              )}
             />
           )}
 
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'absolute top-4 left-4 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-widest text-white shadow-md',
+              cm.position('absolute'),
+              cm.offset('top', 4),
+              cm.offset('left', 4),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{ backgroundColor: 'var(--color-accent)' }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               groups
             </span>
             {t('heroAuctionCard.bidCount', { count: bidCount }, { defaultValue: '{{count}} bids' })}
@@ -96,7 +139,20 @@ export function HeroAuctionCard({
 
           <div
             className={cm.cn(
-              'absolute top-4 right-[-32px] w-36 text-center transform rotate-45 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-md',
+              cm.position('absolute'),
+              cm.offset('top', 4),
+              cm.offset('right', { px: -32 }),
+              cm.w(36),
+              cm.textAlign('center'),
+              '',
+              cm.rotate(45),
+              cm.sp('py', 1),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{ backgroundColor: 'var(--color-urgent)' }}
           >
@@ -105,7 +161,17 @@ export function HeroAuctionCard({
 
           <div
             className={cm.cn(
-              'absolute inset-x-0 bottom-0 p-3 bg-foreground/85 backdrop-blur-sm border-t border-surface/10 flex items-center justify-between',
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
+              cm.sp('p', 3),
+              cm.bgColor('foreground', 85),
+              cm.backdropBlur('sm'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('surface', undefined, 10),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
             )}
           >
             <CountdownTimer endsAtIso={endsAtIso} size="md" showLabel />
@@ -122,12 +188,22 @@ export function HeroAuctionCard({
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {category}
             </p>
-            <h3 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {title}
             </h3>
             <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>{lot}</p>
@@ -136,13 +212,22 @@ export function HeroAuctionCard({
             <div className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('heroAuctionCard.currentBid', {}, { defaultValue: 'Current bid' })}
               </span>
               <span
-                className={cm.cn('text-4xl font-extrabold tabular-nums tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-primary)' }}
               >
                 {fmt(currentBidCents)}
@@ -154,7 +239,13 @@ export function HeroAuctionCard({
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-lg text-white shadow-md shadow-primary/30 hover:shadow-lg active:scale-95 transition-all',
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
               )}
               style={{
                 background:

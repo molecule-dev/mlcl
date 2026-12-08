@@ -104,7 +104,14 @@ export function FulfillmentKpiCard({
         cm.sp('p', 6),
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl border border-outline-variant/60 bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 60),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: palette.border }}
     >
@@ -113,13 +120,15 @@ export function FulfillmentKpiCard({
         {icon && (
           <span
             className={cm.cn(
-              'inline-flex h-9 w-9',
+              cm.display('inline-flex'),
+              cm.h(9),
+              cm.w(9),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-full',
+              cm.cornerRadius('full'),
             )}
             style={{ backgroundColor: palette.iconBg, color: palette.iconText }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[20px]')} data-icon={icon}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} data-icon={icon}>
               {icon}
             </span>
           </span>
@@ -127,18 +136,30 @@ export function FulfillmentKpiCard({
       </div>
       <p
         className={cm.cn(
-          'text-[2rem] font-extrabold leading-none text-on-surface tabular-nums tracking-tight',
+          cm.textSize({ rem: 2 }),
+          cm.fontWeight('extrabold'),
+          cm.lineHeight('none'),
+          cm.textColor('on-surface'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
         )}
       >
         {value}
       </p>
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
-        {hint && <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{hint}</p>}
+        {hint && (
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{hint}</p>
+        )}
         {trend && (
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-md px-2 py-0.5 text-xs font-bold tabular-nums',
+              cm.cornerRadius('md'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
             )}
             style={{
               backgroundColor: trend.positive
@@ -148,7 +169,7 @@ export function FulfillmentKpiCard({
             }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[14px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
               data-icon={trend.positive ? 'arrow_upward' : 'arrow_downward'}
             >
               {trend.positive ? 'arrow_upward' : 'arrow_downward'}

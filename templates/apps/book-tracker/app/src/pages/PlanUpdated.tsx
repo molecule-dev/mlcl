@@ -106,7 +106,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -118,13 +123,17 @@ export function PlanUpdated() {
           {t('planUpdated.message', {}, { defaultValue: 'Your plan has been updated.' })}
         </h2>
         <h2
-          className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('planUpdated.thankYou', {}, { defaultValue: 'Thank you!' })}
         </h2>
         {planKey ? (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 2))}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 2))}
             data-testid="plan-updated-plan"
           >
             {t(

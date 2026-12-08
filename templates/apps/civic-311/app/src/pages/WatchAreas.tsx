@@ -186,11 +186,17 @@ export function WatchAreasPage() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface')}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'))}>
       <SideNavBar>
         <main className={cm.cn(cm.minH('screen'))}>
           <div
-            className={cm.cn(cm.mxAuto, 'max-w-5xl', cm.sp('px', 6), cm.sp('py', 8), cm.stack(6))}
+            className={cm.cn(
+              cm.mxAuto,
+              cm.maxW('5xl'),
+              cm.sp('px', 6),
+              cm.sp('py', 8),
+              cm.stack(6),
+            )}
           >
             <PageHeader
               molId="watch-areas-title"
@@ -213,8 +219,15 @@ export function WatchAreasPage() {
                   to="/notifications"
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'rounded-lg py-2 text-sm font-semibold shrink-0',
-                    'border border-outline-variant text-on-surface hover:bg-surface-container-low',
+                    cm.cornerRadius('lg'),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.flexShrink(0),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   {t('watchAreas.openFeed', {}, { defaultValue: 'Open feed' })}
@@ -223,14 +236,26 @@ export function WatchAreasPage() {
             />
 
             {/* Form + list stack below lg so a phone gets the full width for each. */}
-            <div className={cm.cn(cm.flex({ align: 'start', gap: 6 }), 'flex-col lg:flex-row')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'start', gap: 6 }),
+                cm.flexDirection('col'),
+                cm.when({ from: 'lg' }).flexDirection('row'),
+              )}
+            >
               {/* Create form */}
               <form
                 data-mol-id="watch-area-form"
                 className={cm.cn(
                   cm.stack(4),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/40 w-full lg:w-[340px] shrink-0',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.w('full'),
+                  cm.when({ from: 'lg' }).w({ px: 340 }),
+                  cm.flexShrink(0),
                 )}
                 onSubmit={handleSave}
               >
@@ -254,7 +279,14 @@ export function WatchAreasPage() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                      cm.w('full'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary'),
                     )}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -276,7 +308,7 @@ export function WatchAreasPage() {
                   />
                   <p
                     data-mol-id="watch-area-address-preview"
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                   >
                     {center
                       ? deriveAddress(center.x, center.y)
@@ -301,7 +333,11 @@ export function WatchAreasPage() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full rounded-lg border border-outline-variant bg-surface-container-lowest',
+                      cm.w('full'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container-lowest'),
                     )}
                     value={radius}
                     onChange={(e) => setRadius(Number(e.target.value))}
@@ -319,7 +355,7 @@ export function WatchAreasPage() {
                 </div>
                 {formError && (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-error')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                     data-mol-id="watch-area-error"
                   >
                     {formError}
@@ -330,8 +366,14 @@ export function WatchAreasPage() {
                   data-mol-id="watch-area-submit"
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'rounded-lg py-2 text-sm font-semibold',
-                    'bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                    cm.cornerRadius('lg'),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   disabled={saving || !name.trim() || !center}
                 >
@@ -345,7 +387,13 @@ export function WatchAreasPage() {
                 to the column; align-start would hug it to content width. */}
               <section
                 data-mol-id="watch-area-list"
-                className={cm.cn(cm.flex1, 'w-full lg:w-auto min-w-0', cm.stack(3))}
+                className={cm.cn(
+                  cm.flex1,
+                  cm.w('full'),
+                  cm.when({ from: 'lg' }).w('auto'),
+                  cm.minW(0),
+                  cm.stack(3),
+                )}
               >
                 {/* Municipal Cadastre & Active Geofence Bounds (design h2) */}
                 <h2
@@ -355,7 +403,14 @@ export function WatchAreasPage() {
                     cm.fontWeight('bold'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden>
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 18 }),
+                      cm.textColor('primary'),
+                    )}
+                    aria-hidden
+                  >
                     map
                   </span>
                   {t(
@@ -365,12 +420,12 @@ export function WatchAreasPage() {
                   )}
                 </h2>
                 {loading ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                   </p>
                 ) : loadError ? (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-error')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                     data-mol-id="watch-areas-load-error"
                   >
                     {loadError}
@@ -378,7 +433,7 @@ export function WatchAreasPage() {
                 ) : areas.length === 0 ? (
                   <p
                     data-mol-id="watch-areas-empty"
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   >
                     {t(
                       'watchAreas.empty',
@@ -397,7 +452,10 @@ export function WatchAreasPage() {
                       className={cm.cn(
                         cm.stack(2),
                         cm.sp('p', 4),
-                        'rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 50),
+                        cm.bgColor('surface-container-lowest'),
                       )}
                     >
                       <div className={cm.flex({ align: 'center', justify: 'between', gap: 3 })}>
@@ -438,7 +496,7 @@ export function WatchAreasPage() {
                           activePin={{ x: area.x, y: area.y }}
                         />
                       </div>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'watchAreas.areaSummary',
                           { address: area.derived_address, radius: area.radius },
@@ -461,7 +519,14 @@ export function WatchAreasPage() {
                   cm.fontWeight('bold'),
                 )}
               >
-                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 18 }),
+                    cm.textColor('primary'),
+                  )}
+                  aria-hidden
+                >
                   sensors
                 </span>
                 {t(
@@ -471,7 +536,7 @@ export function WatchAreasPage() {
                 )}
               </h2>
               {recentReady && recent.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'watchAreas.telemetryEmpty',
                     {},
@@ -490,18 +555,25 @@ export function WatchAreasPage() {
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'between', gap: 3 }),
                           cm.sp('p', 3),
-                          'rounded-lg border bg-surface-container-lowest text-sm',
-                          zones.length > 0 ? 'border-primary/40' : 'border-outline-variant/40',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.bgColor('surface-container-lowest'),
+                          cm.textSize('sm'),
+                          zones.length > 0
+                            ? cm.borderColor('primary', undefined, 40)
+                            : cm.borderColor('outline-variant', undefined, 40),
                         )}
                       >
                         <Link
                           to={`/reports/${issue.id}`}
-                          className={cm.cn(cm.stack(1), 'min-w-0 flex-1')}
+                          className={cm.cn(cm.stack(1), cm.minW(0), cm.flexFactor(1))}
                         >
-                          <span className={cm.fontWeight('medium') + ' truncate'}>
+                          <span className={cm.fontWeight('medium') + ' ' + cm.textTruncate}>
                             {issue.description}
                           </span>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {issue.derived_address}
                           </span>
                         </Link>
@@ -512,7 +584,10 @@ export function WatchAreasPage() {
                               cm.sp('py', 1),
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
-                              'shrink-0 rounded-full bg-primary-container/30 text-primary',
+                              cm.flexShrink(0),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary-container', 30),
+                              cm.textColor('primary'),
                             )}
                           >
                             {t(
@@ -523,7 +598,11 @@ export function WatchAreasPage() {
                           </span>
                         ) : (
                           <span
-                            className={cm.cn(cm.textSize('xs'), 'shrink-0 text-on-surface-variant')}
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.flexShrink(0),
+                              cm.textColor('on-surface-variant'),
+                            )}
                           >
                             {t('watchAreas.citywide', {}, { defaultValue: 'Citywide' })}
                           </span>

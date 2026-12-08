@@ -10,12 +10,22 @@ function LoginFormHeader() {
           cm.sp('mb', 2),
           cm.fontWeight('bold'),
           cm.textSize('4xl'),
-          'font-headline leading-tight tracking-tight text-on-background',
+          cm.fontFamily('headline'),
+          cm.lineHeight('tight'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-background'),
         )}
       >
         {t('loginFormHeader.welcomeBack', {}, { defaultValue: 'Welcome back.' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'font-body text-on-surface-variant tracking-wide')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface-variant'),
+          cm.letterSpacing('wide'),
+        )}
+      >
         {t('loginFormHeader.signInTo', {}, { defaultValue: 'Sign in to your account' })}
       </p>
     </div>

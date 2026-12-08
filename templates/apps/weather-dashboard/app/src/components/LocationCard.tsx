@@ -74,7 +74,7 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
   }
   // The default location carries the inset accent bar (transparent otherwise,
   // so every row keeps the same left padding).
-  const accent = location.is_default ? 'bg-primary/8' : ''
+  const accent = location.is_default ? cm.bgColor('primary', 8) : ''
   const accentStyle = {
     ['--mol-accent' as string]: location.is_default ? 'var(--color-primary)' : 'transparent',
   }
@@ -82,8 +82,11 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
   const wrapperClassName = cm.cn(
     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
     cm.sp('p', 4),
-    'rounded-xl',
-    'bg-surface-container-lowest hover:bg-surface-container-low transition-all group',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-container-lowest'),
+    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+    cm.transition('all'),
+    'group',
     cm.accentCard({ tone: 'custom' }),
     accent,
   )
@@ -96,8 +99,13 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
             cm.w(11),
             cm.h(11),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-xl',
-            'bg-gradient-to-br from-primary/15 to-tertiary/15 text-primary group-hover:scale-105 transition-transform',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 15),
+            cm.gradientTo('tertiary', 15),
+            cm.textColor('primary'),
+            cm.when({ group: 'hover' }).scale(105),
+            cm.transition('transform'),
           )}
           aria-hidden="true"
         >
@@ -110,14 +118,17 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
         </div>
         <div style={{ minWidth: 0 }}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'truncate')}>
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.textTruncate)}>
               {location.name}
             </p>
             {location.is_default ? (
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-primary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('locationCard.default', {}, { defaultValue: 'Default' })}
@@ -130,7 +141,12 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
                   cm.sp('px', 2),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'text-[10px] py-0.5 uppercase tracking-widest bg-error/15 text-error',
+                  cm.textSize({ px: 10 }),
+                  cm.sp('py', 0.5),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('error', 15),
+                  cm.textColor('error'),
                 )}
               >
                 <span
@@ -147,7 +163,11 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 1),
-              'font-mono uppercase tracking-widest text-on-surface-variant truncate',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
             )}
           >
             {location.region || (location.condition ?? '—')}
@@ -158,7 +178,7 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
         {location.temperature != null ? (
           <span
-            className={cm.cn('tabular-nums text-on-surface')}
+            className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface'))}
             style={{ fontSize: '1.5rem', fontWeight: 300, letterSpacing: '-0.02em' }}
           >
             {t(
@@ -183,7 +203,11 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'bg-surface-container hover:bg-primary/20 text-on-surface-variant hover:text-primary transition-colors',
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('primary', 20),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             aria-label={t(
               'locationCard.setDefaultAria',
@@ -212,8 +236,19 @@ export function LocationCard({ location, to, onRemove, onSetDefault }: LocationC
               cm.h(8),
               cm.roundedFull,
               confirmingRemove
-                ? 'bg-error text-on-error font-bold hover:opacity-90'
-                : 'bg-surface-container hover:bg-error/20 text-on-surface-variant hover:text-error transition-colors',
+                ? cm.cn(
+                    cm.bgColor('error'),
+                    cm.textColor('on-error'),
+                    cm.fontWeight('bold'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).bgColor('error', 20),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.transition('colors'),
+                  ),
             )}
             aria-label={
               confirmingRemove

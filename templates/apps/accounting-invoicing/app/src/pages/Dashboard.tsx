@@ -85,14 +85,14 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !stats) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('dashboard.empty', {}, { defaultValue: 'No data.' })}
       </div>
     )
@@ -129,7 +129,7 @@ export function Dashboard() {
   })
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
         <div>
           <p
@@ -137,12 +137,16 @@ export function Dashboard() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('status.today', {}, { defaultValue: 'Today' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.heading', {}, { defaultValue: 'The books, in a glance' })}
           </h1>
         </div>
@@ -153,7 +157,11 @@ export function Dashboard() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-dark transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
           )}
         >
           {t('nav.newInvoice', {}, { defaultValue: 'New invoice' })}
@@ -166,7 +174,9 @@ export function Dashboard() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'uppercase tracking-[0.2em] text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {todayLabel}
@@ -174,7 +184,7 @@ export function Dashboard() {
         <h2 id="dashboard-financial-overview" className={cm.sectionHeading}>
           {t('dashboard.financialOverview', {}, { defaultValue: 'Financial overview' })}
         </h2>
-        <div className={cm.cn('space-y-8', cm.sp('mt', 4))}>
+        <div className={cm.cn(cm.spaceBetween(8, 'vertical'), cm.sp('mt', 4))}>
           <CashHeroCard
             cashOnHandCents={stats.cash_on_hand_cents}
             outstandingCents={stats.outstanding_cents}
@@ -228,22 +238,38 @@ function RevenueVsExpenses({
       <h2 id="dashboard-rev-exp" className={cm.cn(cm.sectionHeading, cm.sp('mb', 1))}>
         {t('dashboard.revenueVsExpenses', {}, { defaultValue: 'Revenue vs expenses' })}
       </h2>
-      <div className={cm.cn(cm.flex({ gap: 'md' }), cm.textSize('xs'), 'text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.flex({ gap: 'md' }),
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-          <span className={cm.cn('inline-block w-3 h-0.5 bg-success')} aria-hidden="true" />
+          <span
+            className={cm.cn(cm.display('inline-block'), cm.w(3), cm.h(0.5), cm.bgColor('success'))}
+            aria-hidden="true"
+          />
           {t('dashboard.legend.revenue', {}, { defaultValue: 'Revenue' })}
         </span>
         <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-          <span className={cm.cn('inline-block w-3 h-0.5 bg-error')} aria-hidden="true" />
+          <span
+            className={cm.cn(cm.display('inline-block'), cm.w(3), cm.h(0.5), cm.bgColor('error'))}
+            aria-hidden="true"
+          />
           {t('dashboard.legend.expenses', {}, { defaultValue: 'Expenses' })}
         </span>
       </div>
       {points.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('dashboard.chartEmpty', {}, { defaultValue: 'No activity in the last 12 months.' })}
         </p>
       ) : (
-        <svg viewBox="0 0 600 200" className={cm.cn('w-full h-48', cm.sp('mt', 3))} role="img">
+        <svg
+          viewBox="0 0 600 200"
+          className={cm.cn(cm.w('full'), cm.h(48), cm.sp('mt', 3))}
+          role="img"
+        >
           {points.map((p, i, arr) => {
             const w = 600 / arr.length
             const x = i * w + 4
@@ -291,16 +317,16 @@ function DueThisWeekCard({ items }: { items: DueInvoice[] }) {
         <h2 id="dashboard-due-week" className={cm.sectionHeading}>
           {t('dashboard.dueThisWeek', {}, { defaultValue: 'Due this week' })}
         </h2>
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('dashboard.dueSubtitle', {}, { defaultValue: 'Action needed on outstanding items' })}
         </span>
       </div>
       {items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('dashboard.dueEmpty', {}, { defaultValue: 'Nothing due in the next 7 days.' })}
         </p>
       ) : (
-        <ul className="divide-y divide-outline-variant">
+        <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
           {items.map((inv) => {
             const days = Math.round((Date.parse(inv.due_date) - today.getTime()) / DAY_MS)
             const overdue = days < 0
@@ -311,12 +337,18 @@ function DueThisWeekCard({ items }: { items: DueInvoice[] }) {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('py', 3),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <div>
                     <p className={cm.cn(cm.fontWeight('semibold'))}>{inv.customer_name}</p>
-                    <p className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {inv.number}
                     </p>
                   </div>
@@ -328,14 +360,16 @@ function DueThisWeekCard({ items }: { items: DueInvoice[] }) {
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
                         cm.roundedFull,
-                        overdue ? 'bg-error/15 text-error' : 'bg-warning/15 text-warning',
+                        overdue
+                          ? cm.cn(cm.bgColor('error', 15), cm.textColor('error'))
+                          : cm.cn(cm.bgColor('warning', 15), cm.textColor('warning')),
                       )}
                     >
                       {overdue
                         ? t('dashboard.dueOverdue', {}, { defaultValue: 'Overdue' })
                         : dueChip(days)}
                     </span>
-                    <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+                    <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                       {fmtUsd(inv.amount_cents)}
                     </span>
                   </div>
@@ -349,7 +383,15 @@ function DueThisWeekCard({ items }: { items: DueInvoice[] }) {
         to="/invoices"
         data-mol-id="dashboard-due-week-view-all"
         className={cm.cn(
-          'block w-full pt-3 text-sm font-bold text-center text-on-surface-variant hover:text-primary transition-colors',
+          cm.display('block'),
+          cm.w('full'),
+          cm.sp('pt', 3),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {t('dashboard.dueViewAll', {}, { defaultValue: 'View all upcoming →' })}

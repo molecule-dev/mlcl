@@ -34,9 +34,24 @@ const FILTERS = ['unresolved', 'high', 'all', 'resolved'] as const
 type Filter = (typeof FILTERS)[number]
 
 const SEVERITY_COLOR: Record<Alert['severity'], string> = {
-  low: 'bg-info-container text-on-info-container',
-  medium: 'bg-warning-container text-on-warning-container',
-  high: 'bg-error-container text-on-error-container',
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get medium() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get high() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 // Keep in sync with the API's KNOWN_TYPES set (api/src/lib/decorate.ts) —
@@ -103,12 +118,20 @@ export function Alerts() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.alerts', {}, { defaultValue: 'Alerts' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'alerts.subheading',
             { count: visible.length, total: list.length },
@@ -133,12 +156,21 @@ export function Alerts() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 // 40px hit target on touch; compact on pointer devices.
-                'inline-flex items-center justify-center min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -172,36 +204,48 @@ export function Alerts() {
           }}
         />
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('alerts.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('alerts.empty', {}, { defaultValue: 'No alerts. All clear.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((a) => (
             <li key={a.id}>
               <article
                 className={cm.cn(
                   cm.card(),
                   cm.sp('p', 5),
-                  'space-y-3',
-                  a.resolved ? 'opacity-60' : '',
+                  cm.spaceBetween(3, 'vertical'),
+                  a.resolved ? cm.opacity(60) : '',
                 )}
               >
                 {/* Stack icon / content / action vertically below sm — the
                     one-row layout overlaps its own text at 390px. */}
                 <div
-                  className={cm.cn(cm.flex({ align: 'start', gap: 'md' }), 'flex-col sm:flex-row')}
+                  className={cm.cn(
+                    cm.flex({ align: 'start', gap: 'md' }),
+                    cm.flexDirection('col'),
+                    cm.when({ from: 'sm' }).flexDirection('row'),
+                  )}
                 >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.h(10),
                       cm.w(10),
-                      'rounded shrink-0',
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
                       SEVERITY_COLOR[a.severity],
                     )}
                   >
@@ -209,13 +253,22 @@ export function Alerts() {
                       {TYPE_ICON[a.type]}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     {/* Wrap so the timestamp drops to its own line instead of
                         overlapping the acknowledge button on narrow screens. */}
-                    <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), 'flex-wrap')}>
+                    <div
+                      className={cm.cn(
+                        cm.flex({ align: 'baseline', gap: 'sm' }),
+                        cm.flexWrap('wrap'),
+                      )}
+                    >
                       <Link
                         to={`/shipments/${a.shipment_id}`}
-                        className={cm.cn(cm.textSize('xs'), 'font-mono', 'text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {a.tracking_number || '—'}
                       </Link>
@@ -224,7 +277,7 @@ export function Alerts() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.textSize('xs'),
-                          'rounded',
+                          cm.cornerRadius('default'),
                           SEVERITY_COLOR[a.severity],
                         )}
                       >
@@ -233,9 +286,9 @@ export function Alerts() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'ml-auto',
-                          'font-mono',
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('ml', 'auto'),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {new Date(a.created_at).toLocaleString()}
@@ -255,7 +308,7 @@ export function Alerts() {
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                           cm.sp('mt', 1),
                         )}
                       >
@@ -287,9 +340,16 @@ export function Alerts() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'border border-outline-variant rounded',
-                        'self-start sm:shrink-0',
-                        'inline-flex items-center justify-center min-h-10 md:min-h-0',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('default'),
+                        cm.alignSelf('start'),
+                        cm.when({ from: 'sm' }).flexShrink(0),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.minH(10),
+                        cm.when({ from: 'md' }).minH(0),
                       )}
                     >
                       {t('alerts.acknowledgeLabel', {}, { defaultValue: 'Acknowledge' })}

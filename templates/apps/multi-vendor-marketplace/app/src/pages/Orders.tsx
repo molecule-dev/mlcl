@@ -118,13 +118,24 @@ export function Orders() {
   )
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1280px] space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1280 }),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <div className={cm.cn(cm.stack(2))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-orange-700 dark:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-700'),
+            cm.when({ dark: true }).textColor('primary'),
           )}
         >
           {t('orders.eyebrow', {}, { defaultValue: 'Your purchases' })}
@@ -132,12 +143,23 @@ export function Orders() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl md:text-5xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('orders.title', {}, { defaultValue: 'Orders, grouped by vendor' })}
         </h1>
-        <p className={cm.cn(cm.maxW('xl'), 'text-on-surface-variant text-lg leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.maxW('xl'),
+            cm.textColor('on-surface-variant'),
+            cm.textSize('lg'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'orders.subtitle',
             {},
@@ -154,7 +176,11 @@ export function Orders() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          '-mx-2 overflow-x-auto px-2 py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          cm.sp('mx', -2),
+          cm.overflow('auto', 'x'),
+          cm.sp('px', 2),
+          cm.sp('py', 1),
+          cm.hideScrollbar,
         )}
       >
         {FILTERS.map(({ value, label }) => (
@@ -168,10 +194,16 @@ export function Orders() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.roundedFull,
-              'shrink-0 whitespace-nowrap transition-colors',
+              cm.flexShrink(0),
+              cm.whiteSpace('nowrap'),
+              cm.transition('colors'),
               filter === value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(`status.${value}`, {}, { defaultValue: label })}
@@ -186,12 +218,31 @@ export function Orders() {
               key={i}
               className={cm.cn(
                 cm.sp('p', 6),
-                'animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low',
+                cm.animation('pulse'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
               )}
               aria-hidden
             >
-              <div className="h-4 w-40 rounded bg-outline-variant" />
-              <div className="mt-3 h-3 w-64 rounded bg-outline-variant" />
+              <div
+                className={cm.cn(
+                  cm.h(4),
+                  cm.w(40),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('outline-variant'),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.h(3),
+                  cm.w(64),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('outline-variant'),
+                )}
+              />
             </div>
           ))
         ) : visible.length === 0 ? (
@@ -199,13 +250,19 @@ export function Orders() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.stack(2),
-              'items-center text-center rounded-2xl border border-dashed border-outline-variant bg-surface-container-low',
+              cm.alignItems('center'),
+              cm.textAlign('center'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
             )}
           >
-            <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {t('orders.emptyTitle', {}, { defaultValue: 'No orders here yet' })}
             </p>
-            <p className={'text-on-surface-variant text-sm'}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
               {t(
                 'orders.emptyBody',
                 {},

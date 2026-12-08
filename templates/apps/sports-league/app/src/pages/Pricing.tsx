@@ -133,17 +133,32 @@ export function Pricing() {
         data-mol-id="pricing-page"
       >
         <header className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.28 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('pricing.eyebrow', undefined, { defaultValue: 'Choose your seat' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t(
               'pricing.heading',
               { appName: APP_NAME },
               { defaultValue: `Choose your ${APP_NAME} plan` },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('pricing.subtitle', undefined, {
               defaultValue: 'Upgrade for richer schedule, scores, and standings.',
             })}
@@ -151,18 +166,23 @@ export function Pricing() {
         </header>
 
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : null}
 
         {tiers === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('nav.loadingPlans', undefined, { defaultValue: 'Loading plans…' })}
           </p>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3 items-stretch')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.alignItems('stretch'),
+            )}
           >
             {tiers.map((tier) => {
               const monthly = tier.prices.find((p) => p.period === 'month') ?? tier.prices[0]
@@ -173,16 +193,31 @@ export function Pricing() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'sm' }),
                     cm.sp('p', 6),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <header className={cm.stack(1)}>
                     <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{tier.name}</h2>
-                    <p className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('2xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {monthly?.price ?? '—'}
                     </p>
                   </header>
-                  <ul className={cm.cn('text-sm text-on-surface-variant', cm.stack(1))}>
+                  <ul
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.stack(1),
+                    )}
+                  >
                     <li>
                       {t(
                         'pricing.limits.schedule',
@@ -231,10 +266,23 @@ export function Pricing() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 2),
-                        'rounded-full font-extrabold text-sm uppercase tracking-widest transition-colors',
+                        cm.cornerRadius('full'),
+                        cm.fontWeight('extrabold'),
+                        cm.textSize('sm'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.transition('colors'),
                         monthly?.stripePriceId
-                          ? 'bg-primary text-on-primary hover:opacity-90'
-                          : 'bg-surface-container text-on-surface-variant cursor-not-allowed',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.when({ on: 'hover' }).opacity(90),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                              cm.cursor('not-allowed'),
+                            ),
                       )}
                     >
                       {monthly?.stripePriceId

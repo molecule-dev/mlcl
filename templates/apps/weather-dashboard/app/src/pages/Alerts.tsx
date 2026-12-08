@@ -190,15 +190,24 @@ export function Alerts() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-warning',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('warning'),
           )}
         >
           {t('status.active', {}, { defaultValue: 'Active' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('alerts.heading', {}, { defaultValue: 'Weather alerts' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'alerts.subheading',
             {},
@@ -212,13 +221,18 @@ export function Alerts() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('alerts.activeHeading', {}, { defaultValue: 'Active alerts' })}
           </h2>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -229,21 +243,23 @@ export function Alerts() {
           </span>
         </div>
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('alerts.loading', {}, { defaultValue: 'Listening for advisories…' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : alerts.length === 0 ? (
           <div
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-4xl text-success"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('success'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-hidden="true"
             >
@@ -263,16 +279,26 @@ export function Alerts() {
       </section>
 
       <section
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl', cm.stack(4))}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.stack(4),
+        )}
       >
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('alerts.preferencesHeading', {}, { defaultValue: 'Subscriptions' })}
           </h2>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {defaultLocation
@@ -290,13 +316,21 @@ export function Alerts() {
                 )}
           </span>
         </div>
-        {prefsError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{prefsError}</p> : null}
+        {prefsError ? (
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{prefsError}</p>
+        ) : null}
         {prefsSaving ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
           </p>
         ) : null}
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {PREFERENCE_TOGGLES.map((pref) => {
             const enabled = prefs[pref.key]
             return (
@@ -308,9 +342,12 @@ export function Alerts() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 4),
-                  'rounded-xl',
-                  'bg-surface-container hover:bg-surface-container-low transition-colors',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
                 aria-pressed={enabled}
               >
@@ -321,7 +358,9 @@ export function Alerts() {
                       cm.w(8),
                       cm.h(8),
                       cm.roundedFull,
-                      enabled ? 'bg-primary/20 text-primary' : 'bg-surface text-on-surface-variant',
+                      enabled
+                        ? cm.cn(cm.bgColor('primary', 20), cm.textColor('primary'))
+                        : cm.cn(cm.bgColor('surface'), cm.textColor('on-surface-variant')),
                     )}
                     aria-hidden="true"
                   >
@@ -340,8 +379,15 @@ export function Alerts() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full',
-                    enabled ? 'bg-primary text-on-primary' : 'bg-surface text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    enabled
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(cm.bgColor('surface'), cm.textColor('on-surface-variant')),
                   )}
                 >
                   {enabled

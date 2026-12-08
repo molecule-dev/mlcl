@@ -201,7 +201,12 @@ export function AuthShell({ eyebrow, title, subtitle, children, footnote }: Auth
           )}
 
           <section
-            className={cm.cn(cm.flex({ direction: 'col' }), 'bg-surface rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.flex({ direction: 'col' }),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
             style={{
               border: '1px solid var(--mol-color-border)',
               padding: '28px',

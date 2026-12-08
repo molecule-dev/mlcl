@@ -30,15 +30,15 @@ export function VoiceOrb({ state = 'idle', size = 'md', label }: VoiceOrbProps) 
   const cm = getClassMap()
   const { t } = useTranslation()
   const sizes: Record<NonNullable<VoiceOrbProps['size']>, string> = {
-    sm: 'w-[120px] h-[120px]',
-    md: 'w-[160px] h-[160px]',
-    lg: 'w-[200px] h-[200px]',
+    sm: cm.cn(cm.w({ px: 120 }), cm.h({ px: 120 })),
+    md: cm.cn(cm.w({ px: 160 }), cm.h({ px: 160 })),
+    lg: cm.cn(cm.w({ px: 200 }), cm.h({ px: 200 })),
   }
   const innerColor: Record<VoiceState, string> = {
-    idle: 'from-primary to-primary-dark',
-    listening: 'from-error to-primary',
-    processing: 'from-primary-container to-primary',
-    speaking: 'from-secondary to-primary',
+    idle: cm.cn(cm.gradientFrom('primary'), cm.gradientTo('primary-dark')),
+    listening: cm.cn(cm.gradientFrom('error'), cm.gradientTo('primary')),
+    processing: cm.cn(cm.gradientFrom('primary-container'), cm.gradientTo('primary')),
+    speaking: cm.cn(cm.gradientFrom('secondary'), cm.gradientTo('primary')),
   }
   const isPulsing = state === 'listening' || state === 'processing' || state === 'speaking'
   const stateLabel =
@@ -63,8 +63,8 @@ export function VoiceOrb({ state = 'idle', size = 'md', label }: VoiceOrbProps) 
           cm.position('absolute'),
           cm.inset0,
           cm.roundedFull,
-          'pointer-events-none',
-          isPulsing ? 'animate-pulse' : '',
+          cm.pointerEvents('none'),
+          isPulsing ? cm.animation('pulse') : '',
         )}
         style={{ boxShadow: RING_SHADOW[state] }}
       />
@@ -72,13 +72,15 @@ export function VoiceOrb({ state = 'idle', size = 'md', label }: VoiceOrbProps) 
         className={cm.cn(
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
-          `bg-gradient-to-br ${innerColor[state]}`,
-          'h-full w-full backdrop-blur-md',
+          [cm.gradientDirection('br'), innerColor[state]].join(' '),
+          cm.h('full'),
+          cm.w('full'),
+          cm.backdropBlur('md'),
         )}
       >
         <span
           aria-hidden="true"
-          className={'material-symbols-outlined text-white text-5xl'}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), cm.textSize('5xl'))}
           style={{
             fontVariationSettings: "'FILL' 1",
             filter: 'drop-shadow(0 0 12px color-mix(in srgb, white 40%, transparent))',
@@ -87,7 +89,7 @@ export function VoiceOrb({ state = 'idle', size = 'md', label }: VoiceOrbProps) 
           mic
         </span>
       </div>
-      <span className="sr-only">{stateLabel}</span>
+      <span className={cm.srOnly}>{stateLabel}</span>
     </div>
   )
 }

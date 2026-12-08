@@ -151,19 +151,35 @@ export function Voters() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <div className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('voters.eyebrow', {}, { defaultValue: 'Eligibility roll' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('voters.heading', {}, { defaultValue: 'Voter management' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), 'font-medium text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'voters.subheading',
               {},
@@ -181,11 +197,20 @@ export function Voters() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           data-test="voters-invite-open"
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             person_add
           </span>
           {t('voters.invite', {}, { defaultValue: 'Invite voter' })}
@@ -197,7 +222,13 @@ export function Voters() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
@@ -237,28 +268,47 @@ export function Voters() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.sp('mb', 4)}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('voters.groupsEyebrow', {}, { defaultValue: 'Organizations' })}
             </p>
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 1),
               )}
             >
               {t('voters.groupsHeading', {}, { defaultValue: 'Most represented' })}
             </h2>
           </div>
           {orgs.length === 0 ? (
-            <p className="text-xs text-on-surface-variant">
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('voters.noOrgs', {}, { defaultValue: 'No voters yet — invite your first.' })}
             </p>
           ) : (
@@ -268,21 +318,48 @@ export function Voters() {
                   key={name}
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'rounded-xl border border-outline-variant/20 flex items-center gap-3',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary font-extrabold text-xs shrink-0',
+                      cm.display('grid'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.placeItems('center'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.fontWeight('extrabold'),
+                      cm.textSize('xs'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {name[0]?.toUpperCase() ?? '?'}
                   </span>
-                  <div className={cm.cn('min-w-0 flex-1')}>
-                    <p className={cm.cn('text-sm font-extrabold text-on-surface truncate')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {name}
                     </p>
-                    <p className={cm.cn('text-xs text-on-surface-variant tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {count} {t('voters.membersWord', {}, { defaultValue: 'voters' })}
                     </p>
                   </div>
@@ -295,7 +372,13 @@ export function Voters() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-8 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div
@@ -305,13 +388,24 @@ export function Voters() {
             )}
           >
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('voters.rollEyebrow', {}, { defaultValue: 'Voter roll' })}
               </p>
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface mt-1',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t('voters.rollHeading', {}, { defaultValue: 'Recently added' })}
@@ -338,18 +432,32 @@ export function Voters() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
                 )}
                 data-test="voters-search"
               />
             </form>
           </div>
           {loading ? (
-            <p className="text-xs text-on-surface-variant" data-test="voters-loading">
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+              data-test="voters-loading"
+            >
               {t('voters.loading', {}, { defaultValue: 'Loading voters…' })}
             </p>
           ) : recent.length === 0 ? (
-            <p className="text-xs text-on-surface-variant" data-test="voters-empty">
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+              data-test="voters-empty"
+            >
               {t(
                 'voters.empty',
                 {},
@@ -357,85 +465,163 @@ export function Voters() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('overflow-x-auto -mx-6')}>
-              <table className={cm.cn('min-w-full text-sm')} data-test="voters-table">
+            <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('mx', -6))}>
+              <table className={cm.cn(cm.minW('full'), cm.textSize('sm'))} data-test="voters-table">
                 <thead>
-                  <tr className={cm.cn('border-b border-outline-variant/30')}>
+                  <tr
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                    )}
+                  >
                     <th
                       className={cm.cn(
-                        'px-6 py-3 text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.textAlign('left'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('voters.col.name', {}, { defaultValue: 'Voter' })}
                     </th>
                     <th
                       className={cm.cn(
-                        'px-6 py-3 text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.textAlign('left'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
                     </th>
                     <th
                       className={cm.cn(
-                        'px-6 py-3 text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.textAlign('left'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('form.organization', {}, { defaultValue: 'Organization' })}
                     </th>
                     <th
                       className={cm.cn(
-                        'px-6 py-3 text-right text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('voters.col.added', {}, { defaultValue: 'Added' })}
                     </th>
                     <th
                       className={cm.cn(
-                        'px-6 py-3 text-right text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('nav.actions', {}, { defaultValue: 'Actions' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-container">
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                   {recent.map((v) => (
                     <tr
                       key={v.id}
-                      className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                       data-test={`voter-row-${v.id}`}
                     >
-                      <td className={cm.cn('px-6 py-4')}>
+                      <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
                         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                           <span
                             className={cm.cn(
-                              'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary font-bold text-sm',
+                              cm.display('grid'),
+                              cm.h(9),
+                              cm.w(9),
+                              cm.placeItems('center'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary', 10),
+                              cm.textColor('primary'),
+                              cm.fontWeight('bold'),
+                              cm.textSize('sm'),
                             )}
                           >
                             {v.name[0]?.toUpperCase() ?? '?'}
                           </span>
-                          <span className="font-semibold text-on-surface">{v.name}</span>
+                          <span
+                            className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                          >
+                            {v.name}
+                          </span>
                         </div>
                       </td>
-                      <td className={cm.cn('px-6 py-4 font-mono text-on-surface-variant')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {v.email}
                       </td>
-                      <td className={cm.cn('px-6 py-4 text-on-surface-variant')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {v.organization ?? '—'}
                       </td>
                       <td
                         className={cm.cn(
-                          'px-6 py-4 text-right font-mono tabular-nums text-on-surface-variant',
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.textAlign('right'),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {timeAgo(v.created_at)}
                       </td>
-                      <td className={cm.cn('px-6 py-4 text-right')}>
+                      <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4), cm.textAlign('right'))}>
                         <div className={cm.flex({ align: 'center', justify: 'end', gap: 'sm' })}>
                           <button
                             type="button"
                             onClick={() => startEdit(v)}
-                            className={cm.cn('text-xs font-semibold text-primary hover:underline')}
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.fontWeight('semibold'),
+                              cm.textColor('primary'),
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
+                            )}
                             data-test={`voter-edit-${v.id}`}
                           >
                             {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -471,20 +657,35 @@ export function Voters() {
           aria-modal="true"
           aria-label={t('voters.inviteModalAria', {}, { defaultValue: 'Invite voter' })}
           className={cm.cn(
-            'fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-sm',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.bgColor('foreground', 40),
+            cm.backdropBlur('sm'),
           )}
         >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'w-full max-w-md rounded-2xl bg-surface-container-lowest shadow-2xl border border-outline-variant/30',
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {editing
@@ -494,10 +695,13 @@ export function Voters() {
               <button
                 type="button"
                 onClick={() => setShowInvite(false)}
-                className={cm.cn('text-on-surface-variant hover:text-on-surface')}
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                )}
                 aria-label={t('common.close', {}, { defaultValue: 'Close' })}
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>close</span>
               </button>
             </div>
             {inviteError ? (
@@ -506,7 +710,13 @@ export function Voters() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.sp('mt', 4),
-                  'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 30),
+                  cm.bgColor('error', 5),
+                  cm.textColor('error'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
                 )}
                 data-test="voters-invite-error"
               >
@@ -515,7 +725,15 @@ export function Voters() {
             ) : null}
             <form onSubmit={handleSubmit} className={cm.cn(cm.sp('mt', 4), cm.stack(3))}>
               <label className={cm.stack(1)}>
-                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('form.name', {}, { defaultValue: 'Name' })}
                 </span>
                 <input
@@ -526,13 +744,29 @@ export function Voters() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                   data-test="voters-invite-name"
                 />
               </label>
               <label className={cm.stack(1)}>
-                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
                 </span>
                 <input
@@ -543,13 +777,29 @@ export function Voters() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                   data-test="voters-invite-email"
                 />
               </label>
               <label className={cm.stack(1)}>
-                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('form.organization', {}, { defaultValue: 'Organization' })}
                 </span>
                 <input
@@ -559,13 +809,29 @@ export function Voters() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                   data-test="voters-invite-org"
                 />
               </label>
               <label className={cm.stack(1)}>
-                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('form.role', {}, { defaultValue: 'Role' })}
                 </span>
                 <input
@@ -580,19 +846,36 @@ export function Voters() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                   data-test="voters-invite-role"
                 />
               </label>
               <div
-                className={cm.cn('mt-3', cm.flex({ align: 'center', justify: 'end', gap: 'sm' }))}
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.flex({ align: 'center', justify: 'end', gap: 'sm' }),
+                )}
               >
                 <button
                   type="button"
                   onClick={() => setShowInvite(false)}
                   className={cm.cn(
-                    'px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low text-sm font-semibold',
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -601,7 +884,14 @@ export function Voters() {
                   type="submit"
                   disabled={submitting}
                   className={cm.cn(
-                    'px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-bold disabled:opacity-50',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   data-test="voters-invite-submit"
                 >

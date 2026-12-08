@@ -72,7 +72,13 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(10))}>
         <section data-mol-id="about-intro" className={cm.cn(cm.stack(3))}>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'about.intro',
               { appName: APP_NAME },
@@ -89,12 +95,19 @@ export function About() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-display text-on-surface',
+              cm.fontFamily('display'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Why we built it' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.prose,
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'about.missionBody',
               {},
@@ -111,18 +124,29 @@ export function About() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-display text-on-surface',
+              cm.fontFamily('display'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {FEATURES.map((feature) => (
               <div
                 key={feature.icon}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-border-light shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('border-light'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div
@@ -130,7 +154,10 @@ export function About() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
                     cm.sp('mb', 4),
-                    'bg-primary-light text-primary w-12 h-12',
+                    cm.bgColor('primary-light'),
+                    cm.textColor('primary'),
+                    cm.w(12),
+                    cm.h(12),
                   )}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: 24 }}>
@@ -142,12 +169,18 @@ export function About() {
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(feature.titleKey, {}, { defaultValue: feature.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(feature.bodyKey, {}, { defaultValue: feature.bodyDefault })}
                 </p>
               </div>
@@ -160,12 +193,19 @@ export function About() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-display text-on-surface',
+              cm.fontFamily('display'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.prose,
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'about.contactBody',
               { appName: APP_NAME },

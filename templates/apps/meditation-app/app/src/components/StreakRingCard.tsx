@@ -39,23 +39,40 @@ export function StreakRingCard({
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-surface rounded-2xl shadow-sm relative min-h-[320px] border border-outline/30 overflow-hidden',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.position('relative'),
+        cm.minH({ px: 320 }),
+        cm.borderWidth(),
+        cm.borderColor('outline', undefined, 30),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute inset-0 bg-gradient-to-br from-accent-container/40 via-transparent to-transparent pointer-events-none',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('br'),
+          'from-accent-container/40',
+          cm.gradientVia('transparent'),
+          cm.gradientTo('transparent'),
+          cm.pointerEvents('none'),
         )}
       />
-      <div className={cm.cn('relative')} style={{ width: 220, height: 220 }}>
-        <svg className={cm.cn('w-full h-full -rotate-90')} viewBox="0 0 100 100" aria-hidden="true">
+      <div className={cm.cn(cm.position('relative'))} style={{ width: 220, height: 220 }}>
+        <svg
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
           <circle
             cx="50"
             cy="50"
             fill="transparent"
             r="40"
             strokeWidth="8"
-            className={cm.cn('text-accent-container stroke-current')}
+            className={cm.cn('text-accent-container', cm.strokeColor('current'))}
           />
           <circle
             cx="50"
@@ -67,26 +84,37 @@ export function StreakRingCard({
             strokeLinecap="round"
             strokeWidth="8"
             className={cm.cn(
-              'text-accent stroke-current transition-[stroke-dashoffset] duration-700 ease-out',
+              cm.textColor('accent'),
+              cm.strokeColor('current'),
+              cm.transition('stroke-dashoffset'),
+              cm.duration(700),
+              cm.ease('out'),
             )}
           />
         </svg>
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'absolute inset-0 text-center',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.textAlign('center'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-2xl text-accent')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('accent'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             local_fire_department
           </span>
           <span
             className={cm.cn(
-              'text-5xl font-extrabold text-on-surface tabular-nums leading-none mt-1',
+              cm.textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
+              cm.sp('mt', 1),
             )}
           >
             {days}
@@ -95,17 +123,33 @@ export function StreakRingCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 2),
-              'uppercase tracking-widest text-on-surface-variant font-bold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
             )}
           >
             {headline}
           </span>
         </div>
       </div>
-      <div className={cm.cn('relative z-10 mt-6 text-center')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface font-semibold')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mt', 6),
+          cm.textAlign('center'),
+        )}
+      >
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface'),
+            cm.fontWeight('semibold'),
+          )}
+        >
           {minutesThisWeek}
-          <span className={cm.cn('text-on-surface-variant font-normal')}>
+          <span className={cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('normal'))}>
             {' '}
             {t(
               'streakRingCard.ofWeeklyGoal',
@@ -114,7 +158,9 @@ export function StreakRingCard({
             )}
           </span>
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>{subline}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
+          {subline}
+        </p>
       </div>
     </div>
   )

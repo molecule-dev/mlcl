@@ -19,10 +19,30 @@ interface Patient {
 }
 
 const FLAG_COLOR: Record<Patient['flag'], string> = {
-  none: 'bg-surface-container text-on-surface',
-  overdue: 'bg-warning-container text-on-warning-container',
-  urgent: 'bg-error-container text-on-error-container',
-  new: 'bg-info-container text-on-info-container',
+  get none() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get urgent() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get new() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
 }
 
 export function Patients() {
@@ -63,7 +83,15 @@ export function Patients() {
   }, [list, search])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <p
@@ -71,15 +99,21 @@ export function Patients() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('patients.eyebrow', {}, { defaultValue: 'Care roster' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('patients.heading', {}, { defaultValue: 'Patients' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'patients.subheading',
               { count: list.length },
@@ -101,7 +135,10 @@ export function Patients() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'bg-error-light text-error uppercase tracking-wider',
+                          cm.bgColor('error-light'),
+                          cm.textColor('error'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                       >
                         {t(
@@ -119,7 +156,10 @@ export function Patients() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'bg-warning-light text-warning uppercase tracking-wider',
+                          cm.bgColor('warning-light'),
+                          cm.textColor('warning'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                       >
                         {t(
@@ -137,7 +177,10 @@ export function Patients() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'bg-info-container text-on-info-container uppercase tracking-wider',
+                          cm.bgColor('info-container'),
+                          cm.textColor('on-info-container'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                       >
                         {t(
@@ -165,7 +208,9 @@ export function Patients() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
             style={{ minWidth: '260px' }}
           />
@@ -173,17 +218,24 @@ export function Patients() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('patients.empty', {}, { defaultValue: 'No patients match.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((p) => (
             <li key={p.id}>
               <Link
@@ -192,7 +244,7 @@ export function Patients() {
                   cm.card(),
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container',
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <div
@@ -200,7 +252,10 @@ export function Patients() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(11),
                     cm.w(11),
-                    'rounded-full bg-primary-container text-on-primary-container shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -211,12 +266,18 @@ export function Patients() {
                       .join('')}
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {p.name}{' '}
                     <span
                       className={cm.cn(
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.fontWeight('normal'),
                         cm.textSize('sm'),
                       )}
@@ -224,12 +285,18 @@ export function Patients() {
                       · {p.age} · {p.sex}
                     </span>
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {p.primary_concern}
                   </p>
                 </div>
                 <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {p.last_visit
                       ? t(
                           'patients.lastVisit',
@@ -255,7 +322,8 @@ export function Patients() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     FLAG_COLOR[p.flag],
                   )}
                 >

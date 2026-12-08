@@ -135,7 +135,13 @@ export function DocumentViewer() {
   if (error || !doc) {
     return (
       <div data-mol-id="page-document-viewer" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-        <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+        <nav
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <Link to="/documents">
             {t('documentViewer.breadcrumbDocs', {}, { defaultValue: 'Documents' })}
           </Link>
@@ -162,7 +168,13 @@ export function DocumentViewer() {
 
   return (
     <div data-mol-id="page-document-viewer" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-      <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+      <nav
+        className={cm.cn(
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         <Link to="/documents">
           {t('documentViewer.breadcrumbDocs', {}, { defaultValue: 'Documents' })}
         </Link>
@@ -175,7 +187,12 @@ export function DocumentViewer() {
 
       <header className={cm.flex({ direction: 'col', gap: 'sm' })}>
         <span
-          className="text-[10px] font-black uppercase tracking-[0.18em]"
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+          )}
           style={{
             color: category.color,
             background: category.bg,
@@ -188,11 +205,11 @@ export function DocumentViewer() {
         </span>
         <h1
           data-mol-id="document-title"
-          className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight')}
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('3xl'), cm.letterSpacing('tight'))}
         >
           {doc.name}
         </h1>
-        <p className={cm.cn(cm.textMuted, 'text-sm')}>
+        <p className={cm.cn(cm.textMuted, cm.textSize('sm'))}>
           {doc.uploaded_at
             ? t(
                 'documentViewer.uploadedAt',
@@ -233,11 +250,11 @@ export function DocumentViewer() {
               >
                 picture_as_pdf
               </span>
-              <p className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 4), 'text-base')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 4), cm.textSize('base'))}>
                 {t('documentViewer.previewTitle', {}, { defaultValue: 'Document preview' })}
               </p>
               <p
-                className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'text-sm max-w-md')}
+                className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('md'))}
                 style={{ margin: '8px auto 0' }}
               >
                 {doc.file_url
@@ -259,7 +276,7 @@ export function DocumentViewer() {
                 type="button"
                 data-mol-id="document-download-button"
                 onClick={onDownload}
-                className="font-bold"
+                className={cm.fontWeight('bold')}
                 style={{
                   marginTop: '24px',
                   padding: '10px 20px',
@@ -288,10 +305,18 @@ export function DocumentViewer() {
                 border: '1px solid var(--color-border, var(--mol-color-background-tertiary))',
               }}
             >
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.18 }),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('documentViewer.signatureHeading', {}, { defaultValue: 'Signature required' })}
               </p>
-              <p className={cm.cn(cm.sp('mt', 2), 'text-sm leading-relaxed')}>
+              <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.lineHeight('relaxed'))}>
                 {signed
                   ? t(
                       'documentViewer.signedAt',
@@ -316,7 +341,12 @@ export function DocumentViewer() {
                 data-mol-id="document-sign-button"
                 onClick={() => void onSign()}
                 disabled={signed || busy || !http}
-                className="font-bold text-white transition-all duration-200"
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.transition('all'),
+                  cm.duration(200),
+                )}
                 style={{
                   marginTop: '16px',
                   padding: '12px',
@@ -348,12 +378,17 @@ export function DocumentViewer() {
             }}
           >
             <p
-              className="text-[10px] font-black uppercase tracking-[0.18em]"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+              )}
               style={{ color: 'var(--mol-color-secondary)' }}
             >
               {t('documentViewer.helpEyebrow', {}, { defaultValue: 'Need help?' })}
             </p>
-            <p className={cm.cn(cm.sp('mt', 2), 'text-sm leading-relaxed')}>
+            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.lineHeight('relaxed'))}>
               {t(
                 'documentViewer.helpBody',
                 {},

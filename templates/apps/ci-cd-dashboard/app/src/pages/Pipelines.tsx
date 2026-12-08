@@ -86,15 +86,38 @@ export function Pipelines() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={'flex items-start justify-between gap-6 flex-wrap mb-8'}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
-          <p className={'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2'}>
+          <p
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+            )}
+          >
             {t('pipelines.eyebrow', {}, { defaultValue: '$ conduit pipelines --watch' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('pipelines.heading', {}, { defaultValue: 'Pipelines' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'pipelines.subheading',
               {},
@@ -103,24 +126,54 @@ export function Pipelines() {
           </p>
         </div>
         <div
-          className={'inline-flex items-center gap-2 px-3 py-1.5 rounded-full'}
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 3),
+            cm.sp('py', 1.5),
+            cm.cornerRadius('full'),
+          )}
           style={{
             backgroundColor: 'rgba(16, 185, 129, 0.10)',
             border: '1px solid rgba(16, 185, 129, 0.30)',
           }}
         >
           <span
-            className={'h-2 w-2 rounded-full bg-success animate-pulse'}
+            className={cm.cn(
+              cm.h(2),
+              cm.w(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('success'),
+              cm.animation('pulse'),
+            )}
             style={{ boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.30)' }}
             aria-hidden="true"
           />
-          <span className="font-mono text-[11px] font-extrabold uppercase tracking-widest text-success">
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('success'),
+            )}
+          >
             {t('pipelines.realtimeOn', {}, { defaultValue: 'realtime' })}
           </span>
         </div>
       </header>
 
-      <section className={'grid gap-4 grid-cols-2 md:grid-cols-4 mb-8'}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('pipelines.metric.running', {}, { defaultValue: 'Running' })}
           value={String(counts.running)}
@@ -156,7 +209,15 @@ export function Pipelines() {
         />
       </section>
 
-      <div className={'flex flex-wrap items-center gap-2 mb-4'}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {filters.map((f) => {
           const active = filter === f.key
           return (
@@ -164,9 +225,20 @@ export function Pipelines() {
               key={f.key}
               type="button"
               onClick={() => setFilter(f.key)}
-              className={
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
+              )}
               style={{
                 backgroundColor: active ? 'rgba(16, 185, 129, 0.20)' : 'rgba(30, 34, 53, 0.6)',
                 color: active
@@ -177,32 +249,40 @@ export function Pipelines() {
               data-mol-id={`pipelines-filter-${f.key}`}
             >
               {f.label}
-              {typeof f.count === 'number' ? <span className="opacity-70">{f.count}</span> : null}
+              {typeof f.count === 'number' ? (
+                <span className={cm.opacity(70)}>{f.count}</span>
+              ) : null}
             </button>
           )
         })}
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('pipelines.loading', {}, { defaultValue: 'Loading pipelines…' })}
         </p>
       ) : visible.length === 0 ? (
-        <div className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           <span
-            className={'material-symbols-outlined text-5xl opacity-40 mb-3 inline-block'}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             playlist_remove
           </span>
-          <p className={'text-sm'}>
+          <p className={cm.textSize('sm')}>
             {t('pipelines.empty', {}, { defaultValue: 'No pipelines match this filter.' })}
           </p>
         </div>
       ) : (
-        <ul className={'space-y-3'}>
+        <ul className={cm.spaceBetween(3, 'vertical')}>
           {visible.map((p) => (
             <li key={p.id}>
               <PipelineRow pipeline={p} />

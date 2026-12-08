@@ -15,23 +15,47 @@ const ROWS = [
   ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
 ] as const
 
-const KEY_BASE =
-  'h-14 rounded-lg font-bold uppercase text-sm flex items-center justify-center select-none transition-transform active:scale-95 disabled:opacity-50'
-const KEY_WIDE = 'px-4 text-xs'
-const KEY_LETTER = 'flex-1'
+const KEY_BASE = () =>
+  getClassMap().cn(
+    getClassMap().h(14),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textTransform('uppercase'),
+    getClassMap().textSize('sm'),
+    getClassMap().display('flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().justifyContent('center'),
+    getClassMap().userSelect('none'),
+    getClassMap().transition('transform'),
+    getClassMap().when({ on: 'active' }).scale(95),
+    getClassMap().when({ on: 'disabled' }).opacity(50),
+  )
+const KEY_WIDE = () => getClassMap().cn(getClassMap().sp('px', 4), getClassMap().textSize('xs'))
+const KEY_LETTER = () => getClassMap().flexFactor(1)
 
-const KEY_CORRECT = 'bg-primary text-on-primary'
-const KEY_PRESENT = 'bg-secondary text-on-secondary'
-const KEY_ABSENT = 'bg-[var(--puzzle-tile-absent)] text-white opacity-80'
-const KEY_UNGRADED = 'bg-[var(--puzzle-key-bg)] text-[var(--puzzle-key-fg)]'
+const KEY_CORRECT = () =>
+  getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+const KEY_PRESENT = () =>
+  getClassMap().cn(getClassMap().bgColor('secondary'), getClassMap().textColor('on-secondary'))
+const KEY_ABSENT = () =>
+  getClassMap().cn(
+    getClassMap().bgColor({ var: '--puzzle-tile-absent' }),
+    getClassMap().textColor('white'),
+    getClassMap().opacity(80),
+  )
+const KEY_UNGRADED = () =>
+  getClassMap().cn(
+    getClassMap().bgColor({ var: '--puzzle-key-bg' }),
+    getClassMap().textColor({ var: '--puzzle-key-fg' }),
+  )
 
 const STATE_RANK: Record<LetterFeedback, number> = { absent: 1, present: 2, correct: 3 }
 
 function keyClass(state: LetterFeedback | undefined): string {
-  if (!state) return KEY_UNGRADED
-  if (state === 'correct') return KEY_CORRECT
-  if (state === 'present') return KEY_PRESENT
-  return KEY_ABSENT
+  if (!state) return KEY_UNGRADED()
+  if (state === 'correct') return KEY_CORRECT()
+  if (state === 'present') return KEY_PRESENT()
+  return KEY_ABSENT()
 }
 
 /**
@@ -51,19 +75,24 @@ export function PuzzleKeyboard({ letterStates, onKey, disabled = false }: Puzzle
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', gap: 1.5 }),
-        'w-full max-w-md mx-auto',
+        cm.w('full'),
+        cm.maxW('md'),
+        cm.sp('mx', 'auto'),
       )}
       data-mol-id="puzzle-keyboard"
     >
       {ROWS.map((row, rowIdx) => (
         <div
           key={rowIdx}
-          className={cm.cn(cm.flex({ align: 'stretch', justify: 'center', gap: 1.5 }), 'w-full')}
+          className={cm.cn(
+            cm.flex({ align: 'stretch', justify: 'center', gap: 1.5 }),
+            cm.w('full'),
+          )}
         >
           {rowIdx === 2 && (
             <button
               type="button"
-              className={cm.cn(KEY_BASE, KEY_WIDE, 'px-3')}
+              className={cm.cn(KEY_BASE(), KEY_WIDE(), cm.sp('px', 3))}
               onClick={press('enter')}
               disabled={disabled}
               data-mol-id="key-enter"
@@ -75,7 +104,7 @@ export function PuzzleKeyboard({ letterStates, onKey, disabled = false }: Puzzle
             <button
               type="button"
               key={letter}
-              className={cm.cn(KEY_BASE, KEY_LETTER, keyClass(letterStates[letter]))}
+              className={cm.cn(KEY_BASE(), KEY_LETTER(), keyClass(letterStates[letter]))}
               onClick={press(letter)}
               disabled={disabled}
               data-mol-id={`key-${letter}`}
@@ -86,7 +115,7 @@ export function PuzzleKeyboard({ letterStates, onKey, disabled = false }: Puzzle
           {rowIdx === 2 && (
             <button
               type="button"
-              className={cm.cn(KEY_BASE, KEY_WIDE, 'px-3')}
+              className={cm.cn(KEY_BASE(), KEY_WIDE(), cm.sp('px', 3))}
               onClick={press('backspace')}
               disabled={disabled}
               data-mol-id="key-backspace"

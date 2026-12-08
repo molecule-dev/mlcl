@@ -9,11 +9,33 @@ import { CampaignProgressBar } from '../components/CampaignProgressBar.js'
 import { api, type ApiPledge } from '../lib/api.js'
 
 const STATUS_TINT: Record<ApiPledge['fulfillment_status'], string> = {
-  preparing: 'bg-warning/10 text-warning',
-  shipped: 'bg-primary/10 text-primary',
-  delivered: 'bg-success/10 text-success',
-  pending: 'bg-surface-container text-on-surface-variant',
-  refunded: 'bg-error/10 text-error',
+  get preparing() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get shipped() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get delivered() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get refunded() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
 }
 
 export function MyPledges() {
@@ -88,16 +110,18 @@ export function MyPledges() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('myPledges.eyebrow', {}, { defaultValue: 'My pledges' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('myPledges.heading', {}, { defaultValue: "Campaigns you're backing" })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-mol-id="my-pledges-summary"
         >
           {t(
@@ -114,14 +138,17 @@ export function MyPledges() {
       </header>
 
       {error ? (
-        <div className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="my-pledges-error">
+        <div
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          data-mol-id="my-pledges-error"
+        >
           {error}
         </div>
       ) : null}
 
       <section className={cm.stack(4)}>
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : pledges.length === 0 ? (
@@ -133,14 +160,21 @@ export function MyPledges() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.flex({ direction: 'col', gap: 'md' }),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm hover:shadow-md transition-shadow',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('shadow'),
               )}
               data-mol-id={`pledge-${p.id}`}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'baseline', justify: 'between' }),
-                  'flex-wrap gap-3',
+                  cm.flexWrap('wrap'),
+                  cm.gap(3),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -148,14 +182,20 @@ export function MyPledges() {
                     className={cm.cn(
                       cm.w(12),
                       cm.h(12),
-                      'rounded-lg flex items-center justify-center',
+                      cm.cornerRadius('lg'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                     style={{
                       background:
                         'linear-gradient(135deg, var(--color-secondary) 0%, var(--color-primary-light) 100%)',
                     }}
                   >
-                    <span className="material-symbols-outlined text-white" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}
+                      aria-hidden="true"
+                    >
                       favorite
                     </span>
                   </div>
@@ -165,12 +205,13 @@ export function MyPledges() {
                       className={cm.cn(
                         cm.textSize('lg'),
                         cm.fontWeight('bold'),
-                        'hover:text-primary transition-colors',
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {p.campaign_title}
                     </Link>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'myPledges.tierMeta',
                         {
@@ -184,12 +225,13 @@ export function MyPledges() {
                     </p>
                   </div>
                 </div>
-                <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }), 'gap-2')}>
+                <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }), cm.gap(2))}>
                   <span
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      'text-primary tabular-nums',
+                      cm.textColor('primary'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {fmt(p.amount_cents)}
@@ -200,7 +242,9 @@ export function MyPledges() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest rounded-full',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
                       STATUS_TINT[p.fulfillment_status],
                     )}
                   >
@@ -217,7 +261,8 @@ export function MyPledges() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-error hover:underline',
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                       data-mol-id={`cancel-${p.id}`}
                     >
@@ -248,12 +293,16 @@ function EmptyState() {
         cm.sp('p', 12),
         cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
         cm.textCenter,
-        'rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-lowest',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(2),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
       )}
       data-mol-id="my-pledges-empty"
     >
       <span
-        className="material-symbols-outlined text-5xl text-on-surface-variant"
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('on-surface-variant'))}
         aria-hidden="true"
       >
         favorite
@@ -261,7 +310,7 @@ function EmptyState() {
       <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
         {t('myPledges.empty.title', {}, { defaultValue: 'No pledges yet' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'myPledges.empty.body',
           {},
@@ -275,7 +324,9 @@ function EmptyState() {
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'rounded-lg bg-primary text-white',
+          cm.cornerRadius('lg'),
+          cm.bgColor('primary'),
+          cm.textColor('white'),
         )}
       >
         {t('myPledges.empty.cta', {}, { defaultValue: 'Discover campaigns' })}

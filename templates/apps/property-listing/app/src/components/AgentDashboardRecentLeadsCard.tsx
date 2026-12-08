@@ -14,21 +14,49 @@ interface Lead {
 }
 
 const LEAD_AVATAR_COLORS = [
-  'bg-success-light text-success',
-  'bg-secondary-container text-on-secondary-container',
-  'bg-surface-secondary text-foreground',
-  'bg-tertiary-container text-on-tertiary-container',
+  () =>
+    getClassMap().cn(getClassMap().bgColor('success-light'), getClassMap().textColor('success')),
+  () =>
+    getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    ),
 ]
 function getLeadStatusBadge(status: string) {
+  const cm = getClassMap()
   const s = (status || '').toLowerCase().replace(/_/g, '-')
-  if (s === 'new' || s === 'new-lead') return { type: 'new', cls: 'bg-success-light text-success' }
+  if (s === 'new' || s === 'new-lead')
+    return { type: 'new', cls: cm.cn(cm.bgColor('success-light'), cm.textColor('success')) }
   if (s === 'follow-up' || s === 'followup')
-    return { type: 'followUp', cls: 'bg-secondary-fixed text-on-secondary-fixed-variant' }
+    return {
+      type: 'followUp',
+      cls: cm.cn(cm.bgColor('secondary-fixed'), cm.textColor('on-secondary-fixed-variant')),
+    }
   if (s === 'negotiation')
-    return { type: 'negotiation', cls: 'bg-tertiary-fixed text-on-tertiary-fixed-variant' }
+    return {
+      type: 'negotiation',
+      cls: cm.cn(cm.bgColor('tertiary-fixed'), cm.textColor('on-tertiary-fixed-variant')),
+    }
   if (s === 'closed')
-    return { type: 'closed', cls: 'bg-surface-container-highest text-foreground-secondary' }
-  return { type: 'unknown', raw: status, cls: 'bg-surface-secondary text-foreground-secondary' }
+    return {
+      type: 'closed',
+      cls: cm.cn(cm.bgColor('surface-container-highest'), cm.textColor('foreground-secondary')),
+    }
+  return {
+    type: 'unknown',
+    raw: status,
+    cls: cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground-secondary')),
+  }
 }
 
 function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
@@ -86,7 +114,14 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
         // min-w-0: a grid item defaults to min-width:auto, so the table's
         // intrinsic width would push this card (and the page) past 390px
         // instead of scrolling inside overflow-x-auto.
-        'col-span-12 min-w-0 bg-surface-container-lowest rounded-xl shadow-sm border border-border overflow-hidden',
+        cm.columnSpan(12),
+        cm.minW(0),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="recent_leads_card"
     >
@@ -95,10 +130,11 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
           cm.sp('px', 6),
           cm.sp('py', 6),
           cm.flex({ align: 'center', justify: 'between' }),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
-        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-success')}>
+        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('success'))}>
           {t('recentLeadsCard.title', {}, { defaultValue: 'Recent Leads' })}
         </h3>
         <div className={cm.flex({ gap: 'sm' })}>
@@ -110,7 +146,12 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
               cm.sp('px', 4),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface-secondary text-foreground-secondary py-1.5 rounded-md hover:bg-border transition-colors',
+              cm.bgColor('surface-secondary'),
+              cm.textColor('foreground-secondary'),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('border'),
+              cm.transition('colors'),
             )}
           >
             {t('common.filter', {}, { defaultValue: 'Filter' })}
@@ -121,27 +162,34 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
               cm.sp('px', 4),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary py-1.5 rounded-md hover:opacity-90 transition-colors',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('colors'),
             )}
           >
             {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
           </button>
         </div>
       </div>
-      <div className={cm.cn('overflow-x-auto')}>
+      <div className={cm.cn(cm.overflow('auto', 'x'))}>
         <table
-          className={cm.cn(cm.w('full'), 'text-left border-collapse')}
+          className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}
           data-mol-id="leads_table"
         >
           <thead>
-            <tr className={cm.cn('bg-surface-secondary/50')}>
+            <tr className={cm.cn(cm.bgColor('surface-secondary', 50))}>
               <th
                 className={cm.cn(
                   cm.sp('px', 6),
                   cm.sp('py', 4),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-foreground-secondary uppercase tracking-wider',
+                  cm.textColor('foreground-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('recentLeadsCard.columnLeadName', {}, { defaultValue: 'Lead Name' })}
@@ -152,7 +200,9 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                   cm.sp('py', 4),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-foreground-secondary uppercase tracking-wider',
+                  cm.textColor('foreground-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -167,7 +217,9 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                   cm.sp('py', 4),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-foreground-secondary uppercase tracking-wider',
+                  cm.textColor('foreground-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('recentLeadsCard.columnContactInfo', {}, { defaultValue: 'Contact Info' })}
@@ -178,7 +230,9 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                   cm.sp('py', 4),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'text-foreground-secondary uppercase tracking-widest',
+                  cm.textColor('foreground-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -190,14 +244,16 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.textRight,
-                  'text-foreground-secondary uppercase tracking-widest',
+                  cm.textColor('foreground-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('common.action', {}, { defaultValue: 'Action' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-border')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
             {leads.length === 0 ? (
               <tr>
                 <td
@@ -207,7 +263,7 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                     cm.sp('py', 10),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-foreground-tertiary',
+                    cm.textColor('foreground-tertiary'),
                   )}
                 >
                   {t('recentLeadsCard.emptyState', {}, { defaultValue: 'No leads found' })}
@@ -215,12 +271,15 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
               </tr>
             ) : (
               leads.map((lead, i) => {
-                const avatarCls = LEAD_AVATAR_COLORS[i % LEAD_AVATAR_COLORS.length]
+                const avatarCls = LEAD_AVATAR_COLORS[i % LEAD_AVATAR_COLORS.length]()
                 const badge = getLeadStatusBadge(lead.status)
                 return (
                   <tr
                     key={lead.id}
-                    className={cm.cn('hover:bg-surface-secondary/80 transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary', 80),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
                       <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -241,7 +300,7 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'text-foreground',
+                            cm.textColor('foreground'),
                           )}
                         >
                           {lead.name}
@@ -253,7 +312,7 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'text-foreground-secondary',
+                          cm.textColor('foreground-secondary'),
                         )}
                       >
                         {lead.property_title}
@@ -261,10 +320,12 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                     </td>
                     <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
                       <div className={cm.flex({ direction: 'col' })}>
-                        <span className={cm.cn(cm.textSize('sm'), 'text-foreground')}>
+                        <span className={cm.cn(cm.textSize('sm'), cm.textColor('foreground'))}>
                           {lead.email}
                         </span>
-                        <span className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}
+                        >
                           {lead.phone}
                         </span>
                       </div>
@@ -275,7 +336,10 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                           cm.sp('py', 1),
                           cm.roundedFull,
                           cm.fontWeight('bold'),
-                          'inline-flex items-center px-2.5 text-[10px]',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.sp('px', 2.5),
+                          cm.textSize({ px: 10 }),
                           badge.cls,
                         )}
                       >
@@ -294,7 +358,8 @@ function AgentDashboardRecentLeadsCard({ leads = [] }: { leads?: Lead[] }) {
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.textSize('xs'),
-                          'text-secondary hover:underline',
+                          cm.textColor('secondary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
                         )}
                       >
                         {t('nav.contact', {}, { defaultValue: 'Contact' })}

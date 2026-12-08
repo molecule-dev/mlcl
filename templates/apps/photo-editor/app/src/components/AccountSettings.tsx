@@ -42,21 +42,116 @@ interface Device {
   isCurrent?: boolean
 }
 
-const CARD = 'rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6'
-const EYEBROW =
-  'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]'
-const TITLE = 'text-xl font-bold tracking-tight text-[var(--photo-text)] mt-1'
-const BODY = 'text-sm text-[var(--photo-text-muted)] mt-1 max-w-md'
-const LABEL =
-  'block text-[11px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)] mb-1.5'
-const FIELD =
-  'w-full rounded-lg bg-[var(--photo-surface-elevated)] border border-[var(--photo-border)] px-3 py-2 text-sm text-[var(--photo-text)] outline-none focus:border-[var(--photo-accent)] transition-colors'
-const BTN_PRIMARY =
-  'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold text-white bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed'
-const BTN_OUTLINE =
-  'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-[var(--photo-text)] border border-[var(--photo-border)] hover:bg-[var(--photo-surface-elevated)] transition-colors disabled:opacity-50'
-const BTN_DANGER =
-  'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold text-white bg-[var(--photo-danger)] hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed'
+const CARD = () =>
+  getClassMap().cn(
+    getClassMap().cornerRadius('2xl'),
+    getClassMap().bgColor({ var: '--photo-surface' }),
+    getClassMap().borderWidth(),
+    getClassMap().borderColor({ var: '--photo-border' }),
+    getClassMap().sp('p', 6),
+  )
+const EYEBROW = () =>
+  getClassMap().cn(
+    getClassMap().textSize({ px: 10 }),
+    getClassMap().fontFamily('mono'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textTransform('uppercase'),
+    getClassMap().letterSpacing('widest'),
+    getClassMap().textColor({ var: '--photo-panel-text-accent' }),
+  )
+const TITLE = () =>
+  getClassMap().cn(
+    getClassMap().textSize('xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().letterSpacing('tight'),
+    getClassMap().textColor({ var: '--photo-text' }),
+    getClassMap().sp('mt', 1),
+  )
+const BODY = () =>
+  getClassMap().cn(
+    getClassMap().textSize('sm'),
+    getClassMap().textColor({ var: '--photo-text-muted' }),
+    getClassMap().sp('mt', 1),
+    getClassMap().maxW('md'),
+  )
+const LABEL = () =>
+  getClassMap().cn(
+    getClassMap().display('block'),
+    getClassMap().textSize({ px: 11 }),
+    getClassMap().fontFamily('mono'),
+    getClassMap().textTransform('uppercase'),
+    getClassMap().letterSpacing('widest'),
+    getClassMap().textColor({ var: '--photo-text-muted' }),
+    getClassMap().sp('mb', 1.5),
+  )
+const FIELD = () =>
+  getClassMap().cn(
+    getClassMap().w('full'),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().bgColor({ var: '--photo-surface-elevated' }),
+    getClassMap().borderWidth(),
+    getClassMap().borderColor({ var: '--photo-border' }),
+    getClassMap().sp('px', 3),
+    getClassMap().sp('py', 2),
+    getClassMap().textSize('sm'),
+    getClassMap().textColor({ var: '--photo-text' }),
+    getClassMap().outline('none'),
+    getClassMap().when({ on: 'focus' }).borderColor({ var: '--photo-accent' }),
+    getClassMap().transition('colors'),
+  )
+const BTN_PRIMARY = () =>
+  getClassMap().cn(
+    getClassMap().display('inline-flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().gap(2),
+    getClassMap().sp('px', 4),
+    getClassMap().sp('py', 2),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().textSize('sm'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textColor('white'),
+    getClassMap().gradientDirection('r'),
+    getClassMap().gradientFrom({ var: '--photo-accent' }),
+    getClassMap().gradientTo({ var: '--photo-danger' }),
+    getClassMap().when({ on: 'hover' }).opacity(90),
+    getClassMap().transition('opacity'),
+    getClassMap().when({ on: 'disabled' }).opacity(50),
+    getClassMap().when({ on: 'disabled' }).cursor('not-allowed'),
+  )
+const BTN_OUTLINE = () =>
+  getClassMap().cn(
+    getClassMap().display('inline-flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().gap(2),
+    getClassMap().sp('px', 4),
+    getClassMap().sp('py', 2),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().textSize('sm'),
+    getClassMap().fontWeight('medium'),
+    getClassMap().textColor({ var: '--photo-text' }),
+    getClassMap().borderWidth(),
+    getClassMap().borderColor({ var: '--photo-border' }),
+    getClassMap().when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+    getClassMap().transition('colors'),
+    getClassMap().when({ on: 'disabled' }).opacity(50),
+  )
+const BTN_DANGER = () =>
+  getClassMap().cn(
+    getClassMap().display('inline-flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().gap(2),
+    getClassMap().sp('px', 4),
+    getClassMap().sp('py', 2),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().textSize('sm'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textColor('white'),
+    getClassMap().bgColor({ var: '--photo-danger' }),
+    getClassMap().when({ on: 'hover' }).opacity(90),
+    getClassMap().transition('opacity'),
+    getClassMap().when({ on: 'disabled' }).opacity(50),
+    getClassMap().when({ on: 'disabled' }).cursor('not-allowed'),
+  )
 
 function LustraModal({
   open,
@@ -81,9 +176,24 @@ function LustraModal({
 
   if (!open) return null
   return (
-    <div className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}>
+    <div
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('p', 4),
+      )}
+    >
       <div
-        className={cm.cn('absolute inset-0 bg-black/60 backdrop-blur-sm')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.bgColor('black', 60),
+          cm.backdropBlur('sm'),
+        )}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -91,10 +201,27 @@ function LustraModal({
         role="dialog"
         aria-modal="true"
         className={cm.cn(
-          'relative z-10 w-full max-w-md rounded-2xl bg-[var(--photo-surface)] border border-[var(--photo-border)] p-6 shadow-2xl',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor({ var: '--photo-surface' }),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-border' }),
+          cm.sp('p', 6),
+          cm.shadow('2xl'),
         )}
       >
-        <h3 className={cm.cn('text-lg font-bold tracking-tight text-[var(--photo-text)] mb-4')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.textColor({ var: '--photo-text' }),
+            cm.sp('mb', 4),
+          )}
+        >
           {title}
         </h3>
         {children}
@@ -275,26 +402,32 @@ export function AccountSettings() {
 
   return (
     <div
-      className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6')}
+      className={cm.cn(
+        cm.display('grid'),
+        cm.gridColumns(1),
+        cm.when({ from: 'lg' }).gridColumns(2),
+        cm.gap(6),
+        cm.sp('mb', 6),
+      )}
       data-mol-id="settings-account"
     >
       {/* C6 — Account / email */}
-      <section className={cm.cn(CARD)}>
-        <p className={cm.cn(EYEBROW)}>
+      <section className={cm.cn(CARD())}>
+        <p className={cm.cn(EYEBROW())}>
           {t('settings.account.eyebrow', {}, { defaultValue: '// account' })}
         </p>
-        <h3 className={cm.cn(TITLE)}>
+        <h3 className={cm.cn(TITLE())}>
           {t('settings.account.title', {}, { defaultValue: 'Account' })}
         </h3>
-        <p className={cm.cn(BODY)}>
+        <p className={cm.cn(BODY())}>
           {t(
             'settings.account.body',
             { appName: APP_NAME },
             { defaultValue: 'The email tied to your {{appName}} workspace and sign-in.' },
           )}
         </p>
-        <div className={cm.cn('mt-5')}>
-          <label htmlFor="account-name" className={cm.cn(LABEL)}>
+        <div className={cm.cn(cm.sp('mt', 5))}>
+          <label htmlFor="account-name" className={cm.cn(LABEL())}>
             {t('settings.account.name', {}, { defaultValue: 'Display name' })}
           </label>
           <input
@@ -307,13 +440,17 @@ export function AccountSettings() {
               setNameState('idle')
             }}
             onBlur={handleSaveName}
-            className={cm.cn(FIELD)}
+            className={cm.cn(FIELD())}
             autoComplete="name"
             data-mol-id="account-name-input"
           />
           {nameError && (
             <p
-              className={cm.cn('text-xs mt-2 text-[var(--mol-color-error)]')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor({ var: '--mol-color-error' }),
+              )}
               data-mol-id="account-name-error"
             >
               {nameError}
@@ -321,7 +458,11 @@ export function AccountSettings() {
           )}
           {nameState === 'saving' && (
             <p
-              className={cm.cn('text-xs mt-2 text-[var(--photo-text-muted)]')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor({ var: '--photo-text-muted' }),
+              )}
               data-mol-id="account-name-saving"
             >
               {t('settings.account.nameSaving', {}, { defaultValue: 'Saving…' })}
@@ -329,15 +470,19 @@ export function AccountSettings() {
           )}
           {nameState === 'saved' && (
             <p
-              className={cm.cn('text-xs mt-2 text-[var(--mol-color-success)]')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor({ var: '--mol-color-success' }),
+              )}
               data-mol-id="account-name-saved"
             >
               {t('settings.account.nameSaved', {}, { defaultValue: 'Name updated.' })}
             </p>
           )}
         </div>
-        <div className={cm.cn('mt-4')}>
-          <label htmlFor="account-email" className={cm.cn(LABEL)}>
+        <div className={cm.cn(cm.sp('mt', 4))}>
+          <label htmlFor="account-email" className={cm.cn(LABEL())}>
             {t('settings.account.email', {}, { defaultValue: 'Email address' })}
           </label>
           <input
@@ -349,13 +494,17 @@ export function AccountSettings() {
               setEmail(e.target.value)
               setEmailState('idle')
             }}
-            className={cm.cn(FIELD)}
+            className={cm.cn(FIELD())}
             autoComplete="email"
             data-mol-id="account-email-input"
           />
           {emailError && (
             <p
-              className={cm.cn('text-xs mt-2 text-[var(--mol-color-error)]')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor({ var: '--mol-color-error' }),
+              )}
               data-mol-id="account-email-error"
             >
               {emailError}
@@ -363,21 +512,25 @@ export function AccountSettings() {
           )}
           {emailState === 'saved' && !emailDirty && (
             <p
-              className={cm.cn('text-xs mt-2 text-[var(--mol-color-success)]')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor({ var: '--mol-color-success' }),
+              )}
               data-mol-id="account-email-saved"
             >
               {t('settings.account.emailSaved', {}, { defaultValue: 'Email updated.' })}
             </p>
           )}
-          <div className={cm.cn('mt-4')}>
+          <div className={cm.cn(cm.sp('mt', 4))}>
             <button
               type="button"
               onClick={handleSaveEmail}
               disabled={!emailDirty || emailState === 'saving'}
-              className={cm.cn(BTN_PRIMARY)}
+              className={cm.cn(BTN_PRIMARY())}
               data-mol-id="account-email-save"
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 save
               </span>
               {emailState === 'saving'
@@ -389,21 +542,21 @@ export function AccountSettings() {
       </section>
 
       {/* C4 — Security / password */}
-      <section className={cm.cn(CARD)}>
-        <p className={cm.cn(EYEBROW)}>
+      <section className={cm.cn(CARD())}>
+        <p className={cm.cn(EYEBROW())}>
           {t('settings.security.eyebrow', {}, { defaultValue: '// security' })}
         </p>
-        <h3 className={cm.cn(TITLE)}>
+        <h3 className={cm.cn(TITLE())}>
           {t('settings.security.title', {}, { defaultValue: 'Password' })}
         </h3>
-        <p className={cm.cn(BODY)}>
+        <p className={cm.cn(BODY())}>
           {t(
             'settings.security.body',
             { appName: APP_NAME },
             { defaultValue: 'Update the password you use to sign in to {{appName}}.' },
           )}
         </p>
-        <div className={cm.cn('mt-5')}>
+        <div className={cm.cn(cm.sp('mt', 5))}>
           <button
             type="button"
             onClick={() => {
@@ -411,17 +564,21 @@ export function AccountSettings() {
               resetPw()
               setShowPwModal(true)
             }}
-            className={cm.cn(BTN_OUTLINE)}
+            className={cm.cn(BTN_OUTLINE())}
             data-mol-id="account-change-password"
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               lock
             </span>
             {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
           </button>
           {pwSuccess && (
             <p
-              className={cm.cn('text-xs mt-3 text-[var(--mol-color-success)]')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 3),
+                cm.textColor({ var: '--mol-color-success' }),
+              )}
               data-mol-id="account-password-saved"
             >
               {t('settings.account.passwordSaved', {}, { defaultValue: 'Password changed.' })}
@@ -431,14 +588,14 @@ export function AccountSettings() {
       </section>
 
       {/* C7 — Devices */}
-      <section className={cm.cn(CARD)}>
-        <p className={cm.cn(EYEBROW)}>
+      <section className={cm.cn(CARD())}>
+        <p className={cm.cn(EYEBROW())}>
           {t('settings.devices.eyebrow', {}, { defaultValue: '// devices' })}
         </p>
-        <h3 className={cm.cn(TITLE)}>
+        <h3 className={cm.cn(TITLE())}>
           {t('settings.devices.title', {}, { defaultValue: 'Devices' })}
         </h3>
-        <p className={cm.cn(BODY)}>
+        <p className={cm.cn(BODY())}>
           {t(
             'settings.devices.body',
             {},
@@ -447,40 +604,76 @@ export function AccountSettings() {
         </p>
         {devicesLoading ? (
           <p
-            className={cm.cn('text-sm italic text-[var(--photo-text-muted)] mt-4')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.sp('mt', 4),
+            )}
             data-mol-id="account-devices-loading"
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : devices.length === 0 ? (
           <p
-            className={cm.cn('text-sm italic text-[var(--photo-text-muted)] mt-4')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.sp('mt', 4),
+            )}
             data-mol-id="account-devices-empty"
           >
             {t('settings.devices.empty', {}, { defaultValue: 'No other devices on file.' })}
           </p>
         ) : (
           <ul
-            className={cm.cn('divide-y divide-[var(--photo-border)] mt-3')}
+            className={cm.cn(
+              cm.divider('y'),
+              cm.dividerColor({ var: '--photo-border' }),
+              cm.sp('mt', 3),
+            )}
             data-mol-id="account-devices-list"
           >
             {devices.map((device) => (
               <li
                 key={device.id}
-                className={cm.cn('py-3')}
+                className={cm.cn(cm.sp('py', 3))}
                 data-mol-id={`account-device-${device.id}`}
               >
-                <div className={cm.cn('flex items-center justify-between gap-3')}>
-                  <div className={cm.cn('flex items-center gap-3 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.gap(3),
+                  )}
+                >
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.minW(0),
+                    )}
+                  >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-[18px] text-[var(--photo-text-muted)]',
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 18 }),
+                        cm.textColor({ var: '--photo-text-muted' }),
                       )}
                       aria-hidden="true"
                     >
                       devices
                     </span>
-                    <span className={cm.cn('text-sm text-[var(--photo-text)] truncate')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor({ var: '--photo-text' }),
+                        cm.textTruncate,
+                      )}
+                    >
                       {device.name ||
                         device.platform ||
                         t('settings.devices.unknown', {}, { defaultValue: 'Unknown device' })}
@@ -488,18 +681,34 @@ export function AccountSettings() {
                     {device.isCurrent && (
                       <span
                         className={cm.cn(
-                          'text-[10px] font-mono uppercase tracking-widest text-[var(--photo-panel-text-accent)] shrink-0',
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor({ var: '--photo-panel-text-accent' }),
+                          cm.flexShrink(0),
                         )}
                       >
                         {t('settings.devices.thisDevice', {}, { defaultValue: 'This device' })}
                       </span>
                     )}
                   </div>
-                  <div className={cm.cn('flex items-center gap-3 shrink-0')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.flexShrink(0),
+                    )}
+                  >
                     {device.lastSeen && (
                       <span
                         className={cm.cn(
-                          'text-[10px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)]',
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor({ var: '--photo-text-muted' }),
                         )}
                       >
                         {device.lastSeen}
@@ -507,13 +716,24 @@ export function AccountSettings() {
                     )}
                     {!device.isCurrent &&
                       (confirmingId === device.id ? (
-                        <span className={cm.cn('flex items-center gap-2')}>
+                        <span
+                          className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
+                        >
                           <button
                             type="button"
                             onClick={() => setConfirmingId(null)}
                             disabled={revokingId === device.id}
                             className={cm.cn(
-                              'text-xs px-3 py-1 rounded-md border border-[var(--photo-border)] text-[var(--photo-text)] hover:bg-[var(--photo-surface-elevated)] transition-colors disabled:opacity-50',
+                              cm.textSize('xs'),
+                              cm.sp('px', 3),
+                              cm.sp('py', 1),
+                              cm.cornerRadius('md'),
+                              cm.borderWidth(),
+                              cm.borderColor({ var: '--photo-border' }),
+                              cm.textColor({ var: '--photo-text' }),
+                              cm.when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+                              cm.transition('colors'),
+                              cm.when({ on: 'disabled' }).opacity(50),
                             )}
                           >
                             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -523,7 +743,17 @@ export function AccountSettings() {
                             onClick={() => revokeDevice(device.id)}
                             disabled={revokingId === device.id}
                             className={cm.cn(
-                              'text-xs font-bold px-3 py-1 rounded-md bg-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed',
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.sp('px', 3),
+                              cm.sp('py', 1),
+                              cm.cornerRadius('md'),
+                              cm.bgColor({ var: '--photo-danger' }),
+                              cm.textColor('white'),
+                              cm.when({ on: 'hover' }).opacity(90),
+                              cm.transition('opacity'),
+                              cm.when({ on: 'disabled' }).opacity(50),
+                              cm.when({ on: 'disabled' }).cursor('not-allowed'),
                             )}
                             data-mol-id={`account-device-revoke-confirm-${device.id}`}
                           >
@@ -541,7 +771,13 @@ export function AccountSettings() {
                           type="button"
                           onClick={() => setConfirmingId(device.id)}
                           className={cm.cn(
-                            'text-xs font-mono uppercase tracking-widest text-[var(--photo-text-muted)] hover:text-[var(--photo-danger)] transition-colors',
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor({ var: '--photo-text-muted' }),
+                            cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+                            cm.transition('colors'),
                           )}
                           data-mol-id={`account-device-revoke-${device.id}`}
                         >
@@ -552,7 +788,12 @@ export function AccountSettings() {
                 </div>
                 {confirmingId === device.id && (
                   <p
-                    className={cm.cn('text-xs text-[var(--photo-text-muted)] mt-2 pl-[30px]')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--photo-text-muted' }),
+                      cm.sp('mt', 2),
+                      cm.sp('pl', { px: 30 }),
+                    )}
                     data-mol-id={`account-device-revoke-warning-${device.id}`}
                   >
                     {t(
@@ -573,21 +814,31 @@ export function AccountSettings() {
       {/* C10 — Danger zone */}
       <section
         className={cm.cn(
-          'rounded-2xl border border-[var(--photo-danger)]/40 bg-[var(--photo-danger)]/5 p-6 lg:col-span-2',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-danger' }, undefined, 40),
+          cm.bgColor({ var: '--photo-danger' }, 5),
+          cm.sp('p', 6),
+          cm.when({ from: 'lg' }).columnSpan(2),
         )}
         data-mol-id="settings-danger-zone"
       >
         <p
           className={cm.cn(
-            'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-danger)]',
+            cm.textSize({ px: 10 }),
+            cm.fontFamily('mono'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--photo-danger' }),
           )}
         >
           {t('settings.danger.eyebrow', {}, { defaultValue: '// danger zone' })}
         </p>
-        <h3 className={cm.cn(TITLE)}>
+        <h3 className={cm.cn(TITLE())}>
           {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
         </h3>
-        <p className={cm.cn(BODY)}>
+        <p className={cm.cn(BODY())}>
           {t(
             'settings.danger.body',
             {},
@@ -597,7 +848,7 @@ export function AccountSettings() {
             },
           )}
         </p>
-        <div className={cm.cn('mt-5')}>
+        <div className={cm.cn(cm.sp('mt', 5))}>
           <button
             type="button"
             onClick={() => {
@@ -605,10 +856,10 @@ export function AccountSettings() {
               setDeletePw('')
               setShowDeleteModal(true)
             }}
-            className={cm.cn(BTN_DANGER)}
+            className={cm.cn(BTN_DANGER())}
             data-mol-id="account-delete-account"
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               delete_forever
             </span>
             {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -628,7 +879,15 @@ export function AccountSettings() {
         {pwError && (
           <p
             className={cm.cn(
-              'text-sm mb-4 rounded-lg px-3 py-2 bg-[var(--photo-danger)]/10 text-[var(--mol-color-error)] border border-[var(--photo-danger)]/30',
+              cm.textSize('sm'),
+              cm.sp('mb', 4),
+              cm.cornerRadius('lg'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.bgColor({ var: '--photo-danger' }, 10),
+              cm.textColor({ var: '--mol-color-error' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-danger' }, undefined, 30),
             )}
             data-mol-id="account-password-error"
           >
@@ -640,9 +899,12 @@ export function AccountSettings() {
               )}
           </p>
         )}
-        <form onSubmit={handleChangePassword} className={cm.cn('flex flex-col gap-4')}>
+        <form
+          onSubmit={handleChangePassword}
+          className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(4))}
+        >
           <div>
-            <label htmlFor="current-pw" className={cm.cn(LABEL)}>
+            <label htmlFor="current-pw" className={cm.cn(LABEL())}>
               {t(
                 'settings.changePasswordModal.currentPassword',
                 {},
@@ -656,12 +918,12 @@ export function AccountSettings() {
               onChange={(e) => setCurrentPw(e.target.value)}
               autoComplete="current-password"
               required
-              className={cm.cn(FIELD)}
+              className={cm.cn(FIELD())}
               data-mol-id="account-current-password"
             />
           </div>
           <div>
-            <label htmlFor="new-pw" className={cm.cn(LABEL)}>
+            <label htmlFor="new-pw" className={cm.cn(LABEL())}>
               {t('settings.changePasswordModal.newPassword', {}, { defaultValue: 'New password' })}
             </label>
             <input
@@ -671,25 +933,33 @@ export function AccountSettings() {
               onChange={(e) => setNewPw(e.target.value)}
               autoComplete="new-password"
               required
-              className={cm.cn(FIELD)}
+              className={cm.cn(FIELD())}
               data-mol-id="account-new-password"
             />
           </div>
-          <div className={cm.cn('flex items-center justify-end gap-3 mt-2')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(3),
+              cm.sp('mt', 2),
+            )}
+          >
             <button
               type="button"
               onClick={() => {
                 setShowPwModal(false)
                 resetPw()
               }}
-              className={cm.cn(BTN_OUTLINE)}
+              className={cm.cn(BTN_OUTLINE())}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
             </button>
             <button
               type="submit"
               disabled={pwStatus === 'pending'}
-              className={cm.cn(BTN_PRIMARY)}
+              className={cm.cn(BTN_PRIMARY())}
               data-mol-id="account-password-submit"
             >
               {pwStatus === 'pending'
@@ -706,7 +976,13 @@ export function AccountSettings() {
         onClose={() => setShowDeleteModal(false)}
         title={t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete account' })}
       >
-        <p className={cm.cn('text-sm text-[var(--photo-text-muted)] mb-4')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor({ var: '--photo-text-muted' }),
+            cm.sp('mb', 4),
+          )}
+        >
           {t(
             'settings.deleteAccountModal.warning',
             {},
@@ -719,16 +995,27 @@ export function AccountSettings() {
         {deleteError && (
           <p
             className={cm.cn(
-              'text-sm mb-4 rounded-lg px-3 py-2 bg-[var(--photo-danger)]/10 text-[var(--mol-color-error)] border border-[var(--photo-danger)]/30',
+              cm.textSize('sm'),
+              cm.sp('mb', 4),
+              cm.cornerRadius('lg'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.bgColor({ var: '--photo-danger' }, 10),
+              cm.textColor({ var: '--mol-color-error' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-danger' }, undefined, 30),
             )}
             data-mol-id="account-delete-error"
           >
             {deleteError}
           </p>
         )}
-        <form onSubmit={handleDelete} className={cm.cn('flex flex-col gap-4')}>
+        <form
+          onSubmit={handleDelete}
+          className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(4))}
+        >
           <div>
-            <label htmlFor="delete-pw" className={cm.cn(LABEL)}>
+            <label htmlFor="delete-pw" className={cm.cn(LABEL())}>
               {t('settings.deleteAccountModal.password', {}, { defaultValue: 'Password' })}
             </label>
             <input
@@ -738,22 +1025,30 @@ export function AccountSettings() {
               onChange={(e) => setDeletePw(e.target.value)}
               autoComplete="current-password"
               required
-              className={cm.cn(FIELD)}
+              className={cm.cn(FIELD())}
               data-mol-id="account-delete-password"
             />
           </div>
-          <div className={cm.cn('flex items-center justify-end gap-3 mt-2')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(3),
+              cm.sp('mt', 2),
+            )}
+          >
             <button
               type="button"
               onClick={() => setShowDeleteModal(false)}
-              className={cm.cn(BTN_OUTLINE)}
+              className={cm.cn(BTN_OUTLINE())}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
             </button>
             <button
               type="submit"
               disabled={deleting}
-              className={cm.cn(BTN_DANGER)}
+              className={cm.cn(BTN_DANGER())}
               data-mol-id="account-delete-confirm"
             >
               {deleting

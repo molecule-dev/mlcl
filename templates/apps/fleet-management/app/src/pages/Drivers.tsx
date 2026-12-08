@@ -23,9 +23,24 @@ interface Driver {
 }
 
 const STATUS_COLOR: Record<Driver['status'], string> = {
-  on_duty: 'bg-success-container text-on-success-container',
-  on_break: 'bg-warning-container text-on-warning-container',
-  off_duty: 'bg-surface-container text-on-surface',
+  get on_duty() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get on_break() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get off_duty() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
 }
 
 export function Drivers() {
@@ -117,13 +132,23 @@ export function Drivers() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('drivers.heading', {}, { defaultValue: 'Drivers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'drivers.subheading',
               { count: list.length },
@@ -139,7 +164,9 @@ export function Drivers() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('drivers.addLabel', {}, { defaultValue: 'Add driver' })}
@@ -148,7 +175,12 @@ export function Drivers() {
 
       {showAdd ? (
         <div
-          className={cm.cn('fixed inset-0 z-50', cm.flex({ align: 'center', justify: 'center' }))}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.flex({ align: 'center', justify: 'center' }),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-driver-heading"
@@ -156,11 +188,18 @@ export function Drivers() {
           <div
             aria-hidden="true"
             onClick={() => setShowAdd(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <form
             onSubmit={submitNewDriver}
-            className={cm.cn(cm.card(), cm.sp('p', 6), 'relative max-w-md w-full', cm.stack(4))}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.stack(4),
+            )}
           >
             <h2 id="add-driver-heading" className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('drivers.add.heading', {}, { defaultValue: 'Add driver' })}
@@ -178,7 +217,9 @@ export function Drivers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -194,7 +235,9 @@ export function Drivers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -210,7 +253,9 @@ export function Drivers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -226,13 +271,18 @@ export function Drivers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md font-mono',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
                   cm.textSize('sm'),
                 )}
               />
             </label>
 
-            {submitError ? <p className={'text-error text-sm'}>{submitError}</p> : null}
+            {submitError ? (
+              <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{submitError}</p>
+            ) : null}
 
             <div className={cm.flex({ gap: 'sm', justify: 'end' })}>
               <button
@@ -242,7 +292,9 @@ export function Drivers() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -255,7 +307,10 @@ export function Drivers() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -268,13 +323,20 @@ export function Drivers() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('drivers.empty', {}, { defaultValue: 'No drivers yet.' })}
         </p>
       ) : (
@@ -287,18 +349,18 @@ export function Drivers() {
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 3),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-warning')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
                 >
                   workspace_premium
                 </span>
                 {t('drivers.topPerformers', {}, { defaultValue: 'Top Performers' })}
               </h2>
-              <ol className={cm.cn(cm.stack(2), 'list-none')}>
+              <ol className={cm.cn(cm.stack(2), cm.listStyle('none'))}>
                 {/* Proven performers only: a brand-new driver has no logged hours
                   yet, so it never surfaces here before its first shift. */}
                 {/* eslint-disable-next-line molecule-local/no-fixed-navigation-truncation -- Intentional three-place safety leaderboard; the complete driver roster is rendered below. */}
@@ -314,14 +376,19 @@ export function Drivers() {
                           cm.flex({ align: 'center', gap: 'md' }),
                           cm.sp('py', 1),
                           cm.sp('px', 2),
-                          'rounded hover:bg-surface-container',
+                          cm.cornerRadius('default'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'text-on-surface-variant w-4 text-right font-mono shrink-0',
+                            cm.textColor('on-surface-variant'),
+                            cm.w(4),
+                            cm.textAlign('right'),
+                            cm.fontFamily('mono'),
+                            cm.flexShrink(0),
                           )}
                         >
                           {i + 1}
@@ -331,7 +398,10 @@ export function Drivers() {
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.h(8),
                             cm.w(8),
-                            'rounded-full bg-primary-container text-on-primary-container shrink-0',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                            cm.flexShrink(0),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
                           )}
@@ -347,7 +417,7 @@ export function Drivers() {
                             cm.textSize('sm'),
                             cm.fontWeight('medium'),
                             cm.flex1,
-                            'truncate',
+                            cm.textTruncate,
                           )}
                         >
                           {d.name}
@@ -356,7 +426,9 @@ export function Drivers() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'text-success font-mono shrink-0',
+                            cm.textColor('success'),
+                            cm.fontFamily('mono'),
+                            cm.flexShrink(0),
                           )}
                         >
                           {d.safety_score}
@@ -368,7 +440,7 @@ export function Drivers() {
             </section>
           ) : null}
 
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {list.map((d) => (
               <li key={d.id}>
                 <Link
@@ -377,7 +449,7 @@ export function Drivers() {
                     cm.card(),
                     cm.sp('p', 4),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <div
@@ -385,7 +457,10 @@ export function Drivers() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.h(11),
                       cm.w(11),
-                      'rounded-full bg-primary-container text-on-primary-container shrink-0',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.flexShrink(0),
                       cm.fontWeight('semibold'),
                     )}
                   >
@@ -395,24 +470,29 @@ export function Drivers() {
                       .slice(0, 2)
                       .join('')}
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     <p
-                      className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
                     >
                       {d.name}
                     </p>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'truncate font-mono',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {d.license_class} · {d.license_number}
                     </p>
                   </div>
                   <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('drivers.col.score', {}, { defaultValue: 'Safety' })}
                     </p>
                     <p
@@ -420,20 +500,26 @@ export function Drivers() {
                         cm.textSize('lg'),
                         cm.fontWeight('bold'),
                         d.safety_score >= 90
-                          ? 'text-success'
+                          ? cm.textColor('success')
                           : d.safety_score >= 80
-                            ? 'text-warning'
-                            : 'text-error',
+                            ? cm.textColor('warning')
+                            : cm.textColor('error'),
                       )}
                     >
                       {d.safety_score}
                     </p>
                   </div>
                   <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('drivers.col.hoursToday', {}, { defaultValue: 'Hours today' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-mono')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('bold'),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {d.hours_today.toFixed(1)}
                     </p>
                   </div>
@@ -442,7 +528,8 @@ export function Drivers() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded shrink-0',
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
                       STATUS_COLOR[d.status],
                     )}
                   >

@@ -157,20 +157,36 @@ export function Pricing() {
         data-mol-id="pricing-page"
         className={cm.cn(cm.sp('px', 8), cm.sp('py', 12), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
       >
-        <header className={cm.cn('text-center', cm.stack(3))}>
+        <header className={cm.cn(cm.textAlign('center'), cm.stack(3))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('5xl'), 'font-extrabold font-display tracking-tighter')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('display'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
             {t('pricing.heading', {}, { defaultValue: 'Plans for every meter' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant max-w-2xl mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {t(
               'pricing.subheading',
               {},
@@ -193,10 +209,16 @@ export function Pricing() {
                   cm.roundedFull,
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest transition-all',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('all'),
                   period === p
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      ),
                 )}
               >
                 {t(
@@ -215,7 +237,10 @@ export function Pricing() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-error-container text-on-error-container text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.textSize('sm'),
             )}
           >
             {error}
@@ -225,14 +250,19 @@ export function Pricing() {
         {loading ? (
           <p
             data-mol-id="pricing-loading"
-            className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textCenter, cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('pricing.loading', {}, { defaultValue: 'Loading plans…' })}
           </p>
         ) : (
           <section
             data-mol-id="pricing-grid"
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {sortedTiers.map((plan) => {
               const price = plan.prices.find((p) => p.period === period) ?? plan.prices[0]
@@ -243,15 +273,28 @@ export function Pricing() {
                   data-mol-id={`pricing-plan-${plan.key}`}
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'rounded-2xl border flex flex-col transition-all',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.transition('all'),
                     isCurrent
-                      ? 'border-primary bg-primary/5'
-                      : 'border-outline-variant/40 bg-surface-container-lowest hover:-translate-y-0.5 hover:shadow-md',
+                      ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.bgColor('surface-container-lowest'),
+                          cm.when({ on: 'hover' }).translateY(-0.5),
+                          cm.when({ on: 'hover' }).shadow('md'),
+                        ),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                       cm.sp('mb', 2),
                     )}
                   >
@@ -259,7 +302,11 @@ export function Pricing() {
                   </p>
                   <p
                     data-mol-id={`pricing-plan-${plan.key}-price`}
-                    className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tighter')}
+                    className={cm.cn(
+                      cm.textSize('4xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tighter'),
+                    )}
                   >
                     {price?.price ?? '—'}
                   </p>
@@ -273,13 +320,23 @@ export function Pricing() {
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base text-primary')}
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize('base'),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden="true"
                         >
                           check_circle
                         </span>
-                        <span className={cm.cn('flex-1')}>{label}</span>
-                        <span className={cm.cn('font-bold tabular-nums text-on-surface-variant')}>
+                        <span className={cm.cn(cm.flexFactor(1))}>{label}</span>
+                        <span
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.tabularNumbers,
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {formatLimit(plan.limits[key], format)}
                         </span>
                       </li>
@@ -295,10 +352,21 @@ export function Pricing() {
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'rounded-xl mt-auto transition-all',
+                      cm.cornerRadius('xl'),
+                      cm.sp('mt', 'auto'),
+                      cm.transition('all'),
                       isCurrent
-                        ? 'bg-surface-container text-on-surface-variant cursor-default'
-                        : 'bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-60',
+                        ? cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                            cm.cursor('default'),
+                          )
+                        : cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.when({ on: 'hover' }).bgColor('primary', 90),
+                            cm.when({ on: 'disabled' }).opacity(60),
+                          ),
                     )}
                   >
                     {isCurrent
@@ -319,11 +387,15 @@ export function Pricing() {
           </section>
         )}
 
-        <p className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('pricing.contact', {}, { defaultValue: 'Need something custom?' })}{' '}
           <Link
             to="/about"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('pricing.contactCta', {}, { defaultValue: 'Get in touch' })}
           </Link>

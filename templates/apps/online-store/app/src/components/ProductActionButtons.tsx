@@ -30,7 +30,15 @@ export default function ProductActionButtons({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.fontWeight('bold'),
           cm.h(12),
-          'flex-[3] bg-primary hover:opacity-90 text-on-primary rounded-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed',
+          cm.flexFactor(3),
+          cm.bgColor('primary'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
+          cm.when({ on: 'active' }).scale(95),
+          cm.when({ on: 'disabled' }).opacity(60),
+          cm.when({ on: 'disabled' }).cursor('not-allowed'),
         )}
         data-mol-id="add-to-cart-btn"
         onClick={onAddToCart}
@@ -45,7 +53,11 @@ export default function ProductActionButtons({
         className={cm.cn(
           cm.flex1,
           cm.flex({ align: 'center', justify: 'center' }),
-          'border border-border hover:bg-surface-secondary rounded-lg disabled:opacity-50',
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
         data-mol-id="add-to-wishlist"
         data-wishlisted={wishlisted ? 'true' : 'false'}
@@ -63,7 +75,10 @@ export default function ProductActionButtons({
         }
       >
         <span
-          className={cm.cn('material-symbols-outlined', wishlisted ? 'text-error' : cm.textMuted)}
+          className={cm.cn(
+            'material-symbols-outlined',
+            wishlisted ? cm.textColor('error') : cm.textMuted,
+          )}
         >
           {wishlisted ? 'favorite' : 'favorite_border'}
         </span>
@@ -72,7 +87,10 @@ export default function ProductActionButtons({
         className={cm.cn(
           cm.flex1,
           cm.flex({ align: 'center', justify: 'center' }),
-          'border border-border hover:bg-surface-secondary rounded-lg',
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+          cm.cornerRadius('lg'),
         )}
         data-mol-id="share-btn"
         onClick={() => navigator.share?.({ url: window.location.href, title: document.title })}

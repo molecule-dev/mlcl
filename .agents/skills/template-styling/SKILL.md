@@ -5,21 +5,21 @@ description: Rules for styling in molecule app templates. UIClassMap system, zer
 
 # Template Styling Rules
 
-Templates MUST use the UIClassMap system. Never use raw Tailwind (or similar) where a ClassMap equivalent exists.
+Templates MUST use the `UIClassMap` system. Never write raw Tailwind (or other styling-library) class names — `molecule-local/no-raw-class-names` rejects them in every app and package workspace.
 
-Templates live in `templates/app/{framework}/`.
+Templates live in `templates/app/{framework}/` and `templates/apps/{slug}/`.
 
 ## Framework Idioms
 
-Each `@molecule/app-ui-{framework}` package has its own approach (components vs class generators vs raw ClassMap). Read the package's README.md or `src/index.ts` for available exports:
+Each `@molecule/app-ui-{framework}` package wraps `getClassMap()` in idiomatic components and helpers. Read the package's `README.md` or `src/index.ts` for available exports:
 
 ```
-~/Repos/molecule-workspace/molecule/packages/app/frameworks/{framework}-ui/
+molecule/packages/app/frameworks/{framework}-ui/
 ```
 
-The ClassMap interface itself is defined in `@molecule/app-ui` — read its `src/types.ts` for all available methods (`cm.button()`, `cm.container()`, `cm.sp()`, etc.).
+The `UIClassMap` interface and all typed style primitives (`cm.sp()`, `cm.bgColor()`, `cm.cornerRadius()`, `cm.when(...)`, `cm.enter()`, `cm.hideScrollbar`, `cm.appStyle()`, etc.) are defined in `@molecule/app-ui` (`src/types.ts` and `src/primitives.ts`).
 
-`style` attributes (e.g., `style="z-index: 50"`) are OK when no ClassMap equivalent exists.
+Inline `style` attributes are fine for values only known at runtime (such as a dynamic pixel width or coordinates). For bespoke CSS effects no primitive expresses (multi-layer radial gradients, custom masks, plugin styles like `prose`), define a `@utility` rule in `src/index.css`, declare its name in `src/app-styles.d.ts` (`interface AppStyles`), and call `cm.appStyle('name')`.
 
 ## Import Rules
 
@@ -45,41 +45,9 @@ All user-visible text in templates must use i18n. Never hardcode English strings
 
 See `/app-patterns` skill for the full i18n framework reference.
 
-## Dynamic Class Names — Critical Gotcha
+## Build-Time Scanning & Class Merging
 
-**Never build Tailwind class names via string interpolation.** The Tailwind scanner is static — it can only generate CSS for class names that appear as complete literal strings somewhere in a scanned file. Dynamically constructed strings like `` `${property}-${scale}` `` are invisible to it.
-
-This affects the following `UIClassMap` methods, which all return dynamically-constructed class strings:
-
-- `cm.sp(property, scale)` — spacing (`p-3`, `pr-2`, etc.)
-- `cm.stack(scale)` — `space-y-{scale}`
-- `cm.textSize(scale)` — `text-{scale}`
-- `cm.fontWeight(weight)` — `font-{weight}`
-- `cm.w(value)`, `cm.h(value)`, `cm.minH(value)`, `cm.maxW(scale)`
-- `cm.gridRows(n)` — `grid-rows-{n}`
-
-These work in practice because all valid combinations are pre-safelisted via `@source inline(...)` in the generated project's `index.css`. **Do not remove those `@source inline` directives.**
-
-### Conflicting class overrides
-
-`cm.cn()` is a simple concatenator — it is NOT tailwind-merge. When conflicting utilities appear in the same `className` (e.g., `p-3 pr-2`), CSS file order determines the winner, not DOM class order. **The last-defined rule in the stylesheet wins, regardless of class order in the HTML.**
-
-```tsx
-// BAD — pr-2 may or may not override p-3 depending on stylesheet order:
-<div className={cm.cn(cm.sp('p', 3), cm.sp('pr', 2))}>
-
-// GOOD — spread the override into the style prop; inline styles always win:
-<div className={cm.sp('p', 3)} style={{ ...cm.sp({ pr: 2 }) }}>
-```
-
-The **compound `cm.sp()` overload** accepts an object and returns a `Record<string, string>` style object (e.g., `{ paddingRight: '0.5rem' }`), bypassing class generation entirely:
-
-```tsx
-// Spread into style prop for reliable compound spacing overrides:
-<div
-  className={cm.sp('p', 3)}
-  style={{ flex: 1, overflow: 'auto', ...cm.sp({ pr: 2 }) }}
->
-```
-
-This pattern works for spacing (padding + margin). For other properties that need overrides (borders, font sizes, etc.), use inline `style` directly — the ClassMap has no compound override form for those.
+- **Never build class names via string interpolation** (e.g. `` `gap-${n}` ``). Call typed ClassMap methods (`cm.gap(n)`, `cm.textColor(tone)`).
+- **Build-time class discovery**: `@molecule/app-vite-config-default` inspects every `cm.*` call in app source via `classesUsedIn` and hands Tailwind the exact emitted classes — manual `@source inline(...)` lists are unnecessary. Pass literal values or finite unions/enums to `cm.*`; open-ended runtime numbers (`cm.h(dynamicPx)`) are rejected at build time because no stylesheet can enumerate them — use inline `style` for those.
+- **Merging conflicting utilities**: with `@molecule/app-styling-tailwind` bonded, `cm.cn(...)` runs `tailwind-merge` so later utilities override earlier conflicting ones cleanly. Compound `cm.sp({ pr: 2 })` returns a `Record<string, string>` style object when you need inline-style precedence.
+- **Module-scope safety**: never call `getClassMap()` at module load (before `bootstrapApp()` bonds the ClassMap). In module-level lookup objects or arrays, use getters (`get tone() { return getClassMap().bgColor('primary') }`) or functions (`() => getClassMap().h(4)`).

@@ -161,17 +161,37 @@ export function MyTickets() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-5xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('5xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-my-tickets"
     >
       <header className={cm.stack(2)}>
-        <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
         </p>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('myTickets.heading', {}, { defaultValue: 'My tickets' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}>
           {t(
             'myTickets.subtitle',
             {},
@@ -183,7 +203,14 @@ export function MyTickets() {
         </p>
       </header>
 
-      <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.flexWrap('wrap'),
+        )}
+      >
         {(['upcoming', 'past', 'transferred', 'refunded'] as FilterKey[]).map((f) => {
           const active = filter === f
           const labels: Record<FilterKey, string> = {
@@ -199,10 +226,25 @@ export function MyTickets() {
               onClick={() => setFilter(f)}
               data-mol-id={`filter-${f}`}
               className={cm.cn(
-                'px-4 py-2 rounded-full text-sm font-bold border transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 active
-                  ? 'border-transparent text-white shadow-md shadow-primary/30'
-                  : 'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(
+                      cm.borderColor('transparent'),
+                      cm.textColor('white'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               style={
                 active
@@ -222,7 +264,14 @@ export function MyTickets() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn('p-3 rounded-xl bg-error/10 text-error text-sm font-bold')}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+          )}
         >
           {error}
         </div>
@@ -245,7 +294,11 @@ export function MyTickets() {
                 key={tk.id}
                 to={`/tickets/${tk.id}`}
                 data-mol-id="ticket-link"
-                className={cm.cn('block hover:-translate-y-0.5 transition-transform')}
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('transform'),
+                )}
               >
                 <TicketStub
                   eventName={
@@ -270,12 +323,15 @@ export function MyTickets() {
             className={cm.cn(
               cm.textCenter,
               cm.sp('py', 12),
-              'rounded-2xl border border-dashed border-outline-variant/60',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 60),
             )}
             data-mol-id="my-tickets-empty"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-primary/40')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 40))}
               aria-hidden="true"
             >
               confirmation_number
@@ -295,13 +351,23 @@ export function MyTickets() {
             <Link
               to="/events"
               className={cm.cn(
-                'inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-full text-white font-bold shadow-md shadow-primary/30',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('mt', 4),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
+                cm.fontWeight('bold'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 30),
               )}
               style={{
                 background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 explore
               </span>
               {t('myTickets.browse', {}, { defaultValue: 'Browse events' })}

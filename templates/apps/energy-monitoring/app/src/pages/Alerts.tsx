@@ -230,21 +230,21 @@ export function Alerts() {
       label: 'Active alerts',
       value: String(activeCount),
       icon: 'priority_high',
-      tint: 'text-error',
+      tint: cm.textColor('error'),
     },
     {
       key: 'acknowledged',
       label: 'Acknowledged',
       value: String(ackCount),
       icon: 'check_circle',
-      tint: 'text-success',
+      tint: cm.textColor('success'),
     },
     {
       key: 'rules',
       label: 'Rules enabled',
       value: `${ruleCount}/${renderedRules.length}`,
       icon: 'rule',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
   ]
 
@@ -265,15 +265,17 @@ export function Alerts() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('alerts.eyebrow', {}, { defaultValue: 'Watch list' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('alerts.heading', {}, { defaultValue: 'Alerts & rules' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'alerts.subheading',
             {},
@@ -291,7 +293,10 @@ export function Alerts() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-error-container text-on-error-container rounded-xl text-sm',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -316,10 +321,16 @@ export function Alerts() {
                 cm.roundedFull,
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest transition-all',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
                 filter === f.key
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
             >
               {t(`alerts.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -338,11 +349,22 @@ export function Alerts() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest bg-surface-container text-on-surface hover:bg-surface-container-high transition-all disabled:opacity-60',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             <span
-              className={'material-symbols-outlined text-base align-middle mr-1'}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               autorenew
@@ -359,11 +381,21 @@ export function Alerts() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
             <span
-              className={'material-symbols-outlined text-base align-middle mr-1'}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               add
@@ -379,7 +411,9 @@ export function Alerts() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('alerts.loading', {}, { defaultValue: 'Pulling latest alerts\u2026' })}
@@ -390,7 +424,9 @@ export function Alerts() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {filter === 'open' && renderedRules.length === 0
@@ -417,7 +453,7 @@ export function Alerts() {
       )}
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('alerts.rulesHeading', {}, { defaultValue: 'Active rules' })}
         </h2>
         {renderedRules.length === 0 ? (
@@ -426,7 +462,9 @@ export function Alerts() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -448,8 +486,9 @@ export function Alerts() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
                   cm.sp('p', 5),
                   cm.accentCard({ tone: 'custom' }),
-                  'bg-surface-container-lowest rounded-2xl',
-                  r.enabled ? '' : 'opacity-70',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  r.enabled ? '' : cm.opacity(70),
                 )}
                 style={{
                   ['--mol-accent' as string]: r.enabled
@@ -457,9 +496,15 @@ export function Alerts() {
                     : 'var(--color-outline-variant)',
                 }}
               >
-                <div className={cm.cn('min-w-0 flex-1')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                   <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'))}>{r.name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {t(
                       'alerts.ruleSummary',
                       {
@@ -483,10 +528,21 @@ export function Alerts() {
                       cm.sp('py', 2),
                       cm.roundedFull,
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest disabled:opacity-60',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                       r.enabled
-                        ? 'bg-primary text-on-primary hover:bg-primary/90'
-                        : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                        ? cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.when({ on: 'hover' }).bgColor('primary', 90),
+                          )
+                        : cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                          ),
                     )}
                   >
                     {r.enabled
@@ -503,7 +559,15 @@ export function Alerts() {
                       cm.sp('py', 2),
                       cm.roundedFull,
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest bg-surface-container text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors disabled:opacity-60',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('error-container'),
+                      cm.when({ on: 'hover' }).textColor('on-error-container'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {armedDeleteId === r.id

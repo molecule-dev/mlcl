@@ -6,10 +6,23 @@ function SettingsPageHeader() {
   const { t } = useTranslation()
   return (
     <div>
-      <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+      <h1
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('nav.settings', {}, { defaultValue: 'Settings' })}
       </h1>
-      <p className={cm.cn(cm.sp('mt', 1), 'text-foreground-secondary font-body')}>
+      <p
+        className={cm.cn(
+          cm.sp('mt', 1),
+          cm.textColor('foreground-secondary'),
+          cm.fontFamily('body'),
+        )}
+      >
         {t(
           'settingsPageHeader.description',
           {},

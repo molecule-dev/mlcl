@@ -46,8 +46,10 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 4),
-        'transition-colors',
-        complete ? 'bg-secondary/5' : 'hover:bg-background-secondary',
+        cm.transition('colors'),
+        complete
+          ? cm.bgColor('secondary', 5)
+          : cm.when({ on: 'hover' }).bgColor('background-secondary'),
       )}
     >
       <button
@@ -61,9 +63,15 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
           { defaultValue: 'Toggle pick for {{sku}}' },
         )}
         className={cm.cn(
-          'inline-flex h-7 w-7 shrink-0 rounded-md border-2 transition-colors',
+          cm.display('inline-flex'),
+          cm.h(7),
+          cm.w(7),
+          cm.flexShrink(0),
+          cm.cornerRadius('md'),
+          cm.borderWidth(2),
+          cm.transition('colors'),
           cm.flex({ align: 'center', justify: 'center' }),
-          'disabled:opacity-50',
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
         style={{
           borderColor: accent,
@@ -72,19 +80,33 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
         }}
       >
         {complete && (
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="check">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="check">
             check
           </span>
         )}
         {partial && !complete && (
-          <span className={cm.cn('h-2.5 w-2.5 rounded-sm')} style={{ backgroundColor: accent }} />
+          <span
+            className={cm.cn(cm.h(2.5), cm.w(2.5), cm.cornerRadius('sm'))}
+            style={{ backgroundColor: accent }}
+          />
         )}
       </button>
 
-      <div className={cm.cn('min-w-0 flex-1', cm.stack(1))}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-wrap')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1), cm.stack(1))}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.minW(0),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <span
-            className={cm.cn('font-mono text-xs font-bold tracking-wider')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('wider'),
+            )}
             style={{ color: 'var(--color-sku)' }}
           >
             {entry.sku}
@@ -93,16 +115,22 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {entry.productName}
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
-              'inline-flex font-mono text-[11px] font-bold tracking-[0.08em] rounded',
+              cm.display('inline-flex'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.letterSpacing({ em: 0.08 }),
+              cm.cornerRadius('default'),
               cm.sp('px', 2),
               cm.sp('py', 0),
             )}
@@ -113,7 +141,7 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
             }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[12px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
               style={{ color: 'var(--color-zone)' }}
               data-icon="location_on"
             >
@@ -121,7 +149,7 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
             </span>
             {entry.bin}
           </span>
-          <span className={cm.cn('text-[11px] text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
             {t(
               'pickListItem.progress',
               { picked: entry.quantityPicked, total: entry.quantityRequested },
@@ -131,14 +159,26 @@ export function PickListItem({ entry, onToggle, disabled }: PickListItemProps) {
         </div>
       </div>
 
-      <div className={cm.cn('shrink-0 text-right')}>
+      <div className={cm.cn(cm.flexShrink(0), cm.textAlign('right'))}>
         <p
-          className={cm.cn('text-2xl font-extrabold leading-none tabular-nums')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.lineHeight('none'),
+            cm.tabularNumbers,
+          )}
           style={{ color: complete ? 'var(--color-stock-in)' : 'var(--color-text)' }}
         >
           {entry.quantityRequested}
         </p>
-        <p className={cm.cn('text-[10px] uppercase tracking-wider text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('pickListItem.qty', {}, { defaultValue: 'Qty' })}
         </p>
       </div>

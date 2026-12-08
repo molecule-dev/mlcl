@@ -30,17 +30,25 @@ function AccountDetailFooter({
       className={cm.cn(
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('py', 12),
-        'mt-20 border-t border-border col-span-12',
+        cm.sp('mt', 20),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.columnSpan(12),
       )}
     >
-      <div className={cm.cn(cm.flex(), 'gap-4')}>
+      <div className={cm.cn(cm.flex(), cm.gap(4))}>
         <button
           className={cm.cn(
             cm.sp('px', 8),
             cm.textPrimary,
             cm.fontWeight('bold'),
             cm.flex({ align: 'center' }),
-            'py-3.5 bg-surface-container-high rounded-xl hover:bg-surface-container-highest transition-all gap-2',
+            cm.sp('py', 3.5),
+            cm.bgColor('surface-container-high'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+            cm.transition('all'),
+            cm.gap(2),
           )}
           onClick={() => navigate(`/accounts/${account.account_number}/edit`)}
         >
@@ -53,7 +61,12 @@ function AccountDetailFooter({
             cm.sp('px', 8),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center' }),
-            'py-3.5 text-tertiary hover:bg-tertiary/5 rounded-xl transition-all gap-2',
+            cm.sp('py', 3.5),
+            cm.textColor('tertiary'),
+            cm.when({ on: 'hover' }).bgColor('tertiary', 5),
+            cm.cornerRadius('xl'),
+            cm.transition('all'),
+            cm.gap(2),
           )}
           onClick={handleRemove}
           disabled={loading}
@@ -63,7 +76,7 @@ function AccountDetailFooter({
           {t('accountDetailFooter.remove', {}, { defaultValue: 'Remove Account' })}
         </button>
       </div>
-      <p className={cm.cn(cm.textSize('xs'), 'text-foreground-tertiary')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-tertiary'))}>
         {t(
           'accountDetailFooter.accountInfo',
           {

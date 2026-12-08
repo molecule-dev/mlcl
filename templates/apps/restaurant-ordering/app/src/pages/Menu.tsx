@@ -140,15 +140,26 @@ export function Menu() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('menu.eyebrow', {}, { defaultValue: 'Menu management' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('menu.heading', {}, { defaultValue: 'The menu' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'menu.subheading',
               {},
@@ -164,10 +175,17 @@ export function Menu() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               qr_code_2
             </span>
             {t('menu.guestPreview', {}, { defaultValue: 'Guest view' })}
@@ -182,10 +200,19 @@ export function Menu() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {creating
@@ -199,7 +226,7 @@ export function Menu() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
           cm.sp('py', 1),
-          'overflow-x-auto',
+          cm.overflow('auto', 'x'),
         )}
         aria-label={t('menu.categoryNavLabel', {}, { defaultValue: 'Menu categories' })}
       >
@@ -216,10 +243,15 @@ export function Menu() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'transition-colors',
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {c === 'all' ? t('status.all', {}, { defaultValue: 'All' }) : c}
@@ -229,13 +261,16 @@ export function Menu() {
       </nav>
 
       {error ? (
-        <p data-testid="menu-error" className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}>
+        <p
+          data-testid="menu-error"
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
+        >
           {error}
         </p>
       ) : null}
 
       {loading && filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('menu.loading', {}, { defaultValue: 'Loading menu…' })}
         </p>
       ) : filtered.length === 0 ? (
@@ -246,12 +281,19 @@ export function Menu() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('menu.empty', {}, { defaultValue: 'No menu items yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('menu.emptyHint', {}, { defaultValue: 'Tap "Add item" to create your first dish.' })}
           </p>
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {filtered.map((item) => (
             <MenuItemCard key={item.id} item={item} />
           ))}

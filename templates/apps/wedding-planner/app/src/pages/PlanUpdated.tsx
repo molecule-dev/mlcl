@@ -136,7 +136,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -144,7 +149,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <Flex align="center" justify="center" className={cm.cn(cm.sp('mt', 2), 'gap-3')}>
+        <Flex align="center" justify="center" className={cm.cn(cm.sp('mt', 2), cm.gap(3))}>
           <Link to="/dashboard" data-mol-id="plan-updated-back">
             <Button>{t('planUpdated.toDashboard', {}, { defaultValue: 'Go to dashboard' })}</Button>
           </Link>
@@ -157,7 +162,7 @@ export function PlanUpdated() {
       </div>
 
       {/* Immediate next steps in your suite */}
-      <section className={cm.cn(cm.stack(3), 'mt-4')} data-mol-id="plan-updated-next-steps">
+      <section className={cm.cn(cm.stack(3), cm.sp('mt', 4))} data-mol-id="plan-updated-next-steps">
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t(
             'planUpdated.nextStepsTitle',
@@ -165,7 +170,9 @@ export function PlanUpdated() {
             { defaultValue: 'Immediate next steps in your suite' },
           )}
         </h2>
-        <ul className={cm.cn('grid gap-3 sm:grid-cols-2')}>
+        <ul
+          className={cm.cn(cm.display('grid'), cm.gap(3), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           {(
             [
               {
@@ -205,21 +212,41 @@ export function PlanUpdated() {
                 data-mol-id={`plan-updated-step-${step.key}`}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'flex items-start gap-3 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm hover:border-primary/50 transition-colors',
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.gap(3),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                  cm.transition('colors'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-10 h-10 shrink-0 rounded-xl bg-primary-fixed/40 text-primary',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary-fixed', 40),
+                    cm.textColor('primary'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                     {step.icon}
                   </span>
                 </span>
-                <span className="min-w-0 text-left">
-                  <span className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'block')}>
+                <span className={cm.cn(cm.minW(0), cm.textAlign('left'))}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('bold'),
+                      cm.display('block'),
+                    )}
+                  >
                     {t(
                       `planUpdated.step.${step.key}.title`,
                       {},
@@ -227,7 +254,12 @@ export function PlanUpdated() {
                     )}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant block mt-0.5')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.display('block'),
+                      cm.sp('mt', 0.5),
+                    )}
                   >
                     {t(`planUpdated.step.${step.key}.body`, {}, { defaultValue: step.defaultBody })}
                   </span>
@@ -239,23 +271,26 @@ export function PlanUpdated() {
       </section>
 
       {/* Atelier suite details — the plan on record */}
-      <section className={cm.cn(cm.stack(2), 'mt-4')} data-mol-id="plan-updated-suite">
+      <section className={cm.cn(cm.stack(2), cm.sp('mt', 4))} data-mol-id="plan-updated-suite">
         <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('planUpdated.suiteTitle', {}, { defaultValue: 'Everly Atelier Suite Details' })}
         </h3>
         <dl
           className={cm.cn(
             cm.sp('p', 5),
-            'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-              'gap-2',
+              cm.gap(2),
             )}
           >
-            <dt className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <dt className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('planUpdated.suitePlan', {}, { defaultValue: 'Plan' })}
             </dt>
             <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>{planLabel}</dd>
@@ -264,10 +299,11 @@ export function PlanUpdated() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-                'gap-2 mt-2',
+                cm.gap(2),
+                cm.sp('mt', 2),
               )}
             >
-              <dt className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <dt className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('planUpdated.suiteStatus', {}, { defaultValue: 'Status' })}
               </dt>
               <dd

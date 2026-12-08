@@ -63,10 +63,10 @@ export function DeviceStatusRow({ device, onToggle }: DeviceStatusRowProps) {
   const icon = TYPE_ICON[device.type] || TYPE_ICON.default
   const statusTone =
     device.status === 'online'
-      ? 'bg-success-container text-on-success-container'
+      ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
       : device.status === 'alert'
-        ? 'bg-error-container text-on-error-container'
-        : 'bg-surface-container text-on-surface-variant'
+        ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
+        : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
 
   return (
     <Link
@@ -74,7 +74,11 @@ export function DeviceStatusRow({ device, onToggle }: DeviceStatusRowProps) {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('p', 4),
-        'bg-surface-container-lowest hover:bg-surface-container-low rounded-2xl transition-all group',
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.transition('all'),
+        'group',
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -85,9 +89,9 @@ export function DeviceStatusRow({ device, onToggle }: DeviceStatusRowProps) {
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             device.is_on
-              ? 'bg-primary/10 text-primary'
-              : 'bg-surface-container text-on-surface-variant',
-            'transition-colors',
+              ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+              : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
+            cm.transition('colors'),
           )}
           aria-hidden="true"
         >
@@ -95,19 +99,28 @@ export function DeviceStatusRow({ device, onToggle }: DeviceStatusRowProps) {
         </div>
         <div>
           <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>{device.name}</p>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'mt-0.5')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 0.5))}>
             <span
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] py-0.5 uppercase tracking-widest',
+                cm.textSize({ px: 10 }),
+                cm.sp('py', 0.5),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 statusTone,
               )}
             >
               {t(`deviceStatusRow.status.${device.status}`, {}, { defaultValue: device.status })}
             </span>
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-[10px] text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'deviceStatusRow.roomTime',
                 {
@@ -136,9 +149,16 @@ export function DeviceStatusRow({ device, onToggle }: DeviceStatusRowProps) {
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             device.is_on
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
-            'min-h-[36px] uppercase tracking-widest transition-all',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                ),
+            cm.minH({ px: 36 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
           )}
           aria-pressed={device.is_on}
           aria-label={`${device.is_on ? t('deviceStatusRow.turnOff', {}, { defaultValue: 'Turn off' }) : t('deviceStatusRow.turnOn', {}, { defaultValue: 'Turn on' })} ${device.name}`}
@@ -149,7 +169,13 @@ export function DeviceStatusRow({ device, onToggle }: DeviceStatusRowProps) {
         </button>
       ) : (
         <span
-          className={cm.cn(cm.fontWeight('bold'), 'font-mono tabular-nums text-on-surface text-sm')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+            cm.textSize('sm'),
+          )}
         >
           {device.watts != null
             ? t('deviceStatusRow.watts', { watts: device.watts }, { defaultValue: '{{watts}} W' })

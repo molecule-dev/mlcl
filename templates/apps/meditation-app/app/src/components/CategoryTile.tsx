@@ -41,20 +41,33 @@ export function CategoryTile({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-2xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all border border-outline/20 group',
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.borderWidth(),
+        cm.borderColor('outline', undefined, 20),
+        'group',
       )}
       style={{ backgroundColor: accent.softBg }}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-12 h-12 rounded-full bg-surface shadow-sm group-hover:scale-110 transition-transform',
+          cm.w(12),
+          cm.h(12),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface'),
+          cm.shadow('sm'),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
         )}
         style={{ color: accent.fg }}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-2xl')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           {accent.icon}
@@ -62,7 +75,12 @@ export function CategoryTile({
       </div>
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
         <span
-          className={cm.cn(cm.fontWeight('bold'), 'text-[10px] uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: accent.fg }}
         >
           {t(
@@ -71,13 +89,26 @@ export function CategoryTile({
             { defaultValue: '{{count}} sessions' },
           )}
         </span>
-        <h3 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface tracking-tight')}>
+        <h3
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('xl'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {label}
         </h3>
         {description ? (
           // on-surface (not -variant): descriptions sit on per-category pastel
           // softBg tints where the muted token dips under 4.5:1 (axe serious).
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {description}
           </p>
         ) : null}

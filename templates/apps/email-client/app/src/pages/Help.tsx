@@ -88,7 +88,7 @@ export function Help() {
   return (
     <div
       data-mol-id="page-help"
-      className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface')}
+      className={cm.cn(cm.minH('screen'), cm.bgColor('background'), cm.textColor('on-surface'))}
     >
       <Header />
       <main className={cm.cn(cm.container({ size: 'md' }), cm.sp('py', 12))}>
@@ -97,7 +97,9 @@ export function Help() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('help.eyebrow', {}, { defaultValue: 'Help center' })}
@@ -106,12 +108,15 @@ export function Help() {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('help.title', { app: APP_NAME }, { defaultValue: 'How can we help?' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {t(
               'help.subtitle',
               {},
@@ -132,7 +137,11 @@ export function Help() {
               key={idx}
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
               )}
               data-mol-id={`help-faq-${idx}`}
             >
@@ -141,12 +150,18 @@ export function Help() {
                   cm.fontWeight('semibold'),
                   cm.textSize('base'),
                   cm.cursorPointer,
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 {faq.q}
               </summary>
-              <p className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {faq.a}
               </p>
             </details>
@@ -162,7 +177,12 @@ export function Help() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('help.cta.about', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
@@ -175,7 +195,12 @@ export function Help() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('help.cta.pricing', {}, { defaultValue: 'View pricing' })}

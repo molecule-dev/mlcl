@@ -76,29 +76,48 @@ export function MoodHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[340px] rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 340 }),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{
         background:
           'linear-gradient(135deg, var(--mol-color-primary) 0%, var(--color-mood-radiant, var(--mol-color-secondary)) 50%, var(--color-mood-mind, var(--mol-color-primary)) 100%)',
       }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/75',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 75),
           )}
         >
           {t('moodHeroCard.title', {}, { defaultValue: 'Today’s reflection' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
-          <span className={cm.cn('text-6xl md:text-7xl font-extrabold tracking-tighter')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
             {streakDays}
           </span>
-          <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'text-white/85')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              cm.textColor('white', 85),
+            )}
+          >
             {t('moodHeroCard.streakSuffix', { count: streakDays }, { defaultValue: 'day streak' })}
           </span>
           <span
@@ -109,7 +128,10 @@ export function MoodHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md uppercase tracking-widest',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             <span
@@ -121,19 +143,28 @@ export function MoodHeroCard({
             {t(`moodHeroCard.mood.${mood}`, {}, { defaultValue: meta.label })}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 4), 'text-white/90 max-w-md italic')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.sp('mt', 4),
+            cm.textColor('white', 90),
+            cm.maxW('md'),
+            cm.italic,
+          )}
+        >
           “{reflectionPrompt}”
         </p>
       </div>
 
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 6),
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         )}
       >
-        <div className={cm.cn(cm.h(20), cm.flex1, 'opacity-90')}>
+        <div className={cm.cn(cm.h(20), cm.flex1, cm.opacity(90))}>
           <svg
             className={cm.cn(cm.w('full'), cm.h('full'))}
             viewBox={`0 0 ${w} ${h}`}
@@ -164,7 +195,11 @@ export function MoodHeroCard({
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'bg-surface/20 backdrop-blur-md whitespace-nowrap uppercase tracking-widest',
+            cm.bgColor('surface', 20),
+            cm.backdropBlur('md'),
+            cm.whiteSpace('nowrap'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span
@@ -187,12 +222,23 @@ export function MoodHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         className={cm.cn(
-          'absolute -left-20 top-1/4 w-56 h-56 rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('top', '1/4'),
+          cm.w(56),
+          cm.h(56),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'rgba(167, 139, 250, 0.35)' }}
       />
@@ -201,7 +247,11 @@ export function MoodHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-12 top-10 bg-surface/25 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 25),
+          cm.blur('xl'),
         )}
       />
     </div>

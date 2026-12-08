@@ -76,16 +76,27 @@ function RingCard({ ringColor, icon, label, caption, value, pct }: CardProps) {
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ align: 'center', gap: 'md' }),
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        'group',
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: ringColor }}
     >
-      <div className={cm.cn('relative shrink-0')}>
+      <div className={cm.cn(cm.position('relative'), cm.flexShrink(0))}>
         <ProgressRing value={pct * 100} goal={100} color={ringColor} />
         <span
           className={cm.cn(
-            'absolute inset-0 flex items-center justify-center material-symbols-outlined text-2xl',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.iconGlyphFont,
+            cm.textSize('2xl'),
           )}
           aria-hidden="true"
           style={{ color: ringColor, fontVariationSettings: "'FILL' 1" }}
@@ -98,14 +109,21 @@ function RingCard({ ringColor, icon, label, caption, value, pct }: CardProps) {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'text-[10px] uppercase tracking-widest',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             cm.accentCardLabel({ tone: 'custom' }),
           )}
         >
           {label}
         </p>
         <p
-          className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {value}
@@ -115,7 +133,7 @@ function RingCard({ ringColor, icon, label, caption, value, pct }: CardProps) {
             cm.textSize('xs'),
             cm.sp('mt', 1),
             cm.fontWeight('medium'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {caption}
@@ -147,7 +165,13 @@ export function RecoveryRingsTriad({
   )
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(3),
+      )}
+    >
       <RingCard
         ringColor="var(--color-border-focus)"
         icon="bedtime"

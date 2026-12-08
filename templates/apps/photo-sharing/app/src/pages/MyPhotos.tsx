@@ -50,26 +50,53 @@ export function MyPhotos() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' }),
         )}
       >
         <div>
-          <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('myPhotos.eyebrow', {}, { defaultValue: 'Your portfolio' })}
           </p>
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight leading-[1.05] md:text-5xl mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.sp('mt', 1),
             )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t('myPhotos.heading', {}, { defaultValue: 'My photos' })}
           </h1>
-          <p className={'text-base text-on-surface-variant max-w-xl mt-2'}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+              cm.sp('mt', 2),
+            )}
+          >
             {t(
               'myPhotos.subheading',
               {},
@@ -84,11 +111,19 @@ export function MyPhotos() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 5),
-            'py-3 rounded-full font-bold text-sm bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow',
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.shadow(),
           )}
           data-testid="myphotos-upload-link"
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             cloud_upload
           </span>
           {t('myPhotos.upload', {}, { defaultValue: 'Upload photos' })}
@@ -97,7 +132,13 @@ export function MyPhotos() {
 
       {/* Stacks below sm: the 10px tracking-widest stat labels clip inside
           3-across cards at 390px. */}
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <Stat
           label={t('myPhotos.statPhotos', {}, { defaultValue: 'Photographs' })}
           value={totals.photos.toString()}
@@ -115,8 +156,8 @@ export function MyPhotos() {
         />
       </section>
 
-      <section className={'space-y-5'}>
-        <ul className={'flex flex-wrap gap-2'}>
+      <section className={cm.spaceBetween(5, 'vertical')}>
+        <ul className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
           {VISIBILITY_FILTERS.map((filter) => {
             const isActive = visibility === filter.key
             return (
@@ -128,10 +169,21 @@ export function MyPhotos() {
                   data-testid={`myphotos-filter-${filter.key}`}
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors',
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     isActive
-                      ? 'bg-primary text-on-primary shadow'
-                      : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow())
+                      : cm.cn(
+                          cm.bgColor('surface-container-lowest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                 >
                   {t(`myPhotos.filter.${filter.key}`, {}, { defaultValue: filter.defaultLabel })}
@@ -141,13 +193,23 @@ export function MyPhotos() {
           })}
         </ul>
         {error && (
-          <p className={'text-sm text-error'} role="alert" data-testid="myphotos-error">
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            role="alert"
+            data-testid="myphotos-error"
+          >
             {error}
           </p>
         )}
         {photos === null ? (
           <p
-            className={'text-sm text-on-surface-variant italic py-12 text-center'}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.italic,
+              cm.sp('py', 12),
+              cm.textAlign('center'),
+            )}
             data-testid="myphotos-loading"
           >
             {t('common.loading', {}, { defaultValue: 'Loading…' })}
@@ -175,17 +237,29 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: stri
     <div
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
-        'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.sp('p', 5),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
         cm.accentCard({ tone: 'primary' }),
       )}
     >
-      <span className="material-symbols-outlined text-3xl text-primary" aria-hidden="true">
+      <span
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
+        aria-hidden="true"
+      >
         {icon}
       </span>
       <div>
         <p className={cm.accentCardLabel({ tone: 'primary' })}>{label}</p>
         <p
-          className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight tabular-nums')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.tabularNumbers,
+          )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {value}

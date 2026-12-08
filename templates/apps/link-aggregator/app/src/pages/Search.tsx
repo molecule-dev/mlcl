@@ -137,10 +137,19 @@ export function Search() {
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
           cm.roundedFull,
-          'bg-surface-container-low border border-outline-variant/30 focus-within:border-primary',
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
         )}
       >
-        <span className={'material-symbols-outlined text-base text-on-surface-variant'}>
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           search
         </span>
         <input
@@ -155,7 +164,10 @@ export function Search() {
           className={cm.cn(
             cm.sp('py', 3),
             cm.textSize('lg'),
-            'flex-1 bg-transparent outline-none text-on-surface',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.outline('none'),
+            cm.textColor('on-surface'),
           )}
         />
       </section>
@@ -163,7 +175,8 @@ export function Search() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
-          'border-b border-outline-variant/30',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {FACETS.map((f) => (
@@ -176,10 +189,18 @@ export function Search() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'transition-colors',
+              cm.transition('colors'),
               facet === f.key
-                ? 'text-primary border-b-2 border-primary -mb-px'
-                : 'text-on-surface-variant hover:text-primary',
+                ? cm.cn(
+                    cm.textColor('primary'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('primary'),
+                    cm.sp('mb', { px: -1 }),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
             aria-pressed={facet === f.key}
           >
@@ -189,18 +210,18 @@ export function Search() {
       </nav>
 
       {!debounced ? (
-        <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
           {t('search.idle', {}, { defaultValue: 'Type a query above to start searching.' })}
         </p>
       ) : loading ? (
-        <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
           {t('search.loading', {}, { defaultValue: 'Searching\u2026' })}
         </p>
       ) : totalCount === 0 ||
         (facet === 'posts' && results.posts.length === 0) ||
         (facet === 'subs' && results.subs.length === 0) ||
         (facet === 'users' && results.users.length === 0) ? (
-        <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
           {t(
             'search.empty',
             { query: debounced },
@@ -220,7 +241,12 @@ export function Search() {
           )}
           {(facet === 'all' || facet === 'subs') && results.subs.length > 0 && (
             <Section title={t('search.subsHeading', {}, { defaultValue: 'Subs' })}>
-              <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ cols: 1, gap: 'md' }),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 {results.subs.map((s) => (
                   <SubBadge key={s.slug} sub={s} />
                 ))}
@@ -236,7 +262,12 @@ export function Search() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('p', 3),
-                      'rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary/40 transition-colors',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
@@ -246,17 +277,27 @@ export function Search() {
                         cm.h(10),
                         cm.roundedFull,
                         cm.fontWeight('bold'),
-                        'bg-primary/15 text-primary uppercase',
+                        cm.bgColor('primary', 15),
+                        cm.textColor('primary'),
+                        cm.textTransform('uppercase'),
                       )}
                     >
                       {u.username.slice(0, 1)}
                     </span>
-                    <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-                      <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                    <div
+                      className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}
+                    >
+                      <span
+                        className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                      >
                         u/{u.username}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {t('search.karma', { karma: u.karma }, { defaultValue: '{{karma}} karma' })}
                       </span>
@@ -280,7 +321,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.textSize('xs'),
-          'uppercase tracking-widest text-primary',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
         )}
       >
         {title}

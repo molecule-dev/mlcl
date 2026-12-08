@@ -149,7 +149,13 @@ export function OrderDetail() {
   if (!order) {
     return (
       <div className={cm.stack(4)} data-testid="order-detail-empty">
-        <Link to="/orders" className="text-primary hover:underline">
+        <Link
+          to="/orders"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('orderDetail.back', {}, { defaultValue: 'Back to orders' })}
         </Link>
         <p className={cm.textMuted}>
@@ -172,30 +178,47 @@ export function OrderDetail() {
   return (
     <div className={cm.stack(8)} data-testid="order-detail-page">
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
           <Link
             to="/orders"
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[11px] font-bold uppercase tracking-[0.22em] text-on-surface-variant hover:text-on-surface',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} data-icon="arrow_back">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+              data-icon="arrow_back"
+            >
               arrow_back
             </span>
             {t('orderDetail.back', {}, { defaultValue: 'Back to orders' })}
           </Link>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             <h1
-              className={cm.cn('font-mono text-3xl font-extrabold tracking-wider text-on-surface')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
+              )}
             >
               {order.externalOrderId ?? order.id.slice(0, 8)}
             </h1>
             <OrderStatusBadge status={status} />
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {order.customerName ?? '—'} · {Number(order.weightLb ?? 0).toFixed(1)} lb ·{' '}
             {order.shippingMethod ?? '—'}
           </p>
@@ -213,11 +236,22 @@ export function OrderDetail() {
                 cm.h(11),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-on-primary shadow shadow-primary/30 hover:opacity-95 transition-all uppercase tracking-wider disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.textColor('on-primary'),
+                cm.shadow(),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.transition('all'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                 data-icon="chevron_right"
               >
                 chevron_right
@@ -236,7 +270,12 @@ export function OrderDetail() {
                 cm.h(11),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant text-on-surface hover:bg-background-secondary disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('orderDetail.cancel', {}, { defaultValue: 'Cancel order' })}
@@ -248,13 +287,20 @@ export function OrderDetail() {
       <article
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
         data-testid="order-lifecycle"
       >
         <p
           className={cm.cn(
-            'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 4),
           )}
         >
@@ -263,7 +309,7 @@ export function OrderDetail() {
         <div
           className={cm.cn(
             cm.flex({ align: 'start', justify: 'between', gap: 'sm' }),
-            'overflow-x-auto',
+            cm.overflow('auto', 'x'),
           )}
         >
           {LIFECYCLE.map((step, idx) => {
@@ -279,14 +325,17 @@ export function OrderDetail() {
                 key={step.status}
                 className={cm.cn(
                   cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                  'flex-1 min-w-[80px]',
+                  cm.flexFactor(1),
+                  cm.minW({ px: 80 }),
                 )}
               >
                 <div
                   className={cm.cn(
-                    'h-8 w-8 rounded-full',
+                    cm.h(8),
+                    cm.w(8),
+                    cm.cornerRadius('full'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'border-2',
+                    cm.borderWidth(2),
                   )}
                   style={{
                     borderColor: accent,
@@ -295,7 +344,7 @@ export function OrderDetail() {
                   }}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     data-icon={step.icon}
                   >
                     {step.icon}
@@ -303,8 +352,12 @@ export function OrderDetail() {
                 </div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-[0.2em] text-center',
-                    active ? 'text-on-surface' : 'text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.2 }),
+                    cm.textAlign('center'),
+                    active ? cm.textColor('on-surface') : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(step.labelKey, {}, { defaultValue: step.labelDefault })}
@@ -315,12 +368,16 @@ export function OrderDetail() {
         </div>
       </article>
 
-      <div className={cm.cn('grid lg:grid-cols-3 gap-6')}>
+      <div className={cm.cn(cm.display('grid'), cm.when({ from: 'lg' }).gridColumns(3), cm.gap(6))}>
         <article
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'lg:col-span-2 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
           data-testid="order-items"
         >
@@ -328,12 +385,22 @@ export function OrderDetail() {
             <div className={cm.stack(1)}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('orderDetail.items.eyebrow', {}, { defaultValue: 'Pick list' })}
               </p>
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t(
                   'orderDetail.items.title',
                   { count: items.length },
@@ -347,40 +414,72 @@ export function OrderDetail() {
               {t('orderDetail.items.empty', {}, { defaultValue: 'No items.' })}
             </p>
           ) : (
-            <div className={cm.cn('overflow-x-auto')}>
-              <table className={cm.cn('w-full min-w-[480px] text-sm')}>
+            <div className={cm.cn(cm.overflow('auto', 'x'))}>
+              <table className={cm.cn(cm.w('full'), cm.minW({ px: 480 }), cm.textSize('sm'))}>
                 <thead>
                   <tr
                     className={cm.cn(
-                      'text-left text-[10px] uppercase tracking-[0.2em] text-on-surface-variant border-b border-outline-variant/50',
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.2 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 50),
                     )}
                   >
-                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-bold')}>
+                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.fontWeight('bold'))}>
                       {t('nav.product', {}, { defaultValue: 'Product' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-bold text-right')}>
+                    <th
+                      className={cm.cn(
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.fontWeight('bold'),
+                        cm.textAlign('right'),
+                      )}
+                    >
                       {t('orderDetail.items.qty', {}, { defaultValue: 'Qty' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-bold text-right')}>
+                    <th
+                      className={cm.cn(
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.fontWeight('bold'),
+                        cm.textAlign('right'),
+                      )}
+                    >
                       {t('orderDetail.items.line', {}, { defaultValue: 'Line' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                   {items.map((item) => (
                     <tr
                       key={item.id}
-                      className={cm.cn('hover:bg-background-secondary transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                        cm.transition('colors'),
+                      )}
                       data-testid="order-item-row"
                     >
-                      <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 3), 'text-on-surface')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 3),
+                          cm.sp('py', 3),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {item.name}
                       </td>
                       <td
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 3),
-                          'font-mono text-right tabular-nums font-bold',
+                          cm.fontFamily('mono'),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.fontWeight('bold'),
                         )}
                       >
                         {item.quantity ?? 1}
@@ -389,7 +488,9 @@ export function OrderDetail() {
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 3),
-                          'font-mono text-right tabular-nums',
+                          cm.fontFamily('mono'),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                         )}
                       >
                         ${((Number(item.price ?? 0) * Number(item.quantity ?? 1)) / 100).toFixed(2)}
@@ -398,13 +499,20 @@ export function OrderDetail() {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className={cm.cn('border-t-2 border-outline-variant')}>
+                  <tr
+                    className={cm.cn(cm.borderWidth(2, 'top'), cm.borderColor('outline-variant'))}
+                  >
                     <td
                       colSpan={2}
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 3),
-                        'text-right text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                        cm.textAlign('right'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing({ em: 0.2 }),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('orderDetail.items.total', {}, { defaultValue: 'Order total' })}
@@ -413,7 +521,11 @@ export function OrderDetail() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 3),
-                        'font-mono text-right tabular-nums text-lg font-extrabold',
+                        cm.fontFamily('mono'),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.textSize('lg'),
+                        cm.fontWeight('extrabold'),
                       )}
                       data-testid="order-total"
                     >
@@ -431,37 +543,59 @@ export function OrderDetail() {
             className={cm.cn(
               cm.stack(3),
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
             )}
             data-testid="order-shipping"
           >
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('orderDetail.shipping.eyebrow', {}, { defaultValue: 'Shipping' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {order.customerName ?? '—'}
             </p>
             {order.customerEmail && (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {order.customerEmail}
               </p>
             )}
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant whitespace-pre-line')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.whiteSpace('pre-line'),
+              )}
+            >
               {formatAddress(order.shippingAddress)}
             </p>
             <p
               className={cm.cn(
-                'text-[10px] uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mt', 2),
               )}
             >
               {t('orderDetail.shipping.method', {}, { defaultValue: 'Service' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
               {order.shippingMethod ?? '—'}
             </p>
           </article>
@@ -470,13 +604,20 @@ export function OrderDetail() {
               className={cm.cn(
                 cm.stack(2),
                 cm.sp('p', 5),
-                'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface-container-lowest'),
               )}
               data-testid="order-events"
             >
               <p
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
@@ -493,7 +634,9 @@ export function OrderDetail() {
                     <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                       {evt.status}
                     </span>
-                    <span className={cm.cn('text-[10px] text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}
+                    >
                       {evt.createdAt ? new Date(evt.createdAt).toLocaleString() : ''}
                     </span>
                   </li>

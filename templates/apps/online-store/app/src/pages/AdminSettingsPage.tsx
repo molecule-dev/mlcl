@@ -97,18 +97,29 @@ function AdminSettingsPage() {
   }
   return (
     <AdminLayout>
-      <div className={cm.cn('bg-surface-secondary text-foreground')}>
+      <div className={cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground'))}>
         {/* Page header bar (chrome — the nav shell lives in AdminLayout) */}
         <AdminSettingsTopNavBar />
         {/* Main Content Canvas */}
         <section
           aria-label={t('admin.settings.regionLabel', {}, { defaultValue: 'Admin settings' })}
-          className={cm.cn(cm.flex1, cm.sp('p', 8), cm.minH('full'), 'bg-surface-secondary pb-24')}
+          className={cm.cn(
+            cm.flex1,
+            cm.sp('p', 8),
+            cm.minH('full'),
+            cm.bgColor('surface-secondary'),
+            cm.sp('pb', 24),
+          )}
           data-mol-id="main-content"
         >
           <div className={cm.stack(8)}>
             <AdminSettingsPageHeader />
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'xl' }),
+                cm.when({ from: 'lg' }).gridColumns(2),
+              )}
+            >
               {/* General Settings Card */}
               <AdminGeneralSettingsCard store={store} onChange={setStore} />
               <AdminPaymentSettingsCard payment={payment} onChange={setPayment} />

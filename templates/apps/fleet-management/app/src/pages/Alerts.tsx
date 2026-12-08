@@ -29,9 +29,24 @@ const FILTERS = ['unresolved', 'high', 'all', 'resolved'] as const
 type Filter = (typeof FILTERS)[number]
 
 const SEVERITY_COLOR: Record<Alert['severity'], string> = {
-  low: 'bg-info-container text-on-info-container',
-  medium: 'bg-warning-container text-on-warning-container',
-  high: 'bg-error-container text-on-error-container',
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get medium() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get high() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const TYPE_ICON: Record<Alert['type'], string> = {
@@ -107,12 +122,20 @@ export function Alerts() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.alerts', {}, { defaultValue: 'Alerts' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'alerts.subheading',
             { count: visible.length, total: list.length },
@@ -123,7 +146,7 @@ export function Alerts() {
 
       <nav
         aria-label={t('alerts.filterLabel', {}, { defaultValue: 'Filter alerts' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {FILTERS.map((f) => {
           const active = filter === f
@@ -137,10 +160,15 @@ export function Alerts() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -155,25 +183,32 @@ export function Alerts() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('alerts.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('alerts.empty', {}, { defaultValue: 'No alerts. Fleet running smooth.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((a) => (
             <li key={a.id}>
               <article
                 className={cm.cn(
                   cm.card(),
                   cm.sp('p', 5),
-                  'space-y-3',
-                  a.resolved ? 'opacity-60' : '',
+                  cm.spaceBetween(3, 'vertical'),
+                  a.resolved ? cm.opacity(60) : '',
                 )}
               >
                 <div className={cm.flex({ align: 'start', gap: 'md' })}>
@@ -182,7 +217,8 @@ export function Alerts() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.h(10),
                       cm.w(10),
-                      'rounded shrink-0',
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
                       SEVERITY_COLOR[a.severity],
                     )}
                   >
@@ -190,16 +226,26 @@ export function Alerts() {
                       {TYPE_ICON[a.type]}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
                       <Link
                         to={`/vehicles/${a.vehicle_id}`}
-                        className={cm.cn(cm.textSize('xs'), 'font-mono', 'text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {a.vehicle_plate}
                       </Link>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
+                        ·
+                      </span>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {a.driver}
                       </span>
                       <span
@@ -207,7 +253,7 @@ export function Alerts() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.textSize('xs'),
-                          'rounded',
+                          cm.cornerRadius('default'),
                           SEVERITY_COLOR[a.severity],
                         )}
                       >
@@ -216,9 +262,9 @@ export function Alerts() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'ml-auto',
-                          'font-mono',
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('ml', 'auto'),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {new Date(a.created_at).toLocaleString()}
@@ -244,7 +290,11 @@ export function Alerts() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'border border-outline-variant rounded shrink-0 disabled:opacity-50',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('default'),
+                        cm.flexShrink(0),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {pending.has(a.id)

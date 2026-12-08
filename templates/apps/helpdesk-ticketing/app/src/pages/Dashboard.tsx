@@ -172,7 +172,9 @@ function Dashboard() {
           cm.sp('pb', 12),
           cm.maxW('7xl'),
           cm.mxAuto,
-          'pt-8 px-4 md:px-10',
+          cm.sp('pt', 8),
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 10),
         )}
       >
         <DashboardHeroHeader />
@@ -183,16 +185,24 @@ function Dashboard() {
           loading={loading}
         />
         {/* Asymmetric Dashboard Content */}
-        <div className={cm.cn(cm.grid({ cols: 12 }), 'gap-4 md:gap-10')}>
+        <div className={cm.cn(cm.grid({ cols: 12 }), cm.gap(4), cm.when({ from: 'md' }).gap(10))}>
           {/* Left: Ticket Volume & Table (8 columns) */}
-          <div className={cm.cn(cm.stack(10), 'col-span-12 lg:col-span-8')}>
+          <div
+            className={cm.cn(
+              cm.stack(10),
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(8),
+            )}
+          >
             {/* Chart Placeholder Section */}
             <TicketVolumeChart tickets={allTickets} loading={loading} />
             {/* Recent Tickets Table */}
             <RecentTicketsTable tickets={recentTickets} loading={loading} />
           </div>
           {/* Right: Priority Breakdown & Team (4 columns) */}
-          <div className={cm.cn(cm.stack(8), 'col-span-12 lg:col-span-4')}>
+          <div
+            className={cm.cn(cm.stack(8), cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4))}
+          >
             <PriorityBreakdownCard
               priorityData={Object.entries(
                 recentTickets.reduce(

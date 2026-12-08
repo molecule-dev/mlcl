@@ -65,20 +65,30 @@ export function About() {
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col' }),
-        'bg-surface text-on-surface',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
       )}
     >
       <LandingNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.flex1, 'max-w-3xl w-full mx-auto', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(
+          cm.flex1,
+          cm.maxW('3xl'),
+          cm.w('full'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+        )}
       >
         <p
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('about.eyebrow', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
@@ -88,7 +98,8 @@ export function About() {
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 6),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('about.pageTitle', {}, { defaultValue: 'A calmer 10 minutes a day' })}
@@ -97,7 +108,11 @@ export function About() {
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
           <p
             data-mol-id="about-intro"
-            className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
           >
             {t(
               'about.intro',
@@ -110,12 +125,18 @@ export function About() {
           </p>
 
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-            <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
             </h2>
             <p
               data-mol-id="about-mission"
-              className={cm.cn('text-on-surface-variant leading-relaxed')}
+              className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
             >
               {t(
                 'about.missionBody',
@@ -129,7 +150,13 @@ export function About() {
           </section>
 
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-            <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
             </h2>
             <ul
@@ -142,14 +169,23 @@ export function About() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'md' }),
                     cm.sp('p', 5),
-                    'bg-surface-container-lowest rounded-2xl border border-outline/30',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline', undefined, 30),
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'shrink-0 w-11 h-11 bg-primary-container rounded-xl text-primary material-symbols-outlined',
+                      cm.flexShrink(0),
+                      cm.w(11),
+                      cm.h(11),
+                      cm.bgColor('primary-container'),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('primary'),
+                      cm.iconGlyphFont,
                     )}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
@@ -157,14 +193,19 @@ export function About() {
                   </span>
                   <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                     <h3
-                      className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t(f.titleKey, {}, { defaultValue: f.defaultTitle })}
                     </h3>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {t(f.bodyKey, {}, { defaultValue: f.defaultBody })}
@@ -176,12 +217,18 @@ export function About() {
           </section>
 
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-            <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
             </h2>
             <p
               data-mol-id="about-contact"
-              className={cm.cn('text-on-surface-variant leading-relaxed')}
+              className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
             >
               {t(
                 'about.contactBody',

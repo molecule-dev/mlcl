@@ -40,10 +40,38 @@ const STATUSES = ['todo', 'in_progress', 'in_review', 'done'] as const
 type StatusKey = (typeof STATUSES)[number]
 
 const PRIORITY_STYLES: Record<string, { bg: string; text: string }> = {
-  urgent: { bg: 'bg-error-container', text: 'text-error' },
-  high: { bg: 'bg-rose-100', text: 'text-error' },
-  medium: { bg: 'bg-warning-light', text: 'text-warning' },
-  low: { bg: 'bg-success-light', text: 'text-success' },
+  urgent: {
+    get bg() {
+      return getClassMap().bgColor('error-container')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  high: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  medium: {
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  low: {
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
 }
 
 function formatDueDate(date: string): string {
@@ -110,24 +138,24 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
     { headerText: string; countBg: string; countText: string }
   > = {
     todo: {
-      headerText: 'text-foreground',
-      countBg: 'bg-border',
-      countText: 'text-foreground',
+      headerText: cm.textColor('foreground'),
+      countBg: cm.bgColor('border'),
+      countText: cm.textColor('foreground'),
     },
     in_progress: {
-      headerText: 'text-cyan-700 dark:text-cyan-400',
-      countBg: 'bg-cyan-100 dark:bg-cyan-900/30',
-      countText: 'text-cyan-700 dark:text-cyan-300',
+      headerText: cm.cn(cm.textColor('cyan-700'), cm.when({ dark: true }).textColor('cyan-400')),
+      countBg: cm.cn(cm.bgColor('cyan-100'), cm.when({ dark: true }).bgColor('cyan-900', 30)),
+      countText: cm.cn(cm.textColor('cyan-700'), cm.when({ dark: true }).textColor('cyan-300')),
     },
     in_review: {
-      headerText: 'text-warning',
-      countBg: 'bg-warning-light',
-      countText: 'text-warning',
+      headerText: cm.textColor('warning'),
+      countBg: cm.bgColor('warning-light'),
+      countText: cm.textColor('warning'),
     },
     done: {
-      headerText: 'text-success',
-      countBg: 'bg-success-light',
-      countText: 'text-success',
+      headerText: cm.textColor('success'),
+      countBg: cm.bgColor('success-light'),
+      countText: cm.textColor('success'),
     },
   }
 
@@ -337,7 +365,12 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
           className={cm.cn(
             cm.w('full'),
             cm.sp('py', 2.5),
-            'rounded-lg text-sm font-semibold text-on-surface-variant hover:bg-surface-container-high/40 transition-colors',
+            cm.cornerRadius('lg'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high', 40),
+            cm.transition('colors'),
           )}
         >
           {t('board.backToDashboard', {}, { defaultValue: '← Back to dashboard' })}
@@ -345,7 +378,7 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
       }
     >
       <div
-        className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), 'min-w-0')}
+        className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), cm.minW(0))}
         data-testid="board-page"
       >
         <header
@@ -353,31 +386,53 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
             cm.flex({ justify: 'between', align: 'center' }),
             cm.sp('px', 8),
             cm.sp('py', 5),
-            'sticky top-14 md:top-0 z-30 bg-surface/80 backdrop-blur-xl shadow-sm',
+            cm.position('sticky'),
+            cm.offset('top', 14),
+            cm.when({ from: 'md' }).offset('top', 0),
+            cm.zIndex(30),
+            cm.bgColor('surface', 80),
+            cm.backdropBlur('xl'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col' }))}>
             <h2
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               data-testid="board-project-name"
             >
               {project?.name ?? t('board.untitled', {}, { defaultValue: 'Project' })}
             </h2>
-            <nav className={cm.cn(cm.flex({ gap: 'md' }), cm.sp('mt', 1), 'text-sm')}>
+            <nav className={cm.cn(cm.flex({ gap: 'md' }), cm.sp('mt', 1), cm.textSize('sm'))}>
               <Link
-                className={cm.cn('font-bold text-primary border-b-2 border-primary pb-1')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                  cm.sp('pb', 1),
+                )}
                 to={`/projects/${projectId}/board`}
               >
                 {t('board.tabBoard', {}, { defaultValue: 'Board' })}
               </Link>
               <Link
-                className={cm.cn('text-on-surface-variant hover:text-on-surface')}
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                )}
                 to={`/projects/${projectId}/tasks`}
               >
                 {t('board.tabList', {}, { defaultValue: 'List' })}
               </Link>
               <Link
-                className={cm.cn('text-on-surface-variant hover:text-on-surface')}
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                )}
                 to={`/projects/${projectId}/timeline`}
               >
                 {t('board.tabTimeline', {}, { defaultValue: 'Timeline' })}
@@ -390,10 +445,25 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
               data-testid="board-add-task"
               onClick={() => openAddTask('todo')}
               className={cm.cn(
-                'flex items-center gap-2 px-5 py-2 bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-lg shadow-sm hover:opacity-90 active:scale-95 transition-all text-sm font-semibold',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('lg'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]">add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
               {t('board.addTask', {}, { defaultValue: 'Add Task' })}
             </button>
             <UserMenu />
@@ -407,7 +477,10 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
               cm.sp('mx', 8),
               cm.sp('mt', 4),
               cm.sp('p', 4),
-              'rounded-xl bg-error-light text-error text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.textSize('sm'),
             )}
             data-testid="board-error"
           >
@@ -418,13 +491,16 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
         {/* min-w-0 lets the kanban rail scroll INSIDE this wrapper instead of
             stretching the page: flex items default to min-width:auto, which
             would otherwise push the board columns out past the viewport. */}
-        <div className={cm.cn(cm.flex1, cm.sp('p', 8), 'min-w-0 overflow-x-auto')}>
+        <div className={cm.cn(cm.flex1, cm.sp('p', 8), cm.minW(0), cm.overflow('auto', 'x'))}>
           {loading ? (
-            <p className="text-sm text-on-surface-variant" data-testid="board-loading">
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+              data-testid="board-loading"
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : (
-            <div className={cm.cn(cm.flex({ gap: 'lg' }), 'min-w-max items-start')}>
+            <div className={cm.cn(cm.flex({ gap: 'lg' }), cm.minW('max'), cm.alignItems('start'))}>
               {STATUSES.map((status) => {
                 const colTasks = tasksByStatus[status]
                 const colors = STATUS_COLORS[status]
@@ -432,7 +508,12 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                 return (
                   <section
                     key={status}
-                    className={cm.cn('w-80 flex flex-col gap-4')}
+                    className={cm.cn(
+                      cm.w(80),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(4),
+                    )}
                     data-testid={`board-column-${status}`}
                     data-column-status={status}
                     onDragOver={handleDragOver(status)}
@@ -449,7 +530,10 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                         <h3
                           className={cm.cn(
                             colors.headerText,
-                            'font-bold uppercase text-xs tracking-widest',
+                            cm.fontWeight('bold'),
+                            cm.textTransform('uppercase'),
+                            cm.textSize('xs'),
+                            cm.letterSpacing('widest'),
                           )}
                           data-testid={`board-column-title-${status}`}
                         >
@@ -459,7 +543,11 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                           className={cm.cn(
                             colors.countBg,
                             colors.countText,
-                            'px-2 py-0.5 rounded-full text-[10px] font-bold',
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
                           )}
                           data-testid={`board-column-count-${status}`}
                         >
@@ -476,18 +564,30 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                         data-testid={`board-add-task-${status}`}
                         onClick={() => openAddTask(status)}
                         className={cm.cn(
-                          'p-1 rounded-md hover:bg-surface-container-high transition-colors',
+                          cm.sp('p', 1),
+                          cm.cornerRadius('md'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                          cm.transition('colors'),
                         )}
                       >
-                        <span className="material-symbols-outlined text-lg">add</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>add</span>
                       </button>
                     </div>
                     <div
                       className={cm.cn(
-                        'rounded-xl p-3 min-h-[200px] transition-colors',
+                        cm.cornerRadius('xl'),
+                        cm.sp('p', 3),
+                        cm.minH({ px: 200 }),
+                        cm.transition('colors'),
                         isDropTarget
-                          ? 'bg-primary/10 outline outline-2 outline-dashed outline-primary/40'
-                          : 'bg-surface-container-high/30',
+                          ? [
+                              cm.bgColor('primary', 10),
+                              cm.outline(),
+                              cm.outline(2),
+                              cm.outlineStyle('dashed'),
+                              cm.outlineColor('primary', 40),
+                            ].join(' ')
+                          : cm.bgColor('surface-container-high', 30),
                       )}
                       data-testid={`board-dropzone-${status}`}
                     >
@@ -508,9 +608,16 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                               data-task-priority={task.priority}
                               className={cm.cn(
                                 cm.sp('p', 4),
-                                'bg-surface-container-lowest rounded-xl shadow-sm cursor-grab active:cursor-grabbing select-none transition-transform hover:-translate-y-0.5',
+                                cm.bgColor('surface-container-lowest'),
+                                cm.cornerRadius('xl'),
+                                cm.shadow('sm'),
+                                cm.cursor('grab'),
+                                cm.when({ on: 'active' }).cursor('grabbing'),
+                                cm.userSelect('none'),
+                                cm.transition('transform'),
+                                cm.when({ on: 'hover' }).translateY(-0.5),
                                 cm.accentCard({ tone: 'custom' }),
-                                completed && 'opacity-70',
+                                completed && cm.opacity(70),
                               )}
                               style={{
                                 ['--mol-accent' as string]:
@@ -533,7 +640,13 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                                   className={cm.cn(
                                     prio.bg,
                                     prio.text,
-                                    'px-2 py-0.5 text-[10px] font-bold rounded-full uppercase tracking-wider',
+                                    cm.sp('px', 2),
+                                    cm.sp('py', 0.5),
+                                    cm.textSize({ px: 10 }),
+                                    cm.fontWeight('bold'),
+                                    cm.cornerRadius('full'),
+                                    cm.textTransform('uppercase'),
+                                    cm.letterSpacing('wider'),
                                   )}
                                   data-testid="board-task-priority"
                                 >
@@ -542,7 +655,7 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                                 <ConfirmButton
                                   label={
                                     <span
-                                      className="material-symbols-outlined text-[18px]"
+                                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                                       aria-hidden="true"
                                     >
                                       delete
@@ -564,8 +677,13 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                               </header>
                               <h4
                                 className={cm.cn(
-                                  'font-bold leading-tight',
-                                  completed && 'line-through text-on-surface-variant',
+                                  cm.fontWeight('bold'),
+                                  cm.lineHeight('tight'),
+                                  completed &&
+                                    cm.cn(
+                                      cm.textDecoration('line-through'),
+                                      cm.textColor('on-surface-variant'),
+                                    ),
                                 )}
                                 data-testid="board-task-title"
                               >
@@ -575,7 +693,9 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                                 className={cm.cn(
                                   cm.flex({ justify: 'between', align: 'center' }),
                                   cm.sp('mt', 4),
-                                  'pt-3 border-t border-outline-variant/10',
+                                  cm.sp('pt', 3),
+                                  cm.borderWidth(undefined, 'top'),
+                                  cm.borderColor('outline-variant', undefined, 10),
                                 )}
                               >
                                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -596,14 +716,30 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                                       handleToggleStatus(task)
                                     }}
                                     className={cm.cn(
-                                      'w-5 h-5 rounded flex items-center justify-center cursor-pointer transition-colors',
+                                      cm.w(5),
+                                      cm.h(5),
+                                      cm.cornerRadius('default'),
+                                      cm.display('flex'),
+                                      cm.alignItems('center'),
+                                      cm.justifyContent('center'),
+                                      cm.cursor('pointer'),
+                                      cm.transition('colors'),
                                       completed
-                                        ? 'bg-success text-inverse-surface'
-                                        : 'border-2 border-outline-variant hover:border-primary',
+                                        ? cm.cn(
+                                            cm.bgColor('success'),
+                                            cm.textColor('inverse-surface'),
+                                          )
+                                        : cm.cn(
+                                            cm.borderWidth(2),
+                                            cm.borderColor('outline-variant'),
+                                            cm.when({ on: 'hover' }).borderColor('primary'),
+                                          ),
                                     )}
                                   >
                                     {completed && (
-                                      <span className="material-symbols-outlined text-[14px]">
+                                      <span
+                                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                                      >
                                         check
                                       </span>
                                     )}
@@ -612,9 +748,9 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                                     <span
                                       className={cm.cn(
                                         overdue
-                                          ? 'text-error font-bold'
-                                          : 'text-on-surface-variant',
-                                        'text-[11px]',
+                                          ? cm.cn(cm.textColor('error'), cm.fontWeight('bold'))
+                                          : cm.textColor('on-surface-variant'),
+                                        cm.textSize({ px: 11 }),
                                       )}
                                       data-testid="board-task-date"
                                     >
@@ -630,7 +766,10 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                                       cm.h(6),
                                       cm.roundedFull,
                                       cm.flex({ align: 'center', justify: 'center' }),
-                                      'bg-primary-container/40 text-[10px] font-bold text-primary',
+                                      cm.bgColor('primary-container', 40),
+                                      cm.textSize({ px: 10 }),
+                                      cm.fontWeight('bold'),
+                                      cm.textColor('primary'),
                                     )}
                                     data-testid="board-task-assignee"
                                     title={task.assignee_name}
@@ -644,7 +783,13 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                         })}
                         {colTasks.length === 0 && (
                           <p
-                            className="text-xs text-on-surface-variant/70 italic px-2 py-4"
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.textColor('on-surface-variant', 70),
+                              cm.italic,
+                              cm.sp('px', 2),
+                              cm.sp('py', 4),
+                            )}
                             data-testid={`board-column-empty-${status}`}
                           >
                             {t('board.columnEmpty', {}, { defaultValue: 'Drop tasks here' })}
@@ -666,17 +811,44 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
           aria-modal="true"
           aria-labelledby="add-task-title"
           data-testid="board-add-task-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
         >
           <div
             aria-hidden="true"
             onClick={() => setShowAddTaskModal(false)}
-            className="absolute inset-0 bg-foreground/40"
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface shadow-xl p-8">
-            <h3 id="add-task-title" className={cm.cn(cm.textSize('xl'), 'font-bold mb-6')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.shadow('xl'),
+              cm.sp('p', 8),
+            )}
+          >
+            <h3
+              id="add-task-title"
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}
+            >
               {t('board.newTaskTitle', {}, { defaultValue: 'New Task' })}{' '}
-              <span className="text-on-surface-variant text-sm font-normal">
+              <span
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('normal'),
+                )}
+              >
                 · {STATUS_LABELS[addTaskColumn]}
               </span>
             </h3>
@@ -690,7 +862,11 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
               <div className={cm.stack(2)}>
                 <label
                   htmlFor="board-new-task-title"
-                  className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('form.title', {}, { defaultValue: 'Title' })}
                 </label>
@@ -701,14 +877,29 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                   required
                   value={newTaskTitle}
                   onChange={(e) => setNewTaskTitle(e.target.value)}
-                  className="w-full h-11 px-4 rounded-lg bg-surface-container-low border border-outline-variant/40 outline-none focus:ring-2 focus:ring-primary"
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.h(11),
+                    cm.sp('px', 4),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                  )}
                 />
               </div>
               <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
                 <div className={cm.stack(2)}>
                   <label
                     htmlFor="board-new-task-priority"
-                    className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('form.priority', {}, { defaultValue: 'Priority' })}
                   </label>
@@ -719,7 +910,18 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                     onChange={(e) =>
                       setNewTaskPriority(e.target.value as 'low' | 'medium' | 'high' | 'urgent')
                     }
-                    className="w-full h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/40 outline-none focus:ring-2 focus:ring-primary"
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.h(11),
+                      cm.sp('px', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary'),
+                    )}
                   >
                     <option value="low">{t('priority.low', {}, { defaultValue: 'Low' })}</option>
                     <option value="medium">
@@ -734,7 +936,11 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                 <div className={cm.stack(2)}>
                   <label
                     htmlFor="board-new-task-due"
-                    className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('board.dueDate', {}, { defaultValue: 'Due Date' })}
                   </label>
@@ -744,7 +950,18 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                     type="date"
                     value={newTaskDueDate}
                     onChange={(e) => setNewTaskDueDate(e.target.value)}
-                    className="w-full h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/40 outline-none focus:ring-2 focus:ring-primary"
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.h(11),
+                      cm.sp('px', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary'),
+                    )}
                   />
                 </div>
               </div>
@@ -753,7 +970,15 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                   type="button"
                   data-testid="board-new-task-cancel"
                   onClick={() => setShowAddTaskModal(false)}
-                  className="px-4 h-10 rounded-lg text-sm font-semibold text-on-surface-variant hover:bg-surface-container"
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
                 </button>
@@ -761,7 +986,18 @@ function Board({ projectId: projectIdProp }: BoardPageProps = {}) {
                   type="submit"
                   data-testid="board-new-task-submit"
                   disabled={creating || !newTaskTitle.trim()}
-                  className="px-5 h-10 rounded-lg text-sm font-semibold text-on-primary bg-gradient-to-br from-primary to-primary-container disabled:opacity-50"
+                  className={cm.cn(
+                    cm.sp('px', 5),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-primary'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-container'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                  )}
                 >
                   {creating
                     ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })

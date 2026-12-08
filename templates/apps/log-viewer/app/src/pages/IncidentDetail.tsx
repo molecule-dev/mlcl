@@ -179,23 +179,32 @@ export function IncidentDetail() {
       <Link
         to="/incidents"
         className={cm.cn(
-          'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('incidentDetail.back', {}, { defaultValue: 'All incidents' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('incidentDetail.loading', {}, { defaultValue: 'Loading incident…' })}
         </p>
       ) : !incident ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('incidentDetail.notFound', {}, { defaultValue: 'Incident not found.' })}
         </p>
       ) : (
@@ -208,7 +217,11 @@ export function IncidentDetail() {
               <header
                 className={cm.cn(
                   cm.accentCard({ tone: 'custom' }),
-                  'overflow-hidden rounded-[1.5rem] mt-4 p-6 md:p-8',
+                  cm.overflow('hidden'),
+                  cm.cornerRadius({ rem: 1.5 }),
+                  cm.sp('mt', 4),
+                  cm.sp('p', 6),
+                  cm.when({ from: 'md' }).sp('p', 8),
                 )}
                 style={{
                   backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${accent} 20%, transparent), color-mix(in srgb, var(--color-accent) 18%, transparent))`,
@@ -219,16 +232,38 @@ export function IncidentDetail() {
               >
                 <div
                   className={cm.cn(
-                    'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none',
+                    cm.position('absolute'),
+                    cm.offset('right', -16),
+                    cm.offset('bottom', -20),
+                    cm.h(56),
+                    cm.w(56),
+                    cm.cornerRadius('full'),
+                    cm.blur('3xl'),
+                    cm.pointerEvents('none'),
                   )}
                   style={{ backgroundColor: `color-mix(in srgb, ${accent} 33%, transparent)` }}
                   aria-hidden="true"
                 />
-                <div className={cm.cn('relative')}>
-                  <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+                <div className={cm.cn(cm.position('relative'))}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.flexWrap('wrap'),
+                    )}
+                  >
                     <span
                       className={cm.cn(
-                        'inline-flex items-center px-2.5 py-1 rounded font-mono text-[11px] font-extrabold tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         backgroundColor: `color-mix(in srgb, ${accent} 15%, transparent)`,
@@ -239,7 +274,16 @@ export function IncidentDetail() {
                     </span>
                     <span
                       className={cm.cn(
-                        'inline-flex items-center px-2.5 py-1 rounded-full font-mono text-[11px] font-extrabold uppercase tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ backgroundColor: status.bg, color: status.text }}
                     >
@@ -252,22 +296,46 @@ export function IncidentDetail() {
                   </div>
                   <h1
                     className={cm.cn(
-                      'mt-3 font-mono text-3xl md:text-4xl font-extrabold tracking-tighter text-on-surface',
+                      cm.sp('mt', 3),
+                      cm.fontFamily('mono'),
+                      cm.textSize('3xl'),
+                      cm.when({ from: 'md' }).textSize('4xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tighter'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {incident.title}
                   </h1>
                   <p
-                    className={cm.cn('mt-1 font-mono text-sm font-semibold')}
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                    )}
                     style={{ color: 'var(--color-accent)' }}
                   >
                     {incident.service}
                   </p>
-                  <div className={cm.cn('mt-4 flex flex-wrap items-center gap-x-6 gap-y-2')}>
+                  <div
+                    className={cm.cn(
+                      cm.sp('mt', 4),
+                      cm.display('flex'),
+                      cm.flexWrap('wrap'),
+                      cm.alignItems('center'),
+                      cm.columnGap(6),
+                      cm.rowGap(2),
+                    )}
+                  >
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {isOpen
@@ -275,7 +343,11 @@ export function IncidentDetail() {
                           : t('form.duration', {}, { defaultValue: 'Duration' })}
                       </p>
                       <p
-                        className={cm.cn('font-mono text-2xl font-extrabold')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                        )}
                         style={{
                           color: isOpen
                             ? 'var(--color-severity-fatal-light)'
@@ -288,36 +360,69 @@ export function IncidentDetail() {
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('incidentDetail.impact', {}, { defaultValue: 'Impacted users' })}
                       </p>
-                      <p className={cm.cn('font-mono text-2xl font-extrabold text-on-surface')}>
+                      <p
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {incident.impacted_users.toLocaleString()}
                       </p>
                     </div>
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('incidentDetail.owner', {}, { defaultValue: 'Owner' })}
                       </p>
-                      <p className={cm.cn('font-mono text-sm font-bold text-on-surface')}>
+                      <p
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {incident.owner}
                       </p>
                     </div>
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('incidentDetail.started', {}, { defaultValue: 'Started' })}
                       </p>
-                      <p className={cm.cn('font-mono text-sm font-semibold text-on-surface')}>
+                      <p
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {fmtRelative(incident.started_at)}
                       </p>
                     </div>
@@ -327,17 +432,30 @@ export function IncidentDetail() {
             )
           })()}
 
-          <div className={cm.cn('mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-            <section className={cm.cn('lg:col-span-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
+          >
+            <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
               <h2
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('incidentDetail.timeline', {}, { defaultValue: 'Timeline' })}
               </h2>
               <ol
-                className={cm.cn('rounded-xl overflow-hidden')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
                 style={{
                   backgroundColor: 'var(--color-surface-container)',
                   border: '1px solid var(--color-border)',
@@ -346,29 +464,55 @@ export function IncidentDetail() {
                 {SAMPLE_TIMELINE.map((ev, i) => (
                   <li
                     key={i}
-                    className={cm.cn('grid grid-cols-12 gap-3 px-4 py-3 border-b last:border-0')}
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gridColumns(12),
+                      cm.gap(3),
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.when({ last: true }).borderWidth(0),
+                    )}
                     style={{ borderColor: 'var(--color-border)' }}
                   >
                     <span
-                      className={cm.cn('col-span-2 font-mono text-[11px] text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.columnSpan(2),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {fmtTime(ev.iso)}
                     </span>
                     <span
-                      className={cm.cn('col-span-3 font-mono text-xs font-bold')}
+                      className={cm.cn(
+                        cm.columnSpan(3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                      )}
                       style={{ color: 'var(--color-accent)' }}
                     >
                       {ev.actor}
                     </span>
-                    <span className={cm.cn('col-span-7 text-sm text-on-surface')}>{ev.action}</span>
+                    <span
+                      className={cm.cn(
+                        cm.columnSpan(7),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
+                      {ev.action}
+                    </span>
                   </li>
                 ))}
               </ol>
             </section>
 
-            <aside className={cm.cn('space-y-6')}>
+            <aside className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
               <div
-                className={cm.cn('rounded-xl p-5')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                 style={{
                   backgroundColor: 'var(--color-surface-container)',
                   border: '1px solid var(--color-border)',
@@ -376,13 +520,18 @@ export function IncidentDetail() {
               >
                 <h3
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 3),
                   )}
                 >
                   {t('incidentDetail.linkedEvidence', {}, { defaultValue: 'Linked log evidence' })}
                 </h3>
                 {logs.length === 0 ? (
-                  <p className={cm.cn('text-sm text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'incidentDetail.noLogs',
                       {},
@@ -391,7 +540,7 @@ export function IncidentDetail() {
                   </p>
                 ) : (
                   <div
-                    className={cm.cn('rounded-md overflow-hidden')}
+                    className={cm.cn(cm.cornerRadius('md'), cm.overflow('hidden'))}
                     style={{
                       backgroundColor: 'var(--color-background)',
                       border: '1px solid var(--color-border)',
@@ -405,7 +554,7 @@ export function IncidentDetail() {
               </div>
 
               <div
-                className={cm.cn('rounded-xl p-5')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                 style={{
                   backgroundColor: 'var(--color-surface-container)',
                   border: '1px solid var(--color-border)',
@@ -413,19 +562,37 @@ export function IncidentDetail() {
               >
                 <h3
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 3),
                   )}
                 >
                   {t('nav.actions', {}, { defaultValue: 'Actions' })}
                 </h3>
-                <div className={cm.cn('space-y-2')}>
+                <div className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                   <button
                     type="button"
                     onClick={markResolved}
                     disabled={resolving || incident.status === 'resolved' || !id}
                     data-mol-id="incident-resolve"
                     className={cm.cn(
-                      'block w-full text-center px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed',
+                      cm.display('block'),
+                      cm.w('full'),
+                      cm.textAlign('center'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.when({ on: 'disabled' }).cursor('not-allowed'),
                     )}
                     style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
                   >
@@ -438,7 +605,18 @@ export function IncidentDetail() {
                     onClick={() => setShowPostmortem(true)}
                     data-mol-id="incident-postmortem"
                     className={cm.cn(
-                      'block w-full text-center px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-container',
+                      cm.display('block'),
+                      cm.w('full'),
+                      cm.textAlign('center'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                     style={{
                       border: '1px solid var(--color-outline)',
@@ -450,7 +628,11 @@ export function IncidentDetail() {
                   {actionMsg ? (
                     <p
                       data-mol-id="incident-action-msg"
-                      className={cm.cn('text-center text-xs font-mono')}
+                      className={cm.cn(
+                        cm.textAlign('center'),
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                      )}
                       style={{ color: 'var(--color-json-string)' }}
                     >
                       {actionMsg}
@@ -459,7 +641,12 @@ export function IncidentDetail() {
                   {actionErr ? (
                     <p
                       data-mol-id="incident-action-err"
-                      className={cm.cn('text-center text-xs font-mono text-error')}
+                      className={cm.cn(
+                        cm.textAlign('center'),
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('error'),
+                      )}
                     >
                       {actionErr}
                     </p>
@@ -474,13 +661,27 @@ export function IncidentDetail() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="postmortem-title"
-              className={cm.cn('fixed inset-0 z-50 flex items-center justify-center px-4')}
+              className={cm.cn(
+                cm.position('fixed'),
+                cm.inset(0),
+                cm.zIndex(50),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.sp('px', 4),
+              )}
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--color-background) 65%, transparent)',
               }}
             >
               <div
-                className={cm.cn('w-full max-w-2xl rounded-xl p-6 space-y-4')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.maxW('2xl'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 6),
+                  cm.spaceBetween(4, 'vertical'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-input-background)',
                   border: '1px solid var(--color-border)',
@@ -488,11 +689,16 @@ export function IncidentDetail() {
               >
                 <h2
                   id="postmortem-title"
-                  className={cm.cn('text-lg font-semibold tracking-tight text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('semibold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t('incidentDetail.postmortem.title', {}, { defaultValue: 'Postmortem draft' })}
                 </h2>
-                <p className={cm.cn('text-xs text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'incidentDetail.postmortem.help',
                     {},
@@ -506,19 +712,42 @@ export function IncidentDetail() {
                   data-mol-id="incident-pm-textarea"
                   value={pmText}
                   onChange={(e) => setPmText(e.target.value)}
-                  className={cm.cn('w-full rounded-md font-mono text-sm p-3 min-h-[180px]')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.sp('p', 3),
+                    cm.minH({ px: 180 }),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)',
                     color: 'var(--color-severity-debug-light)',
                   }}
                 />
-                <div className={cm.cn('flex items-center justify-end gap-3')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('end'),
+                    cm.gap(3),
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => setShowPostmortem(false)}
                     className={cm.cn(
-                      'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border border-outline-variant',
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
                     )}
                   >
                     {t('common.close', {}, { defaultValue: 'Close' })}

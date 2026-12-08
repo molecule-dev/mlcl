@@ -11,15 +11,19 @@ function GoalsFooter() {
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 12),
         cm.sp('py', 8),
-        'mt-20 border-t border-border',
+        cm.sp('mt', 20),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'lg' })}>
         <div>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('goalsFooter.insightTitle', {}, { defaultValue: 'Financial Insight' })}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'goalsFooter.savingsMessage',
               { percent: '24%' },
@@ -33,7 +37,11 @@ function GoalsFooter() {
       </div>
       <div className={cm.flex({ gap: 'md' })}>
         <button
-          className={cm.cn(cm.sp('p', 2), 'text-foreground-tertiary hover:text-primary')}
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+          )}
           onClick={() =>
             navigator.share
               ? navigator.share({
@@ -52,7 +60,11 @@ function GoalsFooter() {
           </span>
         </button>
         <button
-          className={cm.cn(cm.sp('p', 2), 'text-foreground-tertiary hover:text-primary')}
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+          )}
           onClick={() => window.print()}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="print">

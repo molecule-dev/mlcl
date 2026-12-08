@@ -70,16 +70,17 @@ export function DriverDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!driver)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('driverDetail.notFound', {}, { defaultValue: 'Driver not found.' })}
       </p>
     )
@@ -87,10 +88,22 @@ export function DriverDetail() {
   const hourPct = Math.round((driver.hours_week / driver.hours_max_week) * 100)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/drivers"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('driverDetail.backLink', {}, { defaultValue: 'All drivers' })}
       </Link>
@@ -101,7 +114,10 @@ export function DriverDetail() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.h(20),
             cm.w(20),
-            'rounded-full bg-primary-container text-on-primary-container shrink-0',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.flexShrink(0),
             cm.fontWeight('bold'),
           )}
           style={{ fontSize: '24px' }}
@@ -114,8 +130,11 @@ export function DriverDetail() {
         </div>
         <div className={cm.flex1}>
           <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>{driver.name}</h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
-            {driver.license_class} · <span className="font-mono">{driver.license_number}</span> ·{' '}
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
+            {driver.license_class} ·{' '}
+            <span className={cm.fontFamily('mono')}>{driver.license_number}</span> ·{' '}
             {t(
               'driverDetail.licenseExpires',
               { date: new Date(driver.license_expires).toLocaleDateString() },
@@ -149,13 +168,14 @@ export function DriverDetail() {
       </section>
 
       <section className={cm.grid({ cols: 2, gap: 'md' })}>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.contact', {}, { defaultValue: 'Contact' })}
@@ -170,13 +190,14 @@ export function DriverDetail() {
             value={new Date(driver.hire_date).toLocaleDateString()}
           />
         </div>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('driverDetail.assignmentHeading', {}, { defaultValue: 'Assignment' })}
@@ -187,18 +208,25 @@ export function DriverDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('p', 2),
-                'rounded hover:bg-surface-container',
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 local_shipping
               </span>
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'font-mono')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.fontFamily('mono'),
+                )}
+              >
                 {driver.vehicle_plate}
               </span>
             </Link>
           ) : (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('driverDetail.noVehicle', {}, { defaultValue: 'No vehicle assigned.' })}
             </p>
           )}
@@ -206,9 +234,10 @@ export function DriverDetail() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.fontWeight('medium'),
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
                 cm.sp('mt', 2),
               )}
             >
@@ -225,7 +254,9 @@ export function DriverDetail() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded bg-primary-container text-on-primary-container',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                 >
                   {c}
@@ -241,14 +272,15 @@ export function DriverDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('driverDetail.recentTripsHeading', {}, { defaultValue: 'Recent trips' })}
         </h2>
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {trips.map((trip) => (
             <li
               key={trip.id}
@@ -256,14 +288,16 @@ export function DriverDetail() {
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded hover:bg-surface-container',
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
                 style={{ width: '90px' }}
               >
@@ -275,27 +309,31 @@ export function DriverDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
                 style={{ width: '90px' }}
               >
                 {trip.vehicle_plate}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), cm.flex1, 'truncate')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.flex1, cm.textTruncate)}>
                 {trip.origin} → {trip.destination}
               </span>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {trip.miles} mi
               </span>
               {trip.events > 0 && (
-                <span className={cm.cn(cm.textSize('xs'), 'shrink-0 text-warning')}>
+                <span
+                  className={cm.cn(cm.textSize('xs'), cm.flexShrink(0), cm.textColor('warning'))}
+                >
                   {t(
                     'driverDetail.tripEvents',
                     { count: trip.events },
@@ -330,9 +368,10 @@ function Stat({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -342,13 +381,17 @@ function Stat({
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
         {unit ? (
           <span
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.fontWeight('normal'))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('normal'),
+            )}
           >
             {' '}
             {unit}
@@ -363,8 +406,14 @@ function KV({ label, value, mono }: { label: string; value: string; mono?: boole
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</span>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), mono ? 'font-mono' : '')}>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</span>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          mono ? cm.fontFamily('mono') : '',
+        )}
+      >
         {value}
       </span>
     </div>

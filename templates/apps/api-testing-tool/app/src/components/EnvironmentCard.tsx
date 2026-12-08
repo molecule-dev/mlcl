@@ -81,7 +81,11 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
 
   return (
     <article
-      className={cm.cn('relative overflow-hidden rounded-[1.5rem]')}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 1.5 }),
+      )}
       style={{
         backgroundImage: `linear-gradient(135deg, ${tone.gradFrom}, ${tone.gradTo})`,
         backgroundColor: 'var(--color-background)',
@@ -91,17 +95,31 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
     >
       <div
         className={cm.cn(
-          'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -16),
+          cm.offset('bottom', -20),
+          cm.h(56),
+          cm.w(56),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ backgroundColor: tone.orb }}
         aria-hidden="true"
       />
 
-      <header className={cm.cn('relative p-6 pb-5')}>
+      <header className={cm.cn(cm.position('relative'), cm.sp('p', 6), cm.sp('pb', 5))}>
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-          <div className={cm.cn('flex items-center gap-3 min-w-0')}>
+          <div
+            className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3), cm.minW(0))}
+          >
             <h3
-              className={cm.cn('text-2xl font-extrabold tracking-tight truncate')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textTruncate,
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {environment.name}
@@ -117,7 +135,17 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
           </div>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-md',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.backdropBlur('md'),
             )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-text) 10%, transparent)',
@@ -128,11 +156,21 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
           </span>
         </div>
         <p
-          className={cm.cn('mt-2 font-mono text-xs truncate')}
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textTruncate,
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[12px] mr-1 align-middle')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 12 }),
+              cm.sp('mr', 1),
+              cm.verticalAlign('middle'),
+            )}
             aria-hidden="true"
           >
             link
@@ -142,30 +180,52 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
       </header>
 
       <section
-        className={cm.cn('relative border-t px-6 py-5')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.borderWidth(undefined, 'top'),
+          cm.sp('px', 6),
+          cm.sp('py', 5),
+        )}
         style={{
           borderColor: 'var(--color-border)',
           backgroundColor: 'color-mix(in srgb, var(--color-background) 45%, transparent)',
         }}
       >
         <p
-          className={cm.cn('mb-3 text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.sp('mb', 3),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('environmentCard.variables', {}, { defaultValue: 'Variables' })}
-          <span className={cm.cn('ml-2 font-mono opacity-70')}>{environment.variables.length}</span>
+          <span className={cm.cn(cm.sp('ml', 2), cm.fontFamily('mono'), cm.opacity(70))}>
+            {environment.variables.length}
+          </span>
         </p>
-        <ul className={cm.cn('space-y-1.5')}>
+        <ul className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
           {environment.variables.slice(0, 4).map((v) => (
-            <li key={v.key} className={cm.cn('flex items-center gap-3 font-mono text-xs')}>
+            <li
+              key={v.key}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
+            >
               <span
-                className={cm.cn('font-semibold truncate w-32')}
+                className={cm.cn(cm.fontWeight('semibold'), cm.textTruncate, cm.w(32))}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {v.key}
               </span>
               <span
-                className={cm.cn('flex-1 truncate')}
+                className={cm.cn(cm.flexFactor(1), cm.textTruncate)}
                 style={{
                   color: v.secret ? 'var(--color-method-patch)' : 'var(--color-text-primary)',
                 }}
@@ -174,7 +234,7 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
               </span>
               {v.secret ? (
                 <span
-                  className={cm.cn('material-symbols-outlined text-[14px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                   style={{ color: 'var(--color-method-patch)' }}
                   aria-hidden="true"
                 >
@@ -185,7 +245,7 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
           ))}
           {environment.variables.length > 4 ? (
             <li
-              className={cm.cn('text-[11px] font-mono pt-1.5')}
+              className={cm.cn(cm.textSize({ px: 11 }), cm.fontFamily('mono'), cm.sp('pt', 1.5))}
               style={{ color: 'var(--color-text-muted)' }}
             >
               + {environment.variables.length - 4}{' '}

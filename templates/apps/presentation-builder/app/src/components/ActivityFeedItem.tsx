@@ -69,14 +69,28 @@ export function ActivityFeedItem({ item }: ActivityFeedItemProps) {
       className={cm.cn(
         cm.flex({ gap: 'md' }),
         cm.sp('p', 4),
-        'group relative bg-surface-container-lowest rounded-xl border border-outline-variant/30 hover:bg-surface-container-low transition-colors',
+        'group',
+        cm.position('relative'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
       )}
     >
       {item.unread && (
         <span
           aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
           className={cm.cn(
-            'absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-primary',
+            cm.position('absolute'),
+            cm.offset('left', 2),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.w(1.5),
+            cm.h(1.5),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
           )}
         ></span>
       )}
@@ -87,7 +101,10 @@ export function ActivityFeedItem({ item }: ActivityFeedItemProps) {
           cm.h(11),
           cm.roundedFull,
           cm.fontWeight('bold'),
-          'shrink-0 text-white text-sm relative',
+          cm.flexShrink(0),
+          cm.textColor('white'),
+          cm.textSize('sm'),
+          cm.position('relative'),
         )}
         style={{ backgroundColor: item.actorColor }}
       >
@@ -98,11 +115,20 @@ export function ActivityFeedItem({ item }: ActivityFeedItemProps) {
             cm.w(5),
             cm.h(5),
             cm.roundedFull,
-            'absolute -bottom-1 -right-1 bg-surface-container-lowest border border-outline-variant/40',
+            cm.position('absolute'),
+            cm.offset('bottom', -1),
+            cm.offset('right', -1),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[12px] text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 12 }),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             {KIND_ICON[item.kind]}
@@ -110,13 +136,25 @@ export function ActivityFeedItem({ item }: ActivityFeedItemProps) {
         </span>
       </span>
       <div className={cm.cn(cm.flex1, cm.stack(1))}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
-          <span className={cm.cn('text-primary')}>{item.actorName}</span>{' '}
-          <span className={cm.cn('text-on-surface-variant font-medium')}>{item.sentence}</span>{' '}
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
+          <span className={cm.cn(cm.textColor('primary'))}>{item.actorName}</span>{' '}
+          <span className={cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('medium'))}>
+            {item.sentence}
+          </span>{' '}
           {item.target && (
             <Link
               to={item.targetHref ?? '#'}
-              className={cm.cn('text-primary font-bold hover:underline')}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {item.target}
             </Link>
@@ -129,7 +167,12 @@ export function ActivityFeedItem({ item }: ActivityFeedItemProps) {
               cm.sp('mt', 1),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low rounded-lg italic text-on-surface-variant border-l-2 border-primary/40',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('primary', undefined, 40),
             )}
           >
             “{item.preview}”
@@ -138,7 +181,10 @@ export function ActivityFeedItem({ item }: ActivityFeedItemProps) {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant/70',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant', 70),
           )}
         >
           {item.timeLabel}

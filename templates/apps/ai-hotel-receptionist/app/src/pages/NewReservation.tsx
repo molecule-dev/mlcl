@@ -118,49 +118,90 @@ export function NewReservation() {
   const inputClass = cm.cn(
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'bg-surface-container-lowest rounded-lg border border-outline-variant/60 text-primary focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+    cm.bgColor('surface-container-lowest'),
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 60),
+    cm.textColor('primary'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 20),
+    cm.outline('none'),
+    cm.transition('colors'),
   )
 
   /** Micro field label — the design's uppercase label-md. */
   const fieldLabelClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'uppercase tracking-wider text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wider'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
     <div className={cm.cn(cm.maxW('4xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       {/* Breadcrumb + dossier headline */}
-      <div className="border-b border-outline-variant/60 pb-6">
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
+        )}
+      >
         <p
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <Link
             to="/reservations"
             data-mol-id="new-reservation-back"
-            className="-my-2 inline-block py-2 hover:text-primary"
+            className={cm.cn(
+              cm.sp('my', -2),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor('primary'),
+            )}
           >
             {t('reservations.heading', {}, { defaultValue: 'Reservations' })}
           </Link>
-          <span className="sb-icon flex h-3 w-3 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(3),
+              cm.w(3),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">chevron_right</span>
           </span>
-          <span className="text-secondary">
+          <span className={cm.textColor('secondary')}>
             {t('newReservation.eyebrow', {}, { defaultValue: 'New booking' })}
           </span>
         </p>
         <h1
-          className={cm.cn('sb-serif mt-1 text-3xl font-normal tracking-tight text-primary')}
+          className={cm.cn(
+            'sb-serif',
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.fontWeight('normal'),
+            cm.letterSpacing('tight'),
+            cm.textColor('primary'),
+          )}
           data-mol-id="new-reservation-heading"
         >
           {t('newReservation.heading', {}, { defaultValue: 'New reservation' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'newReservation.subheading',
             {},
@@ -177,7 +218,11 @@ export function NewReservation() {
         className={cm.cn(
           cm.sp('mt', 6),
           cm.sp('p', 5),
-          'sb-card-shadow rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+          'sb-card-shadow',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface-container-lowest'),
         )}
         aria-label={t('newReservation.searchLabel', {}, { defaultValue: 'Stay search' })}
       >
@@ -186,17 +231,29 @@ export function NewReservation() {
             cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
             cm.sp('mb', 4),
             cm.sp('pb', 3),
-            'border-b border-outline-variant/40',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'sb-serif text-lg font-medium text-primary',
+              'sb-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(5),
+                cm.w(5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('secondary'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">date_range</span>
@@ -204,7 +261,14 @@ export function NewReservation() {
             {t('newReservation.stayDetails', {}, { defaultValue: 'Dates & party' })}
           </h2>
         </div>
-        <div className={cm.cn('grid grid-cols-1 gap-4 sm:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.gap(4),
+            cm.when({ from: 'sm' }).gridColumns(3),
+          )}
+        >
           <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <span className={fieldLabelClass}>
               {t('newReservation.checkIn', {}, { defaultValue: 'Check-in' })}
@@ -261,10 +325,25 @@ export function NewReservation() {
             cm.sp('mt', 4),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-lg bg-primary text-on-primary hover:bg-primary-light transition-colors disabled:opacity-60',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">search</span>
           </span>
           {busy
@@ -280,7 +359,11 @@ export function NewReservation() {
             cm.sp('mt', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -293,7 +376,11 @@ export function NewReservation() {
           className={cm.cn(
             cm.sp('mt', 6),
             cm.sp('p', 5),
-            'sb-card-shadow rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+            'sb-card-shadow',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.bgColor('surface-container-lowest'),
           )}
           aria-label={t(
             'newReservation.optionsLabel',
@@ -304,11 +391,22 @@ export function NewReservation() {
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'sb-serif text-lg font-medium text-primary',
+              'sb-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(5),
+                cm.w(5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('secondary'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">king_bed</span>
@@ -325,10 +423,16 @@ export function NewReservation() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                     cm.sp('p', 4),
-                    'cursor-pointer rounded-lg border transition-colors',
+                    cm.cursor('pointer'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     selected === opt.room_type_id
-                      ? 'border-secondary bg-secondary/5'
-                      : 'border-outline-variant/60 hover:border-secondary/50',
+                      ? cm.cn(cm.borderColor('secondary'), cm.bgColor('secondary', 5))
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 60),
+                          cm.when({ on: 'hover' }).borderColor('secondary', undefined, 50),
+                        ),
                   )}
                 >
                   <span className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -341,12 +445,13 @@ export function NewReservation() {
                       data-mol-id={'new-reservation-option-' + opt.room_type_id}
                     />
                     <span>
-                      <span className={cm.cn(cm.fontWeight('semibold'), 'text-primary')}>
+                      <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('primary'))}>
                         {opt.name}
                       </span>
                       <span
                         className={cm.cn(
-                          'block text-on-surface-variant',
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
                           cm.sp('mt', 0.5),
                           cm.textSize('sm'),
                         )}
@@ -362,13 +467,14 @@ export function NewReservation() {
                     </span>
                   </span>
                   <span className={cm.textRight}>
-                    <span className={cm.cn(cm.fontWeight('semibold'), 'text-primary')}>
+                    <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('primary'))}>
                       {formatCents(opt.avg_rate_cents)}
                       {t('common.perNight', {}, { defaultValue: '/night' })}
                     </span>
                     <span
                       className={cm.cn(
-                        'block text-on-surface-variant',
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mt', 0.5),
                         cm.textSize('sm'),
                       )}
@@ -386,7 +492,15 @@ export function NewReservation() {
           </ul>
 
           {/* Guest details */}
-          <div className={cm.cn('mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.gap(4),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
               <span className={fieldLabelClass}>
                 {t('newReservation.guestName', {}, { defaultValue: 'Guest name' })}
@@ -445,15 +559,32 @@ export function NewReservation() {
               cm.sp('mt', 4),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg bg-primary text-on-primary hover:bg-primary-light transition-colors disabled:opacity-60',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+            <span
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(4),
+                cm.w(4),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
+              aria-hidden="true"
+            >
               <span className="material-symbols-outlined">hotel_class</span>
             </span>
             {t('newReservation.bookButton', {}, { defaultValue: 'Confirm reservation' })}
           </button>
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'newReservation.bookHint',
               {},
@@ -466,7 +597,7 @@ export function NewReservation() {
       {roomTypes.length === 0 ? null : (
         <p
           data-mol-id="new-reservation-type-count"
-          className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'newReservation.catalogSize',

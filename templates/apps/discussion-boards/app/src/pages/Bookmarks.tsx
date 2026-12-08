@@ -79,7 +79,10 @@ export function Bookmarks() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-[0.3em] text-primary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {t('bookmarks.eyebrow', {}, { defaultValue: 'Saved threads' })}
@@ -88,12 +91,13 @@ export function Bookmarks() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('bookmarks.heading', {}, { defaultValue: 'The threads you keep going back to.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'bookmarks.subtitle',
             {},
@@ -106,7 +110,10 @@ export function Bookmarks() {
       </header>
 
       {error && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')} role="alert">
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -133,14 +140,15 @@ export function Bookmarks() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                  'flex-wrap',
+                  cm.flexWrap('wrap'),
                 )}
               >
                 <h2
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
-                    'tracking-tight text-on-surface',
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {group.folder}
@@ -149,7 +157,9 @@ export function Bookmarks() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -161,7 +171,11 @@ export function Bookmarks() {
               </div>
               <div
                 className={cm.cn(
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 overflow-hidden',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.overflow('hidden'),
                 )}
               >
                 {group.items.map((bookmark) => (
@@ -185,11 +199,18 @@ export function Bookmarks() {
                       onClick={() => handleUnsave(bookmark.id)}
                       className={cm.cn(
                         cm.sp('px', 4),
-                        'inline-flex items-center text-on-surface-variant hover:text-error hover:bg-error-light transition-colors border-l border-outline-variant/30',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.when({ on: 'hover' }).bgColor('error-light'),
+                        cm.transition('colors'),
+                        cm.borderWidth(undefined, 'left'),
+                        cm.borderColor('outline-variant', undefined, 30),
                       )}
                       aria-label={t('bookmarks.unsave', {}, { defaultValue: 'Unsave' })}
                     >
-                      <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                         bookmark_remove
                       </span>
                     </button>

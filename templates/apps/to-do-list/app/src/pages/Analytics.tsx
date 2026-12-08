@@ -13,10 +13,18 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 }
 
 const PRIORITY_BAR: Record<Priority, string> = {
-  1: 'bg-red-500',
-  2: 'bg-amber-500',
-  3: 'bg-indigo-600',
-  4: 'bg-border-secondary',
+  get 1() {
+    return getClassMap().bgColor('red-500')
+  },
+  get 2() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get 3() {
+    return getClassMap().bgColor('indigo-600')
+  },
+  get 4() {
+    return getClassMap().bgColor('border-secondary')
+  },
 }
 
 interface SummaryCardProps {
@@ -29,25 +37,35 @@ interface SummaryCardProps {
 function SummaryCard({ eyebrow, value, helper, tone = 'primary' }: SummaryCardProps) {
   const cm = getClassMap()
   const accent =
-    tone === 'success' ? 'text-success' : tone === 'warning' ? 'text-error' : 'text-primary'
+    tone === 'success'
+      ? cm.textColor('success')
+      : tone === 'warning'
+        ? cm.textColor('error')
+        : cm.textColor('primary')
   return (
     <div className={cm.cn(cm.card(), cm.sp('p', 6))}>
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
           accent,
         )}
       >
         {eyebrow}
       </p>
       <p
-        className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tabular-nums', cm.sp('mt', 2))}
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('bold'),
+          cm.tabularNumbers,
+          cm.sp('mt', 2),
+        )}
       >
         {value}
       </p>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
         {helper}
       </p>
     </div>
@@ -161,33 +179,43 @@ export function Analytics() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
 
   if (error) {
-    return <div className={cm.cn(cm.sp('p', 8), 'text-error')}>{error}</div>
+    return <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>{error}</div>
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('analytics.eyebrow', {}, { defaultValue: 'Productivity' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'analytics.subheading',
             {},
@@ -197,7 +225,12 @@ export function Analytics() {
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
       >
         <SummaryCard
           eyebrow={t('nav.total', {}, { defaultValue: 'Total' })}
@@ -235,20 +268,27 @@ export function Analytics() {
         />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         <div className={cm.cn(cm.card(), cm.sp('p', 6))}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
             {t('analytics.priorityHeading', {}, { defaultValue: 'By priority' })}
           </h2>
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {byPriority.map((row) => (
               <li key={row.priority}>
                 <div
@@ -265,16 +305,29 @@ export function Analytics() {
                     )}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {row.count}
                   </span>
                 </div>
                 <div
-                  className={cm.cn('h-2 rounded-full bg-surface-container-high overflow-hidden')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-high'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full rounded-full', PRIORITY_BAR[row.priority])}
+                    className={cm.cn(
+                      cm.h('full'),
+                      cm.cornerRadius('full'),
+                      PRIORITY_BAR[row.priority],
+                    )}
                     style={{ width: `${row.pct}%` }}
                   />
                 </div>
@@ -288,19 +341,20 @@ export function Analytics() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
             {t('analytics.labelsHeading', {}, { defaultValue: 'Top labels' })}
           </h2>
           {topLabels.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
               {t('analytics.labelsEmpty', {}, { defaultValue: 'No labels in use yet.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {topLabels.map((label) => (
                 <li key={label.name}>
                   <div
@@ -310,21 +364,38 @@ export function Analytics() {
                     )}
                   >
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'font-mono')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.fontFamily('mono'),
+                      )}
                     >
                       @{label.name}
                     </span>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {label.count}
                     </span>
                   </div>
                   <div
-                    className={cm.cn('h-2 rounded-full bg-surface-container-high overflow-hidden')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-high'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full bg-primary')}
+                      className={cm.cn(
+                        cm.h('full'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                      )}
                       style={{ width: `${label.pct}%` }}
                     />
                   </div>
@@ -340,19 +411,20 @@ export function Analytics() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wide',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 4),
           )}
         >
           {t('analytics.projectsHeading', {}, { defaultValue: 'Top projects' })}
         </h2>
         {topProjects.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
             {t('analytics.projectsEmpty', {}, { defaultValue: 'No projects with tasks yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-4')}>
+          <ul className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
             {topProjects.map((project) => {
               const pct =
                 project.total > 0 ? Math.round((project.completed / project.total) * 100) : 0
@@ -366,7 +438,7 @@ export function Analytics() {
                   >
                     <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                       <span
-                        className={cm.cn('h-2.5 w-2.5 rounded-full')}
+                        className={cm.cn(cm.h(2.5), cm.w(2.5), cm.cornerRadius('full'))}
                         style={{ backgroundColor: project.color }}
                         aria-hidden="true"
                       />
@@ -376,7 +448,11 @@ export function Analytics() {
                     </div>
                     <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {t(
                           'analytics.projectsTotal',
@@ -390,7 +466,10 @@ export function Analytics() {
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
                           cm.roundedFull,
-                          'py-0.5 bg-success-light text-success tabular-nums',
+                          cm.sp('py', 0.5),
+                          cm.bgColor('success-light'),
+                          cm.textColor('success'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {t('analytics.projectsPct', { pct }, { defaultValue: '{{pct}}% done' })}
@@ -398,10 +477,15 @@ export function Analytics() {
                     </div>
                   </div>
                   <div
-                    className={cm.cn('h-2 rounded-full bg-surface-container-high overflow-hidden')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-high'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                       style={{ width: `${project.pct}%`, backgroundColor: project.color }}
                     />
                   </div>

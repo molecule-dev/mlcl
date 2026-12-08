@@ -93,10 +93,16 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('px', 3),
           cm.fontWeight('semibold'),
-          'min-h-11 rounded-lg transition-colors',
+          cm.minH(11),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
           isActive
-            ? 'bg-primary/10 text-primary-dark'
-            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container',
+            ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary-dark'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              ),
         )}
         aria-current={isActive ? 'page' : undefined}
         data-mol-id={`nav-${item.to.slice(1) || 'root'}`}
@@ -114,7 +120,7 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
     : APP_NAME
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="bg-surface">
+    <ResponsiveAppShell sidebarWidth="md" className={cm.bgColor('surface')}>
       {/*
         Mobile top bar (<768px): back arrow on detail routes, the active
         section title, and the user menu. The shell renders the drawer menu
@@ -123,13 +129,17 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
       */}
       <ResponsiveAppShell.TopBar
         mobileOnly
-        className="h-14 border-b border-[color:var(--color-border)]"
+        className={cm.cn(
+          cm.h(14),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor({ var: '--color-border' }),
+        )}
         brand={
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 2 }),
               cm.fontWeight('bold'),
-              'min-w-0',
+              cm.minW(0),
             )}
           >
             {isDetail && (
@@ -139,7 +149,11 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(10),
                   cm.h(10),
-                  'shrink-0 rounded-lg text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('common.back', {}, { defaultValue: 'Back' })}
                 data-mol-id="mobile-bar-back"
@@ -153,7 +167,7 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
                 </span>
               </Link>
             )}
-            <span className="min-w-0 truncate" data-mol-id="mobile-bar-title">
+            <span className={cm.cn(cm.minW(0), cm.textTruncate)} data-mol-id="mobile-bar-title">
               {title}
             </span>
           </span>
@@ -172,7 +186,7 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
       >
         <Link
           to="/inbox"
-          className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'block truncate')}
+          className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.display('block'), cm.textTruncate)}
           data-mol-id="sidebar-brand"
         >
           <BrandWordmark as="span" size="sm" />
@@ -187,7 +201,7 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark as="span" size="sm" />}
       >
         {navItems}
@@ -201,12 +215,27 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
           get the full viewport height (100dvh minus the 3.5rem top bar) so
           the chat thread scrolls internally and the composer stays put.
         */}
-        <div className={cm.cn(cm.flex({ gap: 0 }), 'flex-col md:flex-row md:min-h-[640px]')}>
+        <div
+          className={cm.cn(
+            cm.flex({ gap: 0 }),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).minH({ px: 640 }),
+          )}
+        >
           {list && (
             <div
               className={cm.cn(
-                isDetail ? 'hidden md:block' : 'w-full md:w-[340px]',
-                'shrink-0 md:border-r border-b md:border-b-0 border-[color:var(--color-border)] md:overflow-y-auto bg-surface',
+                isDetail
+                  ? cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('block'))
+                  : cm.cn(cm.w('full'), cm.when({ from: 'md' }).w({ px: 340 })),
+                cm.flexShrink(0),
+                cm.when({ from: 'md' }).borderWidth(undefined, 'right'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.when({ from: 'md' }).borderWidth(0, 'bottom'),
+                cm.borderColor({ var: '--color-border' }),
+                cm.when({ from: 'md' }).overflow('auto', 'y'),
+                cm.bgColor('surface'),
               )}
             >
               {list}
@@ -215,14 +244,33 @@ function InboxLayout({ list, main, side }: InboxLayoutProps) {
           <div
             className={cm.cn(
               cm.flex1,
-              'min-w-0',
-              list && !isDetail ? 'hidden md:block' : undefined,
-              isDetail ? 'h-[calc(100dvh-3.5rem)] md:h-auto overflow-hidden' : undefined,
+              cm.minW(0),
+              list && !isDetail
+                ? cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('block'))
+                : undefined,
+              isDetail
+                ? cm.cn(
+                    cm.h('[calc(100dvh-3.5rem)]'),
+                    cm.when({ from: 'md' }).h('auto'),
+                    cm.overflow('hidden'),
+                  )
+                : undefined,
             )}
           >
             {main}
           </div>
-          {side && <div className={cm.cn('w-[320px] shrink-0 hidden xl:block')}>{side}</div>}
+          {side && (
+            <div
+              className={cm.cn(
+                cm.w({ px: 320 }),
+                cm.flexShrink(0),
+                cm.display('hidden'),
+                cm.when({ from: 'xl' }).display('block'),
+              )}
+            >
+              {side}
+            </div>
+          )}
         </div>
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

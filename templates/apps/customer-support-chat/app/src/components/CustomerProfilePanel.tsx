@@ -66,7 +66,10 @@ function CustomerProfilePanel({
         cm.flex({ direction: 'col', gap: 6 }),
         cm.sp('p', 6),
         cm.h('full'),
-        'bg-surface border-l border-[color:var(--color-border)] overflow-y-auto',
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'left'),
+        cm.borderColor({ var: '--color-border' }),
+        cm.overflow('auto', 'y'),
       )}
     >
       <header className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 2 }))}>
@@ -78,27 +81,39 @@ function CustomerProfilePanel({
             cm.roundedFull,
             cm.fontWeight('bold'),
             cm.textSize('lg'),
-            'bg-primary/15 text-primary-dark',
+            cm.bgColor('primary', 15),
+            cm.textColor('primary-dark'),
           )}
         >
           {initialsFallback}
         </div>
-        <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {name}
         </h3>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{email}</span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+          {email}
+        </span>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(`customerProfilePanel.${presence}`, {}, { defaultValue: PRESENCE_TEXT[presence] })}
         </span>
         {csat != null && (
           <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), cm.sp('mt', 1))}>
-            <span className="material-symbols-outlined text-warning" style={{ fontSize: 16 }}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
+              style={{ fontSize: 16 }}
+            >
               star
             </span>
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
               {csat.toFixed(1)}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('customerProfilePanel.csatLabel', {}, { defaultValue: 'CSAT' })}
             </span>
           </div>
@@ -109,7 +124,10 @@ function CustomerProfilePanel({
           <h4
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('customerProfilePanel.propertiesTitle', {}, { defaultValue: 'Customer details' })}
@@ -120,8 +138,14 @@ function CustomerProfilePanel({
                 key={property.label}
                 className={cm.cn(cm.flex({ justify: 'between', gap: 3 }), cm.textSize('sm'))}
               >
-                <dt className={cm.cn('text-on-surface-variant')}>{property.label}</dt>
-                <dd className={cm.cn(cm.fontWeight('medium'), 'text-on-surface text-right')}>
+                <dt className={cm.cn(cm.textColor('on-surface-variant'))}>{property.label}</dt>
+                <dd
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {property.value}
                 </dd>
               </div>
@@ -134,7 +158,10 @@ function CustomerProfilePanel({
           <h4
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('customerProfilePanel.recentTitle', {}, { defaultValue: 'Recent conversations' })}
@@ -147,7 +174,9 @@ function CustomerProfilePanel({
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 1 }),
                     cm.sp('p', 3),
-                    'rounded-md hover:bg-surface-secondary transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ justify: 'between', align: 'center', gap: 2 }))}>
@@ -155,14 +184,15 @@ function CustomerProfilePanel({
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {conversation.subject}
                     </span>
                     <StatusPill variant={conversation.resolved ? 'resolved' : 'pending'} />
                   </div>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {conversation.ago}
                   </span>
                 </Link>

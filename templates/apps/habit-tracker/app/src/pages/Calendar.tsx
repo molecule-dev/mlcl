@@ -131,21 +131,39 @@ export function Calendar() {
   }, [habits, dateKeys, completionByHabitDate])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('calendar.eyebrow', { month: monthLabel }, { defaultValue: '{{month}}' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('calendar.heading', {}, { defaultValue: 'Calendar' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'calendar.subheading',
             {},
@@ -156,7 +174,10 @@ export function Calendar() {
 
       <section
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
           cm.sp('p', 6),
         )}
       >
@@ -167,10 +188,19 @@ export function Calendar() {
               aria-label={t('calendar.prev', {}, { defaultValue: 'Previous period' })}
               onClick={() => setOffset((o) => o - 1)}
               className={cm.cn(
-                'w-9 h-9 rounded-full border border-outline-variant hover:bg-surface-container flex items-center justify-center transition-colors',
+                cm.w(9),
+                cm.h(9),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>chevron_left</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>chevron_left</span>
             </button>
             <button
               type="button"
@@ -178,10 +208,20 @@ export function Calendar() {
               onClick={() => setOffset((o) => Math.min(0, o + 1))}
               disabled={offset >= 0}
               className={cm.cn(
-                'w-9 h-9 rounded-full border border-outline-variant hover:bg-surface-container flex items-center justify-center transition-colors disabled:opacity-50',
+                cm.w(9),
+                cm.h(9),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>chevron_right</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>chevron_right</span>
             </button>
             <h2
               className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('ml', 2))}
@@ -193,7 +233,13 @@ export function Calendar() {
           <div className={cm.flex({ align: 'center', gap: 'xs' })}>
             <span
               className={cm.cn(
-                'px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
               )}
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
@@ -207,22 +253,34 @@ export function Calendar() {
 
         <div className={cm.sp('mt', 6)} style={{ overflowX: 'auto' }}>
           {loading ? (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : habits.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('calendar.empty', {}, { defaultValue: 'Create a habit to see your calendar.' })}
             </p>
           ) : (
-            <table className={cm.cn('w-full border-collapse')} style={{ minWidth: '720px' }}>
+            <table
+              className={cm.cn(cm.w('full'), cm.tableBorders('collapse'))}
+              style={{ minWidth: '720px' }}
+            >
               <thead>
                 <tr>
                   <th
                     className={cm.cn(
-                      'text-left text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                       cm.sp('py', 2),
                       cm.sp('pr', 4),
                     )}
@@ -233,29 +291,45 @@ export function Calendar() {
                     <th
                       key={i}
                       className={cm.cn(
-                        'text-center text-[10px] font-bold uppercase tracking-widest text-on-surface-variant py-2',
+                        cm.textAlign('center'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('py', 2),
                       )}
                     >
                       <div>{d.getDate()}</div>
-                      <div className="font-medium normal-case tracking-normal opacity-70">
+                      <div
+                        className={cm.cn(
+                          cm.fontWeight('medium'),
+                          cm.textTransform('normal'),
+                          cm.letterSpacing('normal'),
+                          cm.opacity(70),
+                        )}
+                      >
                         {d.toLocaleDateString(undefined, { weekday: 'short' })}
                       </div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/50">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
                 {habits.map((h) => {
                   const palette = CATEGORY_PALETTE[h.category] ?? '#4a5fd7'
                   return (
                     <tr
                       key={h.id}
-                      className={cm.cn('hover:bg-surface-container-low/50 transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                        cm.transition('colors'),
+                      )}
                       data-testid={`calendar-row-${h.id}`}
                     >
                       <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4))}>
                         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                          <span aria-hidden="true" className={cm.cn('text-xl')}>
+                          <span aria-hidden="true" className={cm.cn(cm.textSize('xl'))}>
                             {h.emoji}
                           </span>
                           <div>
@@ -263,13 +337,18 @@ export function Calendar() {
                               className={cm.cn(
                                 cm.textSize('sm'),
                                 cm.fontWeight('bold'),
-                                'text-on-surface',
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {h.name}
                             </div>
                             <div
-                              className="text-[10px] font-bold uppercase tracking-widest"
+                              className={cm.cn(
+                                cm.textSize({ px: 10 }),
+                                cm.fontWeight('bold'),
+                                cm.textTransform('uppercase'),
+                                cm.letterSpacing('widest'),
+                              )}
                               style={{ color: palette }}
                             >
                               {h.current_streak}{' '}
@@ -281,9 +360,15 @@ export function Calendar() {
                       {dateKeys.map((dk, di) => {
                         const done = completionByHabitDate.get(`${h.id}:${dk}`) ?? false
                         return (
-                          <td key={di} className={cm.cn('py-3 text-center')}>
+                          <td key={di} className={cm.cn(cm.sp('py', 3), cm.textAlign('center'))}>
                             <div
-                              className={cm.cn('w-7 h-7 mx-auto rounded-lg transition-all')}
+                              className={cm.cn(
+                                cm.w(7),
+                                cm.h(7),
+                                cm.sp('mx', 'auto'),
+                                cm.cornerRadius('lg'),
+                                cm.transition('all'),
+                              )}
                               data-testid={`cell-${h.id}-${dk}`}
                               data-completed={done ? 'true' : 'false'}
                               style={{
@@ -328,19 +413,32 @@ export function Calendar() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.accentCard({ tone: 'primary' }),
-              'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
-                className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 {s.icon}
               </span>
               <span className={cm.accentCardLabel({ tone: 'primary' })}>{s.label}</span>
             </div>
-            <p className={cm.cn('text-3xl font-extrabold mt-2 text-on-surface')}>{s.value}</p>
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface'),
+              )}
+            >
+              {s.value}
+            </p>
           </div>
         ))}
       </section>

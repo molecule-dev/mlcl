@@ -77,7 +77,17 @@ export function NavChipBar() {
         className={cm.cn(
           cm.flex({ align: 'stretch' }),
           cm.sp('px', 1),
-          'fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-outline-variant/20 bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.zIndex(40),
+          cm.hiddenFrom('md'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
+          cm.sp('pb', { safeArea: 'bottom' }),
         )}
       >
         {NAV_ITEMS.map((item) => {
@@ -90,17 +100,32 @@ export function NavChipBar() {
               aria-current={active ? 'page' : undefined}
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'xs' }),
-                'flex-1 min-w-0 min-h-[48px] rounded-xl transition-colors active:scale-95',
-                active ? 'text-primary font-semibold' : 'text-on-surface-variant font-medium',
+                cm.flexFactor(1),
+                cm.minW(0),
+                cm.minH({ px: 48 }),
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                cm.when({ on: 'active' }).scale(95),
+                active
+                  ? cm.cn(cm.textColor('primary'), cm.fontWeight('semibold'))
+                  : cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('medium')),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-[22px] leading-none')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }), cm.lineHeight('none'))}
               >
                 {item.icon}
               </span>
-              <span className={cm.cn('text-[10px] leading-tight', 'truncate max-w-full px-0.5')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.lineHeight('tight'),
+                  cm.textTruncate,
+                  cm.maxW('full'),
+                  cm.sp('px', 0.5),
+                )}
+              >
                 {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}
               </span>
             </Link>
@@ -112,7 +137,15 @@ export function NavChipBar() {
       <nav
         aria-label={t('nav.primaryNavigation', {}, { defaultValue: 'Primary navigation' })}
         className={cm.cn(
-          'sticky top-0 z-30 hidden border-b border-outline-variant/20 bg-surface/95 backdrop-blur md:block',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(30),
+          cm.display('hidden'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
+          cm.when({ from: 'md' }).display('block'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('px', 4))}>
@@ -128,13 +161,26 @@ export function NavChipBar() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
                   cm.textSize('sm'),
-                  'my-2 min-h-[40px] items-center whitespace-nowrap rounded-full font-bold transition-colors',
+                  cm.sp('my', 2),
+                  cm.minH({ px: 40 }),
+                  cm.alignItems('center'),
+                  cm.whiteSpace('nowrap'),
+                  cm.cornerRadius('full'),
+                  cm.fontWeight('bold'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   {item.icon}
                 </span>
                 {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}

@@ -24,7 +24,10 @@ export default function EmbedInteractionPanel({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-high rounded-xl border border-outline-variant/10',
+        cm.bgColor('surface-container-high'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <h3
@@ -36,7 +39,7 @@ export default function EmbedInteractionPanel({
         )}
       >
         <span
-          className={cm.cn(cm.textPrimary, 'material-symbols-outlined text-[20px]')}
+          className={cm.cn(cm.textPrimary, cm.iconGlyphFont, cm.textSize({ px: 20 }))}
           data-icon="touch_app"
         >
           touch_app
@@ -45,7 +48,7 @@ export default function EmbedInteractionPanel({
       </h3>
       <div className={cm.flex({ direction: 'col', gap: 3 })}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.w('full'))}>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('embedInteractionPanel.autoRotate', {}, { defaultValue: 'Auto-rotate model' })}
           </span>
           <Switch
@@ -61,7 +64,7 @@ export default function EmbedInteractionPanel({
           />
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.w('full'))}>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('embedInteractionPanel.showAnnotations', {}, { defaultValue: 'Show annotations' })}
           </span>
           <Switch

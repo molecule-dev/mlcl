@@ -96,10 +96,18 @@ export function Dashboard() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.heading', {}, { defaultValue: 'Portfolio overview' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -114,10 +122,14 @@ export function Dashboard() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_business
           </span>
           {t('dashboard.addProperty', {}, { defaultValue: 'Add property' })}
@@ -142,12 +154,16 @@ export function Dashboard() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
           data-testid="dashboard-empty"
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: '48px' }}
             aria-hidden="true"
           >
@@ -156,7 +172,9 @@ export function Dashboard() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('dashboard.empty.title', {}, { defaultValue: 'Welcome — add your first property' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.empty.body',
               {},
@@ -174,10 +192,15 @@ export function Dashboard() {
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+              cm.display('inline-flex'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('dashboard.empty.cta', {}, { defaultValue: 'Add property' })}

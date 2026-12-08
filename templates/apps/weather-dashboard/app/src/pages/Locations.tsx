@@ -169,15 +169,17 @@ export function Locations() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('common.saved', {}, { defaultValue: 'Saved' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('locations.heading', {}, { defaultValue: 'Every place you watch' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'locations.subheading',
             { appName: APP_NAME },
@@ -189,19 +191,28 @@ export function Locations() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('p', 2),
             cm.sp('px', 5),
             cm.roundedFull,
-            'flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant/40 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20',
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor('primary', 20),
           )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-on-surface-variant shrink-0',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.flexShrink(0),
               cm.textSize('xl'),
             )}
             aria-hidden="true"
@@ -218,7 +229,14 @@ export function Locations() {
               { defaultValue: 'Search saved locations…' },
             )}
             className={cm.cn(
-              'flex-1 min-w-0 bg-transparent border-0 outline-none text-base text-on-surface placeholder:text-on-surface-variant',
+              cm.flexFactor(1),
+              cm.minW(0),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               cm.sp('py', 2),
             )}
             aria-label={t('locations.searchAria', {}, { defaultValue: 'Search saved locations' })}
@@ -231,7 +249,11 @@ export function Locations() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'rounded-full bg-primary text-on-primary font-bold hover:opacity-90',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           aria-expanded={adding}
         >
@@ -249,7 +271,10 @@ export function Locations() {
           onSubmit={handleAdd}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/30',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
             cm.stack(4),
           )}
           aria-label={t('locations.add.formAria', {}, { defaultValue: 'Add a location' })}
@@ -271,7 +296,14 @@ export function Locations() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container border border-outline-variant/40 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
               )}
             />
           </label>
@@ -291,7 +323,14 @@ export function Locations() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container border border-outline-variant/40 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
               )}
             />
           </label>
@@ -300,7 +339,7 @@ export function Locations() {
               type="checkbox"
               checked={formMakeDefault}
               onChange={(e) => setFormMakeDefault(e.target.checked)}
-              className="h-4 w-4 accent-primary"
+              className={cm.cn(cm.h(4), cm.w(4), cm.accentColor('primary'))}
             />
             <span className={cm.textSize('sm')}>
               {t(
@@ -310,7 +349,9 @@ export function Locations() {
               )}
             </span>
           </label>
-          {formError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{formError}</p> : null}
+          {formError ? (
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{formError}</p>
+          ) : null}
           <div className={cm.flex({ align: 'center', gap: 'sm', justify: 'end' })}>
             <button
               type="submit"
@@ -318,7 +359,12 @@ export function Locations() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'rounded-full bg-primary text-on-primary font-bold disabled:opacity-50 hover:opacity-90',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               {submitting
@@ -330,21 +376,29 @@ export function Locations() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('locations.loading', {}, { defaultValue: 'Loading saved locations…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : items.length === 0 ? (
         <div
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
             cm.stack(3),
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined', cm.textSize('5xl'), 'text-primary')}>
+          <span
+            className={cm.cn(
+              'material-symbols-outlined',
+              cm.textSize('5xl'),
+              cm.textColor('primary'),
+            )}
+          >
             location_searching
           </span>
           <p className={cm.fontWeight('bold')}>
@@ -363,7 +417,9 @@ export function Locations() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(

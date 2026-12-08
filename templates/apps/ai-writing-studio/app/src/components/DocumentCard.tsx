@@ -30,12 +30,26 @@ export interface DocumentCardProps {
 }
 
 function seoTone(score: number): { label: string; classes: string } {
+  const cm = getClassMap()
   if (score >= 80)
-    return { label: 'EXCELLENT', classes: 'bg-success-container text-on-success-container' }
-  if (score >= 60) return { label: 'GOOD', classes: 'bg-info-container text-on-info-container' }
+    return {
+      label: 'EXCELLENT',
+      classes: cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container')),
+    }
+  if (score >= 60)
+    return {
+      label: 'GOOD',
+      classes: cm.cn(cm.bgColor('info-container'), cm.textColor('on-info-container')),
+    }
   if (score >= 40)
-    return { label: 'FAIR', classes: 'bg-secondary-container text-on-secondary-container' }
-  return { label: 'POOR', classes: 'bg-error-container text-on-error-container' }
+    return {
+      label: 'FAIR',
+      classes: cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container')),
+    }
+  return {
+    label: 'POOR',
+    classes: cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
+  }
 }
 
 export function DocumentCard({ document }: DocumentCardProps) {
@@ -47,31 +61,53 @@ export function DocumentCard({ document }: DocumentCardProps) {
       to={`/documents/${document.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group rounded-xl shadow-sm border border-outline-variant bg-surface overflow-hidden transition-transform hover:-translate-y-0.5 hover:shadow-md',
+        'group',
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface'),
+        cm.overflow('hidden'),
+        cm.transition('transform'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
     >
       <div
         className={cm.cn(
           cm.sp('p', 4),
           cm.h(32),
-          'relative overflow-hidden border-b border-outline-variant bg-surface-container-low',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-low'),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('sm'),
             cm.textMuted,
-            'font-serif italic leading-relaxed line-clamp-4',
+            cm.fontFamily('serif'),
+            cm.italic,
+            cm.lineHeight('relaxed'),
+            cm.lineClamp(4),
           )}
         >
           {document.excerpt}
         </p>
         <div
           className={cm.cn(
-            'absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface-container-low to-transparent',
+            cm.position('absolute'),
+            cm.inset(0, 'x'),
+            cm.offset('bottom', 0),
+            cm.h(12),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('surface-container-low'),
+            cm.gradientTo('transparent'),
           )}
         />
-        <div className="absolute right-3 top-3">
+        <div className={cm.cn(cm.position('absolute'), cm.offset('right', 3), cm.offset('top', 3))}>
           <DocumentStatusPill status={document.status} />
         </div>
       </div>
@@ -86,7 +122,12 @@ export function DocumentCard({ document }: DocumentCardProps) {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('base'),
-            'font-serif text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors',
+            cm.fontFamily('serif'),
+            cm.textColor('on-surface'),
+            cm.lineClamp(2),
+            cm.lineHeight('snug'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {document.title}
@@ -99,7 +140,7 @@ export function DocumentCard({ document }: DocumentCardProps) {
               cm.textMuted,
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               format_align_left
             </span>
             {t(
@@ -121,7 +162,10 @@ export function DocumentCard({ document }: DocumentCardProps) {
                   cm.fontWeight('bold'),
                   cm.sp('px', 2),
                   cm.roundedFull,
-                  'text-[9px] uppercase tracking-widest py-0.5',
+                  cm.textSize({ px: 9 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('py', 0.5),
                   tone.classes,
                 )}
                 title={t(

@@ -15,7 +15,11 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-gradient-to-br from-primary-container via-surface to-surface text-center',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary-container'),
+        cm.gradientVia('surface'),
+        cm.gradientTo('surface'),
+        cm.textAlign('center'),
       )}
     >
       <div
@@ -27,11 +31,16 @@ export function NotFound() {
             cm.w(20),
             cm.h(20),
             cm.roundedFull,
-            'bg-gradient-to-br from-primary to-tertiary text-on-primary shadow-lg shadow-primary/30',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -42,15 +51,24 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           404
         </p>
-        <h1 className={cm.cn(cm.textSize('5xl'), 'font-extrabold tracking-tight font-display')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+          )}
+        >
           {t('notFound.heading', {}, { defaultValue: 'This table is not on the floor.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {t(
             'notFound.subheading',
             {},
@@ -67,10 +85,17 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               dashboard
             </span>
             {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -81,7 +106,11 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.toLanding', { app: APP_NAME }, { defaultValue: '{{app}} home' })}

@@ -294,8 +294,13 @@ function Settings() {
   return (
     <AppShell
       desktopTopBar={<SettingsTopNavBar />}
-      className={cm.cn(cm.surface, 'text-on-surface antialiased')}
-      contentClassName={cm.cn(cm.minH('screen'), 'pt-6 md:pt-20 pb-32')}
+      className={cm.cn(cm.surface, cm.textColor('on-surface'), cm.antialiased)}
+      contentClassName={cm.cn(
+        cm.minH('screen'),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('pt', 20),
+        cm.sp('pb', 32),
+      )}
     >
       <div
         className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('px', 8), cm.sp('py', 12), cm.stack(10))}
@@ -316,7 +321,9 @@ function Settings() {
           emailPassword={emailPassword}
           setEmailPassword={setEmailPassword}
         />
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), cm.when({ from: 'lg' }).gridColumns(2))}
+        >
           {/* Notifications Section */}
           <NotificationControlsCard
             notifyEmail={notifyEmail}

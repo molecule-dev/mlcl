@@ -104,7 +104,8 @@ function AgentDashboard() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'text-on-surface selection:bg-primary-fixed-dim',
+          cm.textColor('on-surface'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'md' }))}>
@@ -113,11 +114,14 @@ function AgentDashboard() {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'border-4 border-emerald-600 border-t-transparent animate-spin',
+              cm.borderWidth(4),
+              cm.borderColor('emerald-600'),
+              cm.borderColor('transparent', 'top'),
+              cm.animation('spin'),
             )}
             aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
           />
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
             {t('agentDashboard.loadingMessage', {}, { defaultValue: 'Loading dashboard...' })}
           </p>
         </div>
@@ -131,7 +135,8 @@ function AgentDashboard() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'text-on-surface selection:bg-primary-fixed-dim',
+          cm.textColor('on-surface'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
           cm.sp('p', 8),
         )}
       >
@@ -146,7 +151,10 @@ function AgentDashboard() {
 
   return (
     <AdminShell
-      className="text-on-surface selection:bg-primary-fixed-dim"
+      className={cm.cn(
+        cm.textColor('on-surface'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
+      )}
       contentMolId="main_wrapper"
     >
       <AgentDashboardTopAppBar />

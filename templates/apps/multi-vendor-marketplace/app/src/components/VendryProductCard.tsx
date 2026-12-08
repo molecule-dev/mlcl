@@ -60,18 +60,37 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
   return (
     <article
       className={cm.cn(
-        'group relative overflow-hidden rounded-2xl border border-outline-variant bg-surface transition-all hover:shadow-lg hover:-translate-y-0.5',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
     >
-      <Link to={productHref} aria-label={product.name} className="block">
-        <div className="relative aspect-[4/5] overflow-hidden bg-surface-container-low">
+      <Link to={productHref} aria-label={product.name} className={cm.display('block')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.aspectRatio([4, 5]),
+            cm.overflow('hidden'),
+            cm.bgColor('surface-container-low'),
+          )}
+        >
           <img
             src={image}
             alt={product.name}
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-500 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(500),
+              cm.when({ group: 'hover' }).scale(105),
             )}
             loading="lazy"
           />
@@ -82,7 +101,14 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
                 cm.textSize('xs'),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'absolute left-0 top-0 rounded-br-xl bg-error text-on-error uppercase tracking-widest',
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('top', 0),
+                cm.cornerRadius('xl', 'bottom-right'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {product.badge ?? t('vendryProductCard.saleBadge', {}, { defaultValue: 'Sale' })}
@@ -98,9 +124,17 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('p', 2),
-          'min-h-[40px] min-w-[40px]',
+          cm.minH({ px: 40 }),
+          cm.minW({ px: 40 }),
           cm.roundedFull,
-          'absolute right-3 top-3 bg-surface/90 backdrop-blur-md shadow-sm hover:bg-surface transition-colors',
+          cm.position('absolute'),
+          cm.offset('right', 3),
+          cm.offset('top', 3),
+          cm.bgColor('surface', 90),
+          cm.backdropBlur('md'),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).bgColor('surface'),
+          cm.transition('colors'),
         )}
       >
         <span
@@ -124,7 +158,7 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
             )}
           >
             <span
-              className="material-symbols-outlined text-info"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('info'))}
               style={{ fontSize: '14px' }}
               aria-hidden
             >
@@ -133,17 +167,30 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
             {vendorHref ? (
               <Link
                 to={vendorHref}
-                className={'text-sky-700 dark:text-info hover:underline truncate'}
+                className={cm.cn(
+                  cm.textColor('sky-700'),
+                  cm.when({ dark: true }).textColor('info'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.textTruncate,
+                )}
                 onClick={(e) => e.stopPropagation()}
               >
                 {product.vendor_name}
               </Link>
             ) : (
-              <span className="text-sky-700 dark:text-info truncate">{product.vendor_name}</span>
+              <span
+                className={cm.cn(
+                  cm.textColor('sky-700'),
+                  cm.when({ dark: true }).textColor('info'),
+                  cm.textTruncate,
+                )}
+              >
+                {product.vendor_name}
+              </span>
             )}
             {product.vendor_verified && (
               <span
-                className="material-symbols-outlined text-secondary"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                 style={{ fontSize: '14px', fontVariationSettings: "'FILL' 1" }}
                 aria-label={t(
                   'vendryProductCard.verified',
@@ -156,11 +203,15 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
             )}
           </div>
         )}
-        <Link to={productHref} className="block">
+        <Link to={productHref} className={cm.display('block')}>
           <h3
             className={cm.cn(
               cm.fontWeight('semibold'),
-              'text-base text-on-surface line-clamp-1 hover:text-primary transition-colors',
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+              cm.lineClamp(1),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {product.name}
@@ -169,16 +220,16 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
         {ratingRounded !== null && (
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.textSize('xs'))}>
             <span
-              className="material-symbols-outlined text-warning"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
               style={{ fontSize: '14px', fontVariationSettings: "'FILL' 1" }}
               aria-hidden
             >
               star
             </span>
-            <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {ratingRounded.toFixed(1)}
             </span>
-            <span className="text-on-surface-variant">
+            <span className={cm.textColor('on-surface-variant')}>
               {t(
                 'vendryProductCard.reviewCount',
                 { count: reviewCount },
@@ -191,8 +242,10 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-lg text-on-surface tabular-nums',
-              onSale && 'text-error',
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+              onSale && cm.textColor('error'),
             )}
           >
             {formatCents(priceCents)}
@@ -201,7 +254,9 @@ export function VendryProductCard({ product }: VendryProductCardProps) {
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant tabular-nums line-through',
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+                cm.textDecoration('line-through'),
               )}
             >
               {formatCents(originalCents)}

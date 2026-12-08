@@ -39,13 +39,19 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
 
   return (
     <div
-      className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-screen bg-surface-container-lowest')}
+      className={cm.cn(
+        cm.flex({ direction: 'col' }),
+        cm.minH('screen'),
+        cm.bgColor('surface-container-lowest'),
+      )}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
-          'h-16 border-b border-outline-variant/30',
+          cm.h(16),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <Link to="/" className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -54,24 +60,53 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
         <ThemeToggle />
       </header>
 
-      <main className={cm.cn('grid flex-1 grid-cols-1 lg:grid-cols-[55%_45%]')}>
+      <main
+        className={cm.cn(
+          cm.display('grid'),
+          cm.flexFactor(1),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ percent: 55 }, { percent: 45 }]),
+        )}
+      >
         {/* Brand panel */}
         <AuthShellPanel
           className={cm.cn(
             cm.sp('p', 10),
             cm.flex({ direction: 'col', justify: 'between' }),
-            'relative overflow-hidden bg-gradient-to-br from-primary via-primary to-secondary text-white',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
           )}
         >
           <div
             className={cm.cn(
-              'pointer-events-none absolute -right-32 -top-40 h-96 w-96 rounded-full bg-surface/15 blur-3xl',
+              cm.pointerEvents('none'),
+              cm.position('absolute'),
+              cm.offset('right', -32),
+              cm.offset('top', -40),
+              cm.h(96),
+              cm.w(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'pointer-events-none absolute -bottom-40 -left-24 h-[28rem] w-[28rem] rounded-full bg-surface/10 blur-3xl',
+              cm.pointerEvents('none'),
+              cm.position('absolute'),
+              cm.offset('bottom', -40),
+              cm.offset('left', -24),
+              cm.h({ rem: 28 }),
+              cm.w({ rem: 28 }),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -81,7 +116,15 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'inline-block w-fit rounded-full bg-surface/20 backdrop-blur-md text-[10px] font-black uppercase tracking-widest',
+                cm.display('inline-block'),
+                cm.w('fit'),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t(
@@ -91,11 +134,23 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
               )}
             </span>
             <h2
-              className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight leading-[1.05]')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
             >
               {APP_TAGLINE}
             </h2>
-            <p className={cm.cn(cm.textSize('lg'), 'text-white/85 max-w-md leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('white', 85),
+                cm.maxW('md'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'authShell.brandBlurb',
                 {},
@@ -112,24 +167,37 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'rounded-2xl bg-surface/15 backdrop-blur-md text-white border border-surface/20',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textColor('white'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-8 w-8 rounded-md bg-surface/15',
+                  cm.h(8),
+                  cm.w(8),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface', 15),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>description</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  description
+                </span>
               </span>
               <div className={cm.stack(0)}>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-white/80',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 80),
                   )}
                 >
                   {t(
@@ -147,7 +215,13 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
                 </p>
               </div>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-white/85 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'authShell.samplePageSummary',
                 {},
@@ -162,12 +236,17 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
                 className={cm.cn(
                   cm.sp('px', 2),
                   cm.sp('py', 0),
-                  'rounded-full bg-surface/25 text-[10px] font-black uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 25),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('status.published', {}, { defaultValue: 'Published' })}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-white/80')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('white', 80))}>
                 {t(
                   'authShell.sampleEdited',
                   {},
@@ -180,13 +259,16 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
 
         {/* Form panel */}
         <AuthShellCardColumn className={cm.cn(cm.sp('px', 8), cm.sp('py', 12))}>
-          <div className={cm.cn(cm.stack(8), 'w-full max-w-md')}>
+          <div className={cm.cn(cm.stack(8), cm.w('full'), cm.maxW('md'))}>
             <div className={cm.stack(2)}>
               {eyebrow ? (
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-primary',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {eyebrow}
@@ -195,14 +277,22 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
                 style={{ fontFamily: '"Source Serif 4", Georgia, serif' }}
               >
                 {heading}
               </h1>
               {subheading ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {subheading}
                 </p>
               ) : null}
@@ -220,18 +310,30 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 4),
-          'border-t border-outline-variant/30 text-xs text-on-surface-variant',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span>
           {t('authShell.footer.copyright', { name: APP_NAME }, { defaultValue: '© {{name}}' })}
         </span>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
-          <Link to="/" className={cm.cn('hover:text-on-surface transition-colors')}>
+          <Link
+            to="/"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             {t('authShell.footer.home', {}, { defaultValue: 'Home' })}
           </Link>
           <LegalModalLinks
-            linkClassName={cm.cn('hover:text-on-surface transition-colors')}
+            linkClassName={cm.cn(
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
             appName={APP_NAME}
             loadContent={loadContent}
             privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -241,7 +343,10 @@ export function AuthShell({ eyebrow, heading, subheading, children, meta }: Auth
             href="https://www.molecule.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className={cm.cn('hover:text-on-surface transition-colors')}
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           >
             {t('authShell.footer.poweredBy', {}, { defaultValue: 'Powered by Molecule.dev' })}
           </a>

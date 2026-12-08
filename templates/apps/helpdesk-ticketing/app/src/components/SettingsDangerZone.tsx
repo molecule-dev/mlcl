@@ -10,13 +10,22 @@ function SettingsDangerZone({ onDeactivate, deactivating }: SettingsDangerZonePr
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.sp('mt', 16), cm.sp('pt', 8), 'border-t border-border')}>
+    <div
+      className={cm.cn(
+        cm.sp('mt', 16),
+        cm.sp('pt', 8),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+      )}
+    >
       <h3
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'text-error uppercase tracking-[0.15em]',
+          cm.textColor('error'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.15 }),
         )}
       >
         {t('settingsDangerZone.heading', {}, { defaultValue: 'Danger Zone' })}
@@ -25,14 +34,17 @@ function SettingsDangerZone({ onDeactivate, deactivating }: SettingsDangerZonePr
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ align: 'center', justify: 'between' }),
-          'bg-error-container/20 rounded-xl',
+          cm.bgColor('error-container', 20),
+          cm.cornerRadius('xl'),
         )}
       >
         <div>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('settingsDangerZone.deactivateTitle', {}, { defaultValue: 'Deactivate Account' })}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settingsDangerZone.deactivateDescription',
               {},
@@ -48,7 +60,14 @@ function SettingsDangerZone({ onDeactivate, deactivating }: SettingsDangerZonePr
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'rounded-xl bg-surface border border-error/20 text-error hover:bg-error hover:text-white transition-all',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 20),
+            cm.textColor('error'),
+            cm.when({ on: 'hover' }).bgColor('error'),
+            cm.when({ on: 'hover' }).textColor('white'),
+            cm.transition('all'),
           )}
         >
           {deactivating

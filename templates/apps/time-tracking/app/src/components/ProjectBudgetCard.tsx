@@ -52,17 +52,28 @@ export function ProjectBudgetCard({
         cm.flex({ direction: 'col', gap: 'md' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(200),
       )}
       style={{ ['--mol-accent' as string]: color }}
     >
       <div className={cm.flex({ justify: 'between', align: 'start' })}>
-        <div className={cm.cn('min-w-0', cm.flex1)}>
-          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'truncate')}>
+        <div className={cm.cn(cm.minW(0), cm.flex1)}>
+          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.textTruncate)}>
             {clientName || t('projectBudgetCard.noClient', {}, { defaultValue: 'Internal' })}
           </p>
           <p
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground truncate')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.textColor('foreground'),
+              cm.textTruncate,
+            )}
           >
             {name}
           </p>
@@ -72,7 +83,15 @@ export function ProjectBudgetCard({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 2),
-              'h-6 rounded-full text-[10px] font-black uppercase tracking-widest bg-violet-100 text-violet-700 shrink-0',
+              cm.h(6),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('violet-100'),
+              cm.textColor('violet-700'),
+              cm.flexShrink(0),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined')}>
@@ -88,7 +107,9 @@ export function ProjectBudgetCard({
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tabular-nums font-mono text-foreground',
+            cm.tabularNumbers,
+            cm.fontFamily('mono'),
+            cm.textColor('foreground'),
           )}
         >
           {trackedHoursLabel}
@@ -96,7 +117,11 @@ export function ProjectBudgetCard({
         {hourlyRate != null && (
           <span
             className={cm.cn(
-              'text-[11px] uppercase tracking-widest text-foreground-secondary font-bold',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-secondary'),
+              cm.fontWeight('bold'),
             )}
           >
             {t('projectBudgetCard.rate', { rate: hourlyRate }, { defaultValue: '${{rate}}/hr' })}
@@ -109,7 +134,7 @@ export function ProjectBudgetCard({
           <div
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('xs'))}
           >
-            <span className={cm.cn('text-foreground-secondary')}>
+            <span className={cm.cn(cm.textColor('foreground-secondary'))}>
               {t(
                 'projectBudgetCard.budget',
                 { hours: budgetLabel },
@@ -119,7 +144,7 @@ export function ProjectBudgetCard({
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                overBudget ? 'text-error' : 'text-foreground',
+                overBudget ? cm.textColor('error') : cm.textColor('foreground'),
               )}
             >
               {t(
@@ -131,19 +156,33 @@ export function ProjectBudgetCard({
           </div>
           <div
             className={cm.cn(
-              'relative h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden',
+              cm.position('relative'),
+              cm.h(1.5),
+              cm.w('full'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-secondary'),
+              cm.overflow('hidden'),
             )}
           >
             <div
               className={cm.cn(
-                'absolute inset-y-0 left-0 rounded-full transition-all',
-                overBudget ? 'bg-rose-500' : 'bg-emerald-500',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                overBudget ? cm.bgColor('rose-500') : cm.bgColor('emerald-500'),
               )}
               style={{ width: `${barFill}%` }}
             />
             {overBudget && (
               <div
-                className={cm.cn('absolute inset-y-0 right-0 bg-rose-700/40')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0, 'y'),
+                  cm.offset('right', 0),
+                  cm.bgColor('rose-700', 40),
+                )}
                 style={{ width: `${pct - 100}%`, maxWidth: '100%' }}
               />
             )}

@@ -51,23 +51,31 @@ export default function TopNavBar() {
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 6),
         cm.h(14),
-        'sticky top-0 z-40 w-full glass-header shadow-[0_1px_0_0_rgba(0,0,0,0.05)]',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.w('full'),
+        'glass-header',
+        cm.shadow({ x: 0, y: 1, blur: 0, spread: 0, color: { rgb: [0, 0, 0], alpha: 0.05 } }),
         // <768px the shared shell's drawer + TopBar own navigation; the
         // desktop utility bar would duplicate them and overflow 390px.
-        'max-md:hidden',
+        cm.hiddenBelow('md'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 6 })}>
         <form
           onSubmit={handleSubmitSearch}
           data-mol-id="top-nav-search-form"
-          className={cm.cn(cm.flex({ align: 'center' }), 'relative')}
+          className={cm.cn(cm.flex({ align: 'center' }), cm.position('relative'))}
         >
           <fieldset style={{ display: 'contents' }} disabled={!searchQuery.trim()}>
             <span
               className={cm.cn(
                 cm.textSize('xl'),
-                'material-symbols-outlined absolute left-3 text-on-surface-variant/50',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.textColor('on-surface-variant', 50),
               )}
             >
               search
@@ -81,21 +89,35 @@ export default function TopNavBar() {
                 cm.sp('pr', 4),
                 cm.textSize('sm'),
                 cm.w(80),
-                'py-1.5 bg-surface-container-low border-none rounded-lg focus:ring-2 focus:ring-primary/30 transition-all',
+                cm.sp('py', 1.5),
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.transition('all'),
               )}
               placeholder={t('topNavBar.search', {}, { defaultValue: 'Search messages' })}
               type="text"
             />
           </fieldset>
         </form>
-        <nav className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'hidden lg:flex')}>
+        <nav
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 6 }),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+          )}
+        >
           <Link
             data-mol-id="top-nav-link-channels"
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('py', 4),
-              'text-primary border-b-2 border-primary',
+              cm.textColor('primary'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('primary'),
             )}
             to="/"
           >
@@ -108,7 +130,9 @@ export default function TopNavBar() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('py', 4),
-              'text-foreground-secondary hover:text-foreground transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.transition('colors'),
             )}
           >
             {t('topNavBar.mentions', {}, { defaultValue: 'Mentions' })}
@@ -120,7 +144,9 @@ export default function TopNavBar() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('py', 4),
-              'text-foreground-secondary hover:text-foreground transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
@@ -134,7 +160,14 @@ export default function TopNavBar() {
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-9 w-9 shrink-0 rounded-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary',
+            cm.h(9),
+            cm.w(9),
+            cm.flexShrink(0),
+            cm.cornerRadius('md'),
+            cm.textColor('on-surface-variant'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
           {/* glyph is a child so the tile keeps its flex display — the icon font
@@ -150,7 +183,9 @@ export default function TopNavBar() {
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('pl', 4),
             cm.cursorPointer,
-            'relative border-l border-outline-variant/20',
+            cm.position('relative'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
           <button
@@ -159,11 +194,20 @@ export default function TopNavBar() {
             onClick={() => setProfileMenuOpen((v) => !v)}
             aria-haspopup="menu"
             aria-expanded={profileMenuOpen}
-            className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'bg-transparent border-0 p-0')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 2 }),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.sp('p', 0),
+            )}
           >
             <span
               data-mol-id="top-nav-profile-name"
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-foreground')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('foreground'),
+              )}
             >
               {displayName}
             </span>
@@ -172,7 +216,11 @@ export default function TopNavBar() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(8),
                 cm.h(8),
-                'rounded-lg bg-primary text-on-primary text-sm font-bold',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
               )}
             >
               {(user?.name || user?.email || '?').charAt(0).toUpperCase()}
@@ -184,7 +232,17 @@ export default function TopNavBar() {
               data-mol-id="top-nav-profile-menu"
               className={cm.cn(
                 cm.sp('p', 1),
-                'absolute right-0 top-full mt-1 w-48 bg-surface border border-outline-variant/20 rounded-lg shadow-lg z-50',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.offset('top', 'full'),
+                cm.sp('mt', 1),
+                cm.w(48),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.cornerRadius('lg'),
+                cm.shadow('lg'),
+                cm.zIndex(50),
               )}
             >
               <Link
@@ -192,7 +250,13 @@ export default function TopNavBar() {
                 data-mol-id="top-nav-profile-settings"
                 onClick={() => setProfileMenuOpen(false)}
                 className={cm.cn(
-                  'block px-3 py-2 text-sm rounded text-foreground hover:bg-surface-secondary',
+                  cm.display('block'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.cornerRadius('default'),
+                  cm.textColor('foreground'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
                 )}
               >
                 {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -202,7 +266,16 @@ export default function TopNavBar() {
                 data-mol-id="top-nav-profile-logout"
                 onClick={handleLogout}
                 className={cm.cn(
-                  'block w-full text-left px-3 py-2 text-sm rounded text-error hover:bg-error-light dark:hover:bg-red-950/30',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.cornerRadius('default'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('error-light'),
+                  cm.when({ dark: true, on: 'hover' }).bgColor('red-950', 30),
                 )}
               >
                 {t('common.logOut', {}, { defaultValue: 'Log out' })}

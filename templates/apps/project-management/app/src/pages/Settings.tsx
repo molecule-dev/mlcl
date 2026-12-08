@@ -25,11 +25,24 @@ function Settings() {
     <AppShell>
       <div
         aria-label={pageTitle}
-        className={cm.cn(cm.surface, 'text-on-surface antialiased selection:bg-primary-fixed')}
+        className={cm.cn(
+          cm.surface,
+          cm.textColor('on-surface'),
+          cm.antialiased,
+          cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        )}
       >
         <SettingsTopAppBar />
         {/* Main Content Canvas */}
-        <div className={cm.cn(cm.sp('px', 5), 'md:px-16 max-w-6xl pt-6 pb-20')}>
+        <div
+          className={cm.cn(
+            cm.sp('px', 5),
+            cm.when({ from: 'md' }).sp('px', 16),
+            cm.maxW('6xl'),
+            cm.sp('pt', 6),
+            cm.sp('pb', 20),
+          )}
+        >
           <div className={cm.stack(12)}>
             {/* Profile Section */}
             <ProfileSettingsSection />

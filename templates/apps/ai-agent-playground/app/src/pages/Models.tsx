@@ -91,9 +91,24 @@ const MODELS: Model[] = [
 ]
 
 const STATUS_TONE: Record<Model['status'], string> = {
-  production: 'text-success border-emerald-500/40',
-  preview: 'text-secondary border-secondary/40',
-  deprecated: 'text-error border-error/40',
+  get production() {
+    return getClassMap().cn(
+      getClassMap().textColor('success'),
+      getClassMap().borderColor('emerald-500', undefined, 40),
+    )
+  },
+  get preview() {
+    return getClassMap().cn(
+      getClassMap().textColor('secondary'),
+      getClassMap().borderColor('secondary', undefined, 40),
+    )
+  },
+  get deprecated() {
+    return getClassMap().cn(
+      getClassMap().textColor('error'),
+      getClassMap().borderColor('error', undefined, 40),
+    )
+  },
 }
 
 const PROVIDER_GLYPH: Record<Model['provider'], string> = {
@@ -122,21 +137,32 @@ export function Models() {
 
       <div
         className={cm.cn(
-          'bg-surface-container-low rounded border border-outline-variant/15 overflow-hidden',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.overflow('hidden'),
         )}
       >
         <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
           <thead>
             <tr
-              className={
-                'bg-surface-container-highest border-b border-outline-variant/15 text-left'
-              }
+              className={cm.cn(
+                cm.bgColor('surface-container-highest'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.textAlign('left'),
+              )}
             >
               <th
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('form.model', {}, { defaultValue: 'Model' })}
@@ -145,7 +171,11 @@ export function Models() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('models.col.provider', {}, { defaultValue: 'Provider' })}
@@ -154,7 +184,12 @@ export function Models() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('models.col.context', {}, { defaultValue: 'Context' })}
@@ -163,7 +198,12 @@ export function Models() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('models.col.input', {}, { defaultValue: 'Input' })}
@@ -172,7 +212,12 @@ export function Models() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('models.col.output', {}, { defaultValue: 'Output' })}
@@ -181,7 +226,12 @@ export function Models() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('models.col.latency', {}, { defaultValue: 'Avg Latency' })}
@@ -190,7 +240,12 @@ export function Models() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -201,26 +256,47 @@ export function Models() {
             {MODELS.map((model) => (
               <tr
                 key={model.id}
-                className={
-                  'border-b border-outline-variant/10 hover:bg-surface-container transition-colors'
-                }
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 10),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
+                )}
               >
-                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono text-on-surface')}>
+                <td
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {model.id}
                 </td>
                 <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-                    <span className="material-symbols-outlined text-[16px] text-tertiary">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 16 }),
+                        cm.textColor('tertiary'),
+                      )}
+                    >
                       {PROVIDER_GLYPH[model.provider]}
                     </span>
-                    <span className="font-headline text-on-surface">{model.provider}</span>
+                    <span className={cm.cn(cm.fontFamily('headline'), cm.textColor('on-surface'))}>
+                      {model.provider}
+                    </span>
                   </div>
                 </td>
                 <td
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono tabular-nums text-right text-tertiary',
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('tertiary'),
                   )}
                 >
                   {model.context}
@@ -229,7 +305,10 @@ export function Models() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono tabular-nums text-right text-tertiary',
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('tertiary'),
                   )}
                 >
                   {model.inputCost}
@@ -238,7 +317,10 @@ export function Models() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono tabular-nums text-right text-tertiary',
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('tertiary'),
                   )}
                 >
                   {model.outputCost}
@@ -247,18 +329,26 @@ export function Models() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono tabular-nums text-right text-on-surface',
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {model.avgLatency}
                 </td>
-                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'font-mono uppercase tracking-wider rounded border bg-surface-container',
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.bgColor('surface-container'),
                       STATUS_TONE[model.status],
                     )}
                   >

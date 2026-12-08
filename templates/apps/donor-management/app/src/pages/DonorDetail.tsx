@@ -73,7 +73,7 @@ export function DonorDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('p', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('p', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -81,8 +81,15 @@ export function DonorDetail() {
   if (error || !donor) {
     return (
       <div className={cm.cn(cm.sp('p', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
-        <Link to="/donors" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.textColor('error')}>{error}</p>
+        <Link
+          to="/donors"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('donors.backToList', {}, { defaultValue: 'Back to donors' })}
         </Link>
       </div>
@@ -98,9 +105,24 @@ export function DonorDetail() {
   const methodsUsed = Array.from(new Set(donor.gifts.map((g) => g.method)))
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <nav>
-        <Link to="/donors" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/donors"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('donors.backToList', {}, { defaultValue: 'Back to donors' })}
         </Link>
       </nav>
@@ -110,11 +132,17 @@ export function DonorDetail() {
           <div>
             <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{donor.name}</h1>
             {donor.is_organization ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('donors.organizationLabel', {}, { defaultValue: 'Organization / foundation' })}
               </p>
             ) : null}
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {donor.email ?? '—'}
               {donor.phone ? ` · ${donor.phone}` : ''}
               {donor.address ? ` · ${donor.address}` : ''}
@@ -127,7 +155,9 @@ export function DonorDetail() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded-full bg-surface-container text-on-surface-variant',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(`donors.tag.${tg}`, {}, { defaultValue: tg.replace(/-/g, ' ') })}
@@ -142,7 +172,9 @@ export function DonorDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             + {t('donors.recordGift', {}, { defaultValue: 'Record gift' })}
@@ -173,7 +205,9 @@ export function DonorDetail() {
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('donors.givingHistory', {}, { defaultValue: 'Giving history' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}
+          >
             {t(
               'donors.givingHistorySubtitle',
               {},
@@ -184,7 +218,7 @@ export function DonorDetail() {
             )}
           </p>
           {donor.gifts.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('donors.noGifts', {}, { defaultValue: 'No gifts recorded yet.' })}
             </p>
           ) : (
@@ -197,12 +231,13 @@ export function DonorDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'inline-block py-1',
+                        cm.display('inline-block'),
+                        cm.sp('py', 1),
                       )}
                     >
                       {formatMoney(g.amount_cents)}
                     </Link>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {g.gift_date} · {t(`gift.method.${g.method}`, {}, { defaultValue: g.method })}{' '}
                       · {t(`gift.fund.${g.fund}`, {}, { defaultValue: g.fund })}
                       {g.campaign_name ? ` · ${g.campaign_name}` : ''}
@@ -213,7 +248,9 @@ export function DonorDetail() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.textSize('xs'),
-                          'rounded-full bg-success-container text-on-success-container',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('success-container'),
+                          cm.textColor('on-success-container'),
                         )}
                       >
                         {t('gift.receipted', {}, { defaultValue: 'receipted' })}
@@ -230,7 +267,9 @@ export function DonorDetail() {
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('donors.notes', {}, { defaultValue: 'Notes' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}
+          >
             {t(
               'donors.notesSubtitle',
               {},
@@ -254,11 +293,14 @@ export function DonorDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded-md w-full',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.w('full'),
               )}
             />
             {noteError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
                 {noteError}
               </p>
             ) : null}
@@ -270,7 +312,11 @@ export function DonorDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50 self-start',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.alignSelf('start'),
               )}
             >
               {savingNote
@@ -280,9 +326,16 @@ export function DonorDetail() {
           </form>
           <ul className={cm.stack(3)}>
             {notes.map((n) => (
-              <li key={n.id} className={cm.cn(cm.sp('pt', 3), 'border-t border-outline-variant')}>
+              <li
+                key={n.id}
+                className={cm.cn(
+                  cm.sp('pt', 3),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <p className={cm.textSize('sm')}>{n.body}</p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {n.author || '—'} · {n.created_at.slice(0, 10)}
                 </p>
               </li>
@@ -295,7 +348,7 @@ export function DonorDetail() {
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('donors.liveReceipt', {}, { defaultValue: 'Live tax receipt' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'donors.liveReceiptSubtitle',
                 {},
@@ -311,7 +364,13 @@ export function DonorDetail() {
                 data-mol-id="donor-latest-receipt"
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'rounded-lg bg-success-container text-on-success-container flex items-center justify-between gap-3',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(3),
                 )}
               >
                 <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -321,12 +380,12 @@ export function DonorDetail() {
                     { defaultValue: 'Receipt on file ({{year}} gift)' },
                   )}
                 </span>
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                   chevron_right
                 </span>
               </Link>
             ) : (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'donors.noReceiptYet',
                   {},
@@ -398,8 +457,10 @@ function ProfileRow({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
-      <dt className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{label}</dt>
-      <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-right')}>{value}</dd>
+      <dt className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{label}</dt>
+      <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textAlign('right'))}>
+        {value}
+      </dd>
     </div>
   )
 }
@@ -409,7 +470,12 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className={cm.sp('mt', 5)}>
       <dt
-        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'uppercase tracking-wider')}
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+        )}
       >
         {label}
       </dt>

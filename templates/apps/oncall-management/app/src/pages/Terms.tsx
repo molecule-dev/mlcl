@@ -97,9 +97,14 @@ export function Terms() {
     backgroundColor: 'var(--color-surface)',
     border: '1px solid var(--color-border)',
   }
-  const h2 = cm.cn('text-xl font-extrabold tracking-tight mb-2')
+  const h2 = cm.cn(
+    cm.textSize('xl'),
+    cm.fontWeight('extrabold'),
+    cm.letterSpacing('tight'),
+    cm.sp('mb', 2),
+  )
   const h2Style = { color: 'var(--color-text)' }
-  const body = 'text-sm leading-relaxed'
+  const body = cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))
   const bodyStyle = { color: muted }
 
   return (
@@ -118,14 +123,41 @@ export function Terms() {
       {/* Headline commitments */}
       <section
         data-mol-id="terms-commitments"
-        className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+        )}
       >
         {COMMITMENTS.map((item) => (
-          <div key={item.key} className={cm.cn('rounded-xl p-5 flex flex-col')} style={card}>
-            <div className={cm.cn('flex items-center gap-2 mb-2')}>
+          <div
+            key={item.key}
+            className={cm.cn(
+              cm.cornerRadius('xl'),
+              cm.sp('p', 5),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+            )}
+            style={card}
+          >
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('mb', 2),
+              )}
+            >
               <span
                 className={cm.cn(
-                  'inline-flex h-8 w-8 items-center justify-center rounded-lg shrink-0',
+                  cm.display('inline-flex'),
+                  cm.h(8),
+                  cm.w(8),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('lg'),
+                  cm.flexShrink(0),
                 )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
@@ -133,10 +165,12 @@ export function Terms() {
                 }}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>{item.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  {item.icon}
+                </span>
               </span>
               <h3
-                className={cm.cn('text-sm font-extrabold')}
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'))}
                 style={{ color: 'var(--color-text)' }}
               >
                 {t(
@@ -148,7 +182,10 @@ export function Terms() {
                 )}
               </h3>
             </div>
-            <p className={cm.cn('text-xs leading-relaxed flex-1')} style={bodyStyle}>
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.lineHeight('relaxed'), cm.flexFactor(1))}
+              style={bodyStyle}
+            >
               {t(
                 `terms.commitment.${item.key}.body` as 'terms.commitment.sla.body',
                 {},
@@ -158,7 +195,14 @@ export function Terms() {
               )}
             </p>
             <p
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mt-3')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mt', 3),
+              )}
               style={{ color: 'var(--color-severity-resolved)' }}
             >
               {t(
@@ -174,16 +218,23 @@ export function Terms() {
       </section>
 
       {/* The seven clauses */}
-      <section data-mol-id="terms-clauses" className={cm.cn('space-y-4')}>
+      <section data-mol-id="terms-clauses" className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         {CLAUSES.map((clause, i) => (
           <div
             key={clause.key}
             data-mol-id={`terms-clause-${clause.key}`}
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={card}
           >
             <p
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-1')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 1),
+              )}
               style={{ color: 'var(--color-primary)' }}
             >
               {t(

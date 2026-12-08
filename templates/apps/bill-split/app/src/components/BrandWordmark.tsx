@@ -36,20 +36,26 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tileShape = size === 'lg' ? 'h-10 w-10 rounded-xl shadow-md' : 'h-8 w-8 rounded-lg'
-  const iconSize = size === 'lg' ? 'text-2xl' : 'text-lg'
+  const tileShape =
+    size === 'lg'
+      ? cm.cn(cm.h(10), cm.w(10), cm.cornerRadius('xl'), cm.shadow('md'))
+      : cm.cn(cm.h(8), cm.w(8), cm.cornerRadius('lg'))
+  const iconSize = size === 'lg' ? cm.textSize('2xl') : cm.textSize('lg')
   const textSize =
     size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('xl') : cm.textSize('lg')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-primary text-on-primary shrink-0 transition-transform',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.flexShrink(0),
+          cm.transition('transform'),
           tileShape,
         )}
       >
@@ -60,12 +66,14 @@ export function BrandWordmark({
           call_split
         </span>
       </span>
-      <span className={cm.cn(cm.flex({ direction: 'col' }), 'whitespace-nowrap')}>
+      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.whiteSpace('nowrap'))}>
         <span
           className={cm.cn(
             textSize,
             cm.fontWeight('bold'),
-            'tracking-tight font-extrabold text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {APP_NAME}
@@ -75,7 +83,9 @@ export function BrandWordmark({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('app.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -86,7 +96,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'shrink-0')}>
+    <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexShrink(0))}>
       {mark}
     </Link>
   )

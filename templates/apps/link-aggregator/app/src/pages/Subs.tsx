@@ -135,10 +135,19 @@ export function Subs() {
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
           cm.roundedFull,
-          'bg-surface-container-low border border-outline-variant/30 focus-within:border-primary',
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
         )}
       >
-        <span className={'material-symbols-outlined text-base text-on-surface-variant'}>
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           search
         </span>
         <input
@@ -149,22 +158,31 @@ export function Subs() {
           className={cm.cn(
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'flex-1 bg-transparent outline-none text-on-surface',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.outline('none'),
+            cm.textColor('on-surface'),
           )}
         />
       </section>
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'md' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         {loading && filtered.length === 0 ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 8), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
             {t('subs.loading', {}, { defaultValue: 'Gathering subs\u2026' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 8), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 8), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : filtered.length === 0 ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 8), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
             {t('subs.empty', {}, { defaultValue: 'No subs yet \u2014 be the first to start one.' })}
           </p>
         ) : (

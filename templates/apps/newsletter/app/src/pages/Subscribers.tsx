@@ -155,7 +155,16 @@ function Subscribers() {
   return (
     // Chrome (sidebar/topbar/drawer) comes from StudioLayout; this is content
     // only — padding stays inside the page.
-    <div className={cm.cn('px-4 pt-6 md:px-12 md:pt-10 pb-16', 'max-w-[1200px]')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('px', 12),
+        cm.when({ from: 'md' }).sp('pt', 10),
+        cm.sp('pb', 16),
+        cm.maxW({ px: 1200 }),
+      )}
+    >
       <div className={cm.stack(8)}>
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
           <div>
@@ -163,12 +172,13 @@ function Subscribers() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                "font-['Newsreader'] text-on-background",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-background'),
               )}
             >
               {t('subscribers.title', {}, { defaultValue: 'Subscribers' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'subscribers.subhead',
                 { count: total },
@@ -184,13 +194,20 @@ function Subscribers() {
         <form
           data-mol-id="subscribers-add-form"
           className={cm.cn(
-            'flex flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('stretch'),
+            cm.gap(2),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.when({ from: 'md' }).gap(4),
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
           )}
           onSubmit={(e) => void handleAdd(e)}
         >
-          <label htmlFor="add-subscriber-email" className="sr-only">
+          <label htmlFor="add-subscriber-email" className={cm.srOnly}>
             {t('subscribers.emailLabel', {}, { defaultValue: 'Email address' })}
           </label>
           <input
@@ -202,7 +219,13 @@ function Subscribers() {
               cm.flex1,
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'min-w-[240px] rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary outline-none',
+              cm.minW({ px: 240 }),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
               cm.textSize('sm'),
             )}
             placeholder={t(
@@ -213,7 +236,7 @@ function Subscribers() {
             value={addEmail}
             onChange={(e) => setAddEmail(e.target.value)}
           />
-          <label htmlFor="add-subscriber-tier" className="sr-only">
+          <label htmlFor="add-subscriber-tier" className={cm.srOnly}>
             {t('subscribers.tierLabel', {}, { defaultValue: 'Tier' })}
           </label>
           <select
@@ -222,7 +245,10 @@ function Subscribers() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-lg bg-surface-container-lowest border border-outline-variant',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
               cm.textSize('sm'),
             )}
             value={addTier}
@@ -241,13 +267,19 @@ function Subscribers() {
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('subscribers.add', {}, { defaultValue: 'Add subscriber' })}
           </button>
           {addMessage && (
-            <span role="status" className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span
+              role="status"
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+            >
               {addMessage}
             </span>
           )}
@@ -256,7 +288,13 @@ function Subscribers() {
         {/* Filters */}
         <div
           data-mol-id="subscribers-filters"
-          className={cm.cn('flex flex-wrap items-center gap-2 md:gap-3')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ from: 'md' }).gap(3),
+          )}
         >
           {STATUS_FILTERS.map((filter) => (
             <button
@@ -271,8 +309,12 @@ function Subscribers() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 statusFilter === filter
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               onClick={() => {
                 setStatusFilter(filter)
@@ -288,7 +330,10 @@ function Subscribers() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-lg bg-surface-container border border-transparent',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('transparent'),
               cm.textSize('sm'),
             )}
             value={tierFilter}
@@ -303,7 +348,7 @@ function Subscribers() {
             <option value="free">{t('subscribers.freeTier', {}, { defaultValue: 'Free' })}</option>
             <option value="paid">{t('subscribers.paidTier', {}, { defaultValue: 'Paid' })}</option>
           </select>
-          <label htmlFor="subscriber-search" className="sr-only">
+          <label htmlFor="subscriber-search" className={cm.srOnly}>
             {t('common.search', {}, { defaultValue: 'Search' })}
           </label>
           <input
@@ -313,7 +358,10 @@ function Subscribers() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-surface-container-lowest border border-outline-variant',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
               cm.textSize('sm'),
             )}
             placeholder={t(
@@ -333,7 +381,12 @@ function Subscribers() {
               overflow-x-auto wrapper on phones instead of crushing every
               cell to one character per line. */}
         <div
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface-container-lowest overflow-x-auto')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('auto', 'x'),
+          )}
         >
           {loading ? (
             <p
@@ -341,7 +394,7 @@ function Subscribers() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.loading', {}, { defaultValue: 'Loading...' })}
@@ -351,7 +404,9 @@ function Subscribers() {
               role="alert"
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg bg-error-container text-on-error-container',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
                 cm.textSize('sm'),
               )}
             >
@@ -364,36 +419,80 @@ function Subscribers() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('subscribers.none', {}, { defaultValue: 'No subscribers match this view.' })}
             </p>
           ) : (
-            <table className={cm.cn(cm.w('full'), cm.textSize('sm'), 'min-w-[640px]')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'), cm.minW({ px: 640 }))}>
               <thead>
                 <tr
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <th scope="col" className={cm.cn(cm.sp('pb', 3), 'text-left font-semibold')}>
+                  <th
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('pb', 3),
+                      cm.textAlign('left'),
+                      cm.fontWeight('semibold'),
+                    )}
+                  >
                     {t('subscribers.emailColumn', {}, { defaultValue: 'Email' })}
                   </th>
-                  <th scope="col" className={cm.cn(cm.sp('pb', 3), 'text-left font-semibold')}>
+                  <th
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('pb', 3),
+                      cm.textAlign('left'),
+                      cm.fontWeight('semibold'),
+                    )}
+                  >
                     {t('subscribers.statusColumn', {}, { defaultValue: 'Status' })}
                   </th>
-                  <th scope="col" className={cm.cn(cm.sp('pb', 3), 'text-left font-semibold')}>
+                  <th
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('pb', 3),
+                      cm.textAlign('left'),
+                      cm.fontWeight('semibold'),
+                    )}
+                  >
                     {t('subscribers.tierColumn', {}, { defaultValue: 'Tier' })}
                   </th>
-                  <th scope="col" className={cm.cn(cm.sp('pb', 3), 'text-left font-semibold')}>
+                  <th
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('pb', 3),
+                      cm.textAlign('left'),
+                      cm.fontWeight('semibold'),
+                    )}
+                  >
                     {t('subscribers.sourceColumn', {}, { defaultValue: 'Source' })}
                   </th>
-                  <th scope="col" className={cm.cn(cm.sp('pb', 3), 'text-left font-semibold')}>
+                  <th
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('pb', 3),
+                      cm.textAlign('left'),
+                      cm.fontWeight('semibold'),
+                    )}
+                  >
                     {t('subscribers.subscribedAtColumn', {}, { defaultValue: 'Subscribed' })}
                   </th>
-                  <th scope="col" className={cm.cn(cm.sp('pb', 3), 'text-right font-semibold')}>
+                  <th
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('pb', 3),
+                      cm.textAlign('right'),
+                      cm.fontWeight('semibold'),
+                    )}
+                  >
                     {t('subscribers.actionsColumn', {}, { defaultValue: 'Actions' })}
                   </th>
                 </tr>
@@ -403,9 +502,14 @@ function Subscribers() {
                   <tr
                     key={subscriber.id}
                     data-mol-id={`subscriber-row-${subscriber.id}`}
-                    className="border-t border-outline-variant/20"
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 20),
+                    )}
                   >
-                    <td className={cm.cn(cm.sp('py', 3), 'text-on-surface')}>{subscriber.email}</td>
+                    <td className={cm.cn(cm.sp('py', 3), cm.textColor('on-surface'))}>
+                      {subscriber.email}
+                    </td>
                     <td className={cm.sp('py', 3)}>
                       <span
                         data-mol-id={`subscriber-status-${subscriber.id}`}
@@ -416,10 +520,19 @@ function Subscribers() {
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
                           subscriber.status === 'subscribed'
-                            ? 'bg-primary-container text-on-primary-container'
+                            ? cm.cn(
+                                cm.bgColor('primary-container'),
+                                cm.textColor('on-primary-container'),
+                              )
                             : subscriber.status === 'pending'
-                              ? 'bg-secondary-container text-on-secondary-container'
-                              : 'bg-error-container text-on-error-container',
+                              ? cm.cn(
+                                  cm.bgColor('secondary-container'),
+                                  cm.textColor('on-secondary-container'),
+                                )
+                              : cm.cn(
+                                  cm.bgColor('error-container'),
+                                  cm.textColor('on-error-container'),
+                                ),
                         )}
                       >
                         {t(
@@ -429,7 +542,7 @@ function Subscribers() {
                         )}
                       </span>
                     </td>
-                    <td className={cm.cn(cm.sp('py', 3), 'text-on-surface-variant')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.textColor('on-surface-variant'))}>
                       {t(
                         subscriber.tier === 'paid'
                           ? 'subscribers.paidTier'
@@ -440,10 +553,10 @@ function Subscribers() {
                         { defaultValue: subscriber.tier === 'paid' ? 'Paid' : 'Free' },
                       )}
                     </td>
-                    <td className={cm.cn(cm.sp('py', 3), 'text-on-surface-variant')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.textColor('on-surface-variant'))}>
                       {subscriber.source ?? '—'}
                     </td>
-                    <td className={cm.cn(cm.sp('py', 3), 'text-on-surface-variant')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.textColor('on-surface-variant'))}>
                       {(subscriber.subscribed_at ?? subscriber.created_at ?? '')
                         ? new Date(
                             subscriber.subscribed_at ?? subscriber.created_at ?? '',
@@ -456,7 +569,10 @@ function Subscribers() {
                     </td>
                     <td className={cm.cn(cm.sp('py', 3), cm.textRight)}>
                       <span
-                        className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'justify-end')}
+                        className={cm.cn(
+                          cm.flex({ align: 'center', gap: 'md' }),
+                          cm.justifyContent('end'),
+                        )}
                       >
                         {subscriber.status === 'subscribed' ? (
                           <button
@@ -464,8 +580,10 @@ function Subscribers() {
                             data-mol-id={`subscriber-unsubscribe-${subscriber.id}`}
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'px-2 py-1.5',
-                              'text-on-surface-variant hover:text-error',
+                              cm.sp('px', 2),
+                              cm.sp('py', 1.5),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).textColor('error'),
                             )}
                             onClick={() => void handleStatusChange(subscriber, 'unsubscribed')}
                           >
@@ -477,8 +595,10 @@ function Subscribers() {
                             data-mol-id={`subscriber-resubscribe-${subscriber.id}`}
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'px-2 py-1.5',
-                              'text-primary hover:underline',
+                              cm.sp('px', 2),
+                              cm.sp('py', 1.5),
+                              cm.textColor('primary'),
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
                             )}
                             onClick={() => void handleStatusChange(subscriber, 'subscribed')}
                           >

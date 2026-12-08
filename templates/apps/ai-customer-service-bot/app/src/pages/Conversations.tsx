@@ -160,22 +160,25 @@ function Conversations() {
     <RapportLayout bare>
       <div
         data-mol-id="page-conversations"
-        className={cm.cn(cm.flex(), cm.h('full'), 'overflow-hidden')}
+        className={cm.cn(cm.flex(), cm.h('full'), cm.overflow('hidden'))}
       >
         <aside
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             cm.w('full'),
-            'xl:w-[360px]',
+            cm.when({ from: 'xl' }).w({ px: 360 }),
             cm.h('full'),
-            'border-r border-outline-variant/30 bg-surface-container-lowest',
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <div
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ direction: 'col', gap: 4 }),
-              'border-b border-outline-variant/30',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
@@ -183,7 +186,8 @@ function Conversations() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xl'),
-                  'tracking-tight text-on-background',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-background'),
                 )}
               >
                 {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
@@ -196,16 +200,33 @@ function Conversations() {
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
                   cm.touchTargetCompact,
-                  'rounded-full bg-primary text-on-primary px-3 py-1.5 hover:scale-[1.02] transition-transform',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                  cm.transition('transform'),
                 )}
                 onClick={() => setShowNew((s) => !s)}
               >
-                <span className="material-symbols-outlined text-base">add</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
                 {t('status.new', {}, { defaultValue: 'New' })}
               </button>
             </div>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg pointer-events-none">
+            <div className={cm.position('relative')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('left', 3),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('outline'),
+                  cm.textSize('lg'),
+                  cm.pointerEvents('none'),
+                )}
+              >
                 search
               </span>
               <input
@@ -223,13 +244,19 @@ function Conversations() {
                   cm.sp('pr', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-full bg-surface-container-low focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
+                  cm.transition('all'),
                 )}
                 type="search"
               />
             </div>
             <div
-              className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')}
+              className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}
               data-mol-id="conversations-filters"
             >
               {FILTERS.map((f) => {
@@ -244,10 +271,17 @@ function Conversations() {
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
                       cm.touchTargetCompact,
-                      'rounded-full px-3 py-1 transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.transition('colors'),
                       active
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                   >
                     {t(f.labelKey, {}, { defaultValue: f.labelDefault })}
@@ -263,7 +297,9 @@ function Conversations() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ direction: 'col', gap: 3 }),
-                'border-b border-outline-variant/30 bg-surface-container-low',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
               )}
             >
               <input
@@ -280,7 +316,12 @@ function Conversations() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container-lowest border border-outline-variant/40 outline-none focus:border-primary',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
               />
               <textarea
@@ -298,7 +339,13 @@ function Conversations() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container-lowest border border-outline-variant/40 outline-none focus:border-primary resize-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.resize('none'),
                 )}
               />
               <div className={cm.cn(cm.flex({ gap: 2 }))}>
@@ -310,7 +357,11 @@ function Conversations() {
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
                     cm.touchTargetCompact,
-                    'rounded-full bg-primary text-on-primary px-4 py-2',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
                   )}
                 >
                   {creating
@@ -325,7 +376,11 @@ function Conversations() {
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
                     cm.touchTargetCompact,
-                    'rounded-full bg-surface-container-low text-on-surface px-4 py-2',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -333,11 +388,11 @@ function Conversations() {
               </div>
             </form>
           )}
-          <div className={cm.cn(cm.flex1, cm.stack(1), cm.sp('p', 2), 'overflow-y-auto')}>
+          <div className={cm.cn(cm.flex1, cm.stack(1), cm.sp('p', 2), cm.overflow('auto', 'y'))}>
             {loading ? (
               <div
                 data-mol-id="conversations-loading"
-                className={cm.cn(cm.textCenter, cm.sp('p', 6), 'text-on-surface-variant')}
+                className={cm.cn(cm.textCenter, cm.sp('p', 6), cm.textColor('on-surface-variant'))}
               >
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </div>
@@ -345,7 +400,7 @@ function Conversations() {
               <div
                 data-mol-id="conversations-error"
                 role="alert"
-                className={cm.cn(cm.textCenter, cm.sp('p', 6), 'text-error')}
+                className={cm.cn(cm.textCenter, cm.sp('p', 6), cm.textColor('error'))}
               >
                 {error}
               </div>
@@ -356,7 +411,7 @@ function Conversations() {
                   cm.textCenter,
                   cm.sp('p', 8),
                   cm.flex({ direction: 'col', gap: 2 }),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span>
@@ -393,8 +448,10 @@ function Conversations() {
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
             cm.flex1,
             cm.sp('p', 12),
-            'hidden xl:flex',
-            'bg-[var(--color-bg-sidebar)] text-center',
+            cm.display('hidden'),
+            cm.when({ from: 'xl' }).display('flex'),
+            cm.bgColor({ var: '--color-bg-sidebar' }),
+            cm.textAlign('center'),
           )}
         >
           <div
@@ -403,17 +460,21 @@ function Conversations() {
               cm.w(20),
               cm.h(20),
               cm.roundedFull,
-              'bg-primary/10 mb-6',
+              cm.bgColor('primary', 10),
+              cm.sp('mb', 6),
             )}
           >
-            <span className="material-symbols-outlined text-primary text-4xl">forum</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('4xl'))}>
+              forum
+            </span>
           </div>
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('2xl'),
               cm.sp('mb', 2),
-              'tracking-tight text-on-background',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-background'),
             )}
           >
             {t(
@@ -423,7 +484,12 @@ function Conversations() {
             )}
           </h3>
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md leading-relaxed')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.lineHeight('relaxed'),
+            )}
           >
             {t(
               'conversations.emptyBody',
@@ -442,7 +508,12 @@ function Conversations() {
             cm.w('[300px]'),
             cm.h('full'),
             cm.sp('p', 5),
-            'hidden xl:flex border-l border-outline-variant/30 bg-surface-container-lowest overflow-y-auto',
+            cm.display('hidden'),
+            cm.when({ from: 'xl' }).display('flex'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('auto', 'y'),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
@@ -450,7 +521,9 @@ function Conversations() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'tracking-widest uppercase text-on-surface-variant',
+                cm.letterSpacing('widest'),
+                cm.textTransform('uppercase'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('conversations.context.queue', {}, { defaultValue: 'Queue health' })}
@@ -458,11 +531,16 @@ function Conversations() {
             <div className={cm.cn(cm.flex({ align: 'baseline', gap: 2 }))}>
               <span
                 data-mol-id="conversations-total"
-                className={cm.cn(cm.fontWeight('bold'), 'text-4xl text-on-surface tracking-tight')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('4xl'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {counts.active + counts.pending + counts.escalated}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('conversations.context.openThreads', {}, { defaultValue: 'open threads' })}
               </span>
             </div>
@@ -472,7 +550,9 @@ function Conversations() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'tracking-widest uppercase text-on-surface-variant',
+                cm.letterSpacing('widest'),
+                cm.textTransform('uppercase'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('conversations.context.byStatus', {}, { defaultValue: 'By status' })}
@@ -485,7 +565,8 @@ function Conversations() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface tabular-nums',
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {counts[s]}
@@ -498,7 +579,9 @@ function Conversations() {
             to="/knowledge"
             className={cm.cn(
               cm.textSize('xs'),
-              'text-primary hover:text-primary-container transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('conversations.context.kbLink', {}, { defaultValue: 'Browse knowledge base →' })}

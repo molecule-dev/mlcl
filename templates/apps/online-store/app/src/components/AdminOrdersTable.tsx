@@ -23,13 +23,39 @@ import { unpackListPayload } from '../utils/httpUnpack.js'
 import AdminOrdersPagination from './AdminOrdersPagination.js'
 
 const STATUS_STYLES: Record<string, string> = {
-  delivered: 'bg-success-light text-success',
-  shipped: 'bg-blue-100 text-blue-700',
-  processing: 'bg-warning-light text-warning',
-  confirmed: 'bg-purple-100 text-purple-700',
-  pending: 'bg-surface-secondary text-foreground-secondary',
-  cancelled: 'bg-error-light text-error',
-  refunded: 'bg-rose-100 text-error',
+  get delivered() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get shipped() {
+    return getClassMap().cn(getClassMap().bgColor('blue-100'), getClassMap().textColor('blue-700'))
+  },
+  get processing() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get confirmed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('purple-100'),
+      getClassMap().textColor('purple-700'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground-secondary'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get refunded() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
 }
 
 interface OrderRow {
@@ -128,7 +154,8 @@ function AdminOrdersTable() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'text-success hover:underline',
+            cm.textColor('success'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
           to={`/orders/${o.id}`}
         >
@@ -139,19 +166,24 @@ function AdminOrdersTable() {
     {
       id: 'customer',
       header: t('nav.customer', {}, { defaultValue: 'Customer' }),
-      className: cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground'),
+      className: cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('foreground')),
       render: (o) => o.customer_name || '—',
     },
     {
       id: 'date',
       header: t('form.date', {}, { defaultValue: 'Date' }),
-      className: cm.cn(cm.textSize('sm'), 'text-foreground-secondary'),
+      className: cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary')),
       render: (o) => fmtDate(o.created_at),
     },
     {
       id: 'total',
       header: t('nav.total', {}, { defaultValue: 'Total' }),
-      className: cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-foreground tabular-nums'),
+      className: cm.cn(
+        cm.textSize('sm'),
+        cm.fontWeight('bold'),
+        cm.textColor('foreground'),
+        cm.tabularNumbers,
+      ),
       render: (o) => fmtMoney(Number(o.total ?? 0), o.currency),
     },
     {
@@ -159,14 +191,18 @@ function AdminOrdersTable() {
       header: t('nav.status', {}, { defaultValue: 'Status' }),
       render: (o) => {
         const status = String(o.status || '').toLowerCase()
-        const cls = STATUS_STYLES[status] ?? 'bg-surface-secondary text-foreground-secondary'
+        const cls =
+          STATUS_STYLES[status] ??
+          cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground-secondary'))
         return (
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.roundedFull,
               cm.sp('py', 1),
-              `px-2.5 text-[11px] uppercase ${cls}`,
+              [cm.sp('px', 2.5), cm.textSize({ px: 11 }), cm.textTransform('uppercase'), cls].join(
+                ' ',
+              ),
             )}
           >
             {t(`common.status.${status}`, {}, { defaultValue: status })}
@@ -195,7 +231,10 @@ function AdminOrdersTable() {
   ]
 
   const emptyState = (
-    <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')} data-mol-id="orders-empty">
+    <p
+      className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}
+      data-mol-id="orders-empty"
+    >
       {t(
         'adminOrdersTable.empty',
         {},

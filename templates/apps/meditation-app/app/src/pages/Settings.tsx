@@ -97,7 +97,7 @@ export function Settings() {
         />
         <div
           data-testid="settings-loading"
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -120,7 +120,9 @@ export function Settings() {
               data-testid="settings-saving"
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-widest',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
@@ -128,7 +130,12 @@ export function Settings() {
           ) : saved ? (
             <span
               data-testid="settings-saved"
-              className={cm.cn(cm.textSize('xs'), 'text-primary uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
             >
               {t('common.saved', {}, { defaultValue: 'Saved' })}
             </span>
@@ -139,7 +146,13 @@ export function Settings() {
       {error ? (
         <div
           data-testid="settings-error"
-          className={cm.cn(cm.sp('p', 4), 'rounded-2xl border border-error text-error')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+          )}
         >
           {error}
         </div>
@@ -157,7 +170,12 @@ export function Settings() {
         >
           <div
             data-testid="settings-voice-grid"
-            className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-2')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+              cm.gap(2),
+            )}
           >
             {VOICES.map((v) => {
               const active = prefs.voice === v.key
@@ -170,16 +188,27 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('p', 4),
-                    'rounded-xl text-left transition-colors border',
+                    cm.cornerRadius('xl'),
+                    cm.textAlign('left'),
+                    cm.transition('colors'),
+                    cm.borderWidth(),
                     active
-                      ? 'bg-primary-container border-primary/40 text-on-primary-container'
-                      : 'bg-surface border-outline hover:border-primary/40',
+                      ? cm.cn(
+                          cm.bgColor('primary-container'),
+                          cm.borderColor('primary', undefined, 40),
+                          cm.textColor('on-primary-container'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface'),
+                          cm.borderColor('outline'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        ),
                   )}
                 >
-                  <span className={cm.cn(cm.fontWeight('bold'), 'text-base')}>
+                  <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'))}>
                     {t(`stillpoint.settings.voice.${v.key}`, {}, { defaultValue: v.defaultLabel })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(`stillpoint.settings.voiceTone.${v.key}`, {}, { defaultValue: v.tone })}
                   </span>
                 </button>
@@ -201,7 +230,7 @@ export function Settings() {
             { defaultValue: 'Used when you tap "Begin" without choosing a duration.' },
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             {DURATIONS.map((d) => {
               const active = prefs.default_duration_minutes === d
               return (
@@ -215,10 +244,15 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-full transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'bg-surface-container-low text-on-surface-variant hover:bg-primary-container/60',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('primary-container', 60),
+                        ),
                   )}
                 >
                   {t('common.minutesMin', { minutes: d }, { defaultValue: '{{minutes}} min' })}
@@ -237,7 +271,7 @@ export function Settings() {
             { defaultValue: 'A target to nudge — not punish.' },
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             {WEEKLY_GOALS.map((g) => {
               const active = prefs.weekly_goal_minutes === g
               return (
@@ -251,10 +285,15 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-full transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-accent text-on-accent shadow-sm'
-                      : 'bg-surface-container-low text-on-surface-variant hover:bg-accent-container/60',
+                      ? cm.cn(cm.bgColor('accent'), cm.textColor('on-accent'), cm.shadow('sm'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          'hover:bg-accent-container/60',
+                        ),
                   )}
                 >
                   {t(
@@ -277,17 +316,26 @@ export function Settings() {
             { defaultValue: 'A gentle nudge at the same time each day.' },
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
-            <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
+            <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
               <input
                 type="checkbox"
                 data-testid="settings-reminder-enabled"
                 checked={prefs.reminder_enabled}
                 onChange={(e) => void persist({ reminder_enabled: e.target.checked })}
-                className={cm.cn('w-5 h-5 accent-primary rounded')}
+                className={cm.cn(
+                  cm.w(5),
+                  cm.h(5),
+                  cm.accentColor('primary'),
+                  cm.cornerRadius('default'),
+                )}
               />
               <span
-                className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t(
                   'stillpoint.settings.reminderEnable',
@@ -306,7 +354,16 @@ export function Settings() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'bg-surface rounded-xl border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors disabled:opacity-50',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             />
           </div>
@@ -325,16 +382,25 @@ export function Settings() {
             { defaultValue: 'Keep going automatically when a course session ends.' },
           )}
         >
-          <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+          <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
             <input
               type="checkbox"
               data-testid="settings-autoplay"
               checked={prefs.autoplay_next}
               onChange={(e) => void persist({ autoplay_next: e.target.checked })}
-              className={cm.cn('w-5 h-5 accent-primary rounded')}
+              className={cm.cn(
+                cm.w(5),
+                cm.h(5),
+                cm.accentColor('primary'),
+                cm.cornerRadius('default'),
+              )}
             />
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(
                 'stillpoint.settings.autoplayEnable',
@@ -385,7 +451,11 @@ function SettingsSection({ icon, title, body, children }: SettingsSectionProps) 
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline/30',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline', undefined, 30),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }))}>
@@ -393,18 +463,33 @@ function SettingsSection({ icon, title, body, children }: SettingsSectionProps) 
           aria-hidden="true"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'material-symbols-outlined text-primary bg-primary-container rounded-xl shrink-0',
+            cm.iconGlyphFont,
+            cm.textColor('primary'),
+            cm.bgColor('primary-container'),
+            cm.cornerRadius('xl'),
+            cm.flexShrink(0),
           )}
           style={{ width: 44, height: 44, fontVariationSettings: "'FILL' 1" }}
         >
           {icon}
         </span>
-        <div className={cm.cn('flex-1 min-w-0')}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface tracking-tight')}>
+        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {title}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>{body}</p>
-          <div className={cm.cn('mt-4')}>{children}</div>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
+            {body}
+          </p>
+          <div className={cm.cn(cm.sp('mt', 4))}>{children}</div>
         </div>
       </div>
     </section>

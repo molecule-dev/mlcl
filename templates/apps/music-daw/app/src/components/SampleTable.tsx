@@ -36,11 +36,21 @@ const COVER_GRADIENTS = [
 ]
 
 const CATEGORY_COLOR: Record<string, string> = {
-  drums: 'text-rose-400',
-  bass: 'text-amber-400',
-  synth: 'text-violet-400',
-  vocal: 'text-cyan-400',
-  fx: 'text-emerald-400',
+  get drums() {
+    return getClassMap().textColor('rose-400')
+  },
+  get bass() {
+    return getClassMap().textColor('amber-400')
+  },
+  get synth() {
+    return getClassMap().textColor('violet-400')
+  },
+  get vocal() {
+    return getClassMap().textColor('cyan-400')
+  },
+  get fx() {
+    return getClassMap().textColor('emerald-400')
+  },
 }
 
 function fmtDuration(s: number): string {
@@ -66,37 +76,84 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
 
   if (samples.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('sampleTable.empty', {}, { defaultValue: 'No samples in this section yet.' })}
       </p>
     )
   }
 
   return (
-    <div className={cm.cn('overflow-hidden rounded-2xl bg-surface-container-lowest')}>
+    <div
+      className={cm.cn(
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+      )}
+    >
       <div
         className={cm.cn(
-          'hidden md:flex items-center gap-4 px-4 py-3 border-b border-outline-variant text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.alignItems('center'),
+          cm.gap(4),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <span className={cm.cn('w-10 shrink-0')} aria-hidden="true" />
-        <span className={cm.cn('flex-1 min-w-0')}>
+        <span className={cm.cn(cm.w(10), cm.flexShrink(0))} aria-hidden="true" />
+        <span className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
           {t('sampleTable.colName', {}, { defaultValue: 'Sample' })}
         </span>
-        <span className={cm.cn('hidden lg:block w-32 shrink-0')}>
+        <span
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+            cm.w(32),
+            cm.flexShrink(0),
+          )}
+        >
           {t('sampleTable.colPack', {}, { defaultValue: 'Pack' })}
         </span>
-        <span className={cm.cn('hidden lg:block w-20 shrink-0')}>
+        <span
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+            cm.w(20),
+            cm.flexShrink(0),
+          )}
+        >
           {t('sampleTable.colKey', {}, { defaultValue: 'Key' })}
         </span>
         {showBpm && (
-          <span className={cm.cn('hidden md:block w-20 shrink-0 tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+              cm.w(20),
+              cm.flexShrink(0),
+              cm.tabularNumbers,
+            )}
+          >
             {t('sampleTable.colBpm', {}, { defaultValue: 'BPM' })}
           </span>
         )}
-        <span className={cm.cn('w-16 shrink-0 text-right')}>
+        <span className={cm.cn(cm.w(16), cm.flexShrink(0), cm.textAlign('right'))}>
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             schedule
@@ -104,23 +161,38 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
         </span>
       </div>
 
-      <ul className={cm.cn('divide-y divide-outline-variant/50')}>
+      <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
         {samples.map((s) => {
           const gradient = COVER_GRADIENTS[s.cover_index % COVER_GRADIENTS.length]
           const isPreviewing = previewId === s.id
-          const categoryColor = CATEGORY_COLOR[s.category] ?? 'text-primary'
+          const categoryColor = CATEGORY_COLOR[s.category] ?? cm.textColor('primary')
           return (
             <li
               key={s.id}
               className={cm.cn(
-                'group flex items-center gap-4 px-4 py-3 hover:bg-surface-container transition-colors',
-                isPreviewing ? 'bg-surface-container/40' : '',
+                'group',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(4),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                isPreviewing ? cm.bgColor('surface-container', 40) : '',
               )}
             >
               <Link
                 to={`/samples/${s.id}`}
                 className={cm.cn(
-                  'w-10 h-10 rounded-md shrink-0 flex items-center justify-center relative shadow',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('md'),
+                  cm.flexShrink(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.position('relative'),
+                  cm.shadow(),
                 )}
                 style={{ background: gradient }}
                 aria-label={t(
@@ -131,14 +203,21 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-[18px] text-white/70 group-hover:hidden',
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 18 }),
+                    cm.textColor('white', 70),
+                    cm.when({ group: 'hover' }).display('hidden'),
                   )}
                 >
                   graphic_eq
                 </span>
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-[20px] text-white hidden group-hover:inline',
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 20 }),
+                    cm.textColor('white'),
+                    cm.display('hidden'),
+                    cm.when({ group: 'hover' }).display('inline'),
                   )}
                 >
                   play_arrow
@@ -146,35 +225,58 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
                 {isPreviewing && (
                   <span
                     className={cm.cn(
-                      'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary animate-pulse',
+                      cm.position('absolute'),
+                      cm.offset('top', -1),
+                      cm.offset('right', -1),
+                      cm.w(2.5),
+                      cm.h(2.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.animation('pulse'),
                     )}
                     aria-hidden="true"
                   />
                 )}
               </Link>
-              <div className={cm.cn('flex-1 min-w-0')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                 <Link
                   to={`/samples/${s.id}`}
                   className={cm.cn(
-                    'text-sm font-semibold truncate block',
-                    isPreviewing ? 'text-primary' : 'text-on-surface',
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textTruncate,
+                    cm.display('block'),
+                    isPreviewing ? cm.textColor('primary') : cm.textColor('on-surface'),
                   )}
                 >
                   {s.name}
                 </Link>
                 <p
                   className={cm.cn(
-                    'text-[11px] truncate',
+                    cm.textSize({ px: 11 }),
+                    cm.textTruncate,
                     categoryColor,
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {s.category}
                   {s.is_loop && (
                     <span
                       className={cm.cn(
-                        'ml-2 inline-flex items-center px-1.5 py-px rounded text-[9px] font-black uppercase tracking-widest bg-surface-container text-on-surface-variant',
+                        cm.sp('ml', 2),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.sp('px', 1.5),
+                        cm.sp('py', { px: 1 }),
+                        cm.cornerRadius('default'),
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('sampleTable.loopBadge', {}, { defaultValue: 'Loop' })}
@@ -184,14 +286,27 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
               </div>
               <span
                 className={cm.cn(
-                  'hidden lg:block w-32 shrink-0 truncate text-sm text-on-surface-variant',
+                  cm.display('hidden'),
+                  cm.when({ from: 'lg' }).display('block'),
+                  cm.w(32),
+                  cm.flexShrink(0),
+                  cm.textTruncate,
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {s.pack}
               </span>
               <span
                 className={cm.cn(
-                  'hidden lg:block w-20 shrink-0 text-sm font-mono tabular-nums text-on-surface',
+                  cm.display('hidden'),
+                  cm.when({ from: 'lg' }).display('block'),
+                  cm.w(20),
+                  cm.flexShrink(0),
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
                 )}
               >
                 {s.key}
@@ -199,7 +314,14 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
               {showBpm && (
                 <span
                   className={cm.cn(
-                    'hidden md:block w-20 shrink-0 text-sm font-mono tabular-nums text-on-surface-variant',
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('block'),
+                    cm.w(20),
+                    cm.flexShrink(0),
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {s.bpm}
@@ -207,7 +329,13 @@ export function SampleTable({ samples, previewId, showBpm = true }: SampleTableP
               )}
               <span
                 className={cm.cn(
-                  'w-16 shrink-0 text-right text-xs text-on-surface-variant font-mono tabular-nums',
+                  cm.w(16),
+                  cm.flexShrink(0),
+                  cm.textAlign('right'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
                 )}
               >
                 {fmtDuration(s.duration_seconds)}

@@ -264,7 +264,10 @@ export function Comments() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')} data-testid="comments-root">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
+      data-testid="comments-root"
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <Link
@@ -272,7 +275,8 @@ export function Comments() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             ← {t('comments.backToDoc', {}, { defaultValue: 'Back to manuscript' })}
@@ -282,12 +286,14 @@ export function Comments() {
               cm.sp('mt', 2),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {doc?.title ?? t('comments.heading', {}, { defaultValue: 'Comment threads' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'comments.subtitle',
               { open: openCount, resolved: resolvedCount },
@@ -302,7 +308,10 @@ export function Comments() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -328,7 +337,12 @@ export function Comments() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-full border border-outline-variant bg-surface-container-lowest focus:border-primary focus:outline-none',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
           )}
           data-testid="comments-new-body"
         />
@@ -340,7 +354,10 @@ export function Comments() {
             cm.sp('py', 2),
             cm.fontWeight('extrabold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-white shadow-sm',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.shadow('sm'),
           )}
           data-testid="comments-new-submit"
         >
@@ -364,10 +381,15 @@ export function Comments() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               data-testid={`comments-filter-${opt}`}
             >
@@ -382,19 +404,28 @@ export function Comments() {
       </nav>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('comments.loading', {}, { defaultValue: 'Loading threads…' })}
         </p>
       ) : (
-        <ol className={cm.cn('space-y-4')} data-testid="comments-list">
+        <ol className={cm.cn(cm.spaceBetween(4, 'vertical'))} data-testid="comments-list">
           {filtered.map(({ root, replies }) => (
             <li
               key={root.id}
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.accentCard({ tone: root.is_resolved ? 'success' : 'warning' }),
-                'rounded-2xl ring-1 ring-outline-variant',
-                root.is_resolved ? 'bg-success/5' : 'bg-warning/5',
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('outline-variant'),
+                root.is_resolved ? cm.bgColor('success', 5) : cm.bgColor('warning', 5),
               )}
               data-testid={`comments-thread-${root.id}`}
               data-resolved={root.is_resolved ? 'true' : 'false'}
@@ -402,22 +433,43 @@ export function Comments() {
               <div className={cm.flex({ align: 'start', gap: 'md' })}>
                 <span
                   className={cm.cn(
-                    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white',
+                    cm.display('inline-flex'),
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('white'),
                   )}
                   style={{ backgroundColor: colorFor(root.author_id ?? root.id) }}
                   aria-hidden="true"
                 >
                   {initialsOf(root.author_id)}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
-                  <p className={cm.cn(cm.fontWeight('extrabold'), 'text-sm text-on-surface')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(
+                      cm.fontWeight('extrabold'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {root.author_id ?? t('settings.unknown', {}, { defaultValue: 'Unknown' })}
                   </p>
-                  <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-on-surface')}>
+                  <p
+                    className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('on-surface'))}
+                  >
                     {root.body}
                   </p>
                   <p
-                    className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {fmtRelative(root.created_at, t)}
                   </p>
@@ -426,23 +478,42 @@ export function Comments() {
                     <ol
                       className={cm.cn(
                         cm.sp('mt', 4),
-                        'space-y-3 border-l border-outline-variant pl-4',
+                        cm.spaceBetween(3, 'vertical'),
+                        cm.borderWidth(undefined, 'left'),
+                        cm.borderColor('outline-variant'),
+                        cm.sp('pl', 4),
                       )}
                     >
                       {replies.map((r) => (
                         <li key={r.id} className={cm.flex({ align: 'start', gap: 'sm' })}>
                           <span
                             className={cm.cn(
-                              'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white',
+                              cm.display('inline-flex'),
+                              cm.h(7),
+                              cm.w(7),
+                              cm.flexShrink(0),
+                              cm.alignItems('center'),
+                              cm.justifyContent('center'),
+                              cm.cornerRadius('full'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('extrabold'),
+                              cm.textColor('white'),
                             )}
                             style={{ backgroundColor: colorFor(r.author_id ?? r.id) }}
                             aria-hidden="true"
                           >
                             {initialsOf(r.author_id)}
                           </span>
-                          <div className={cm.cn('min-w-0 flex-1')}>
-                            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{r.body}</p>
-                            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
+                              {r.body}
+                            </p>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {fmtRelative(r.created_at, t)}
                             </p>
                           </div>
@@ -464,7 +535,12 @@ export function Comments() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'rounded-full border border-outline-variant bg-surface-container-lowest focus:border-primary focus:outline-none',
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).outline('none'),
                       )}
                       data-testid={`comments-reply-input-${root.id}`}
                     />
@@ -476,7 +552,9 @@ export function Comments() {
                         cm.sp('py', 2),
                         cm.fontWeight('extrabold'),
                         cm.textSize('xs'),
-                        'rounded-full bg-primary text-white',
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
                       )}
                       data-testid={`comments-reply-submit-${root.id}`}
                     >
@@ -492,7 +570,10 @@ export function Comments() {
                           cm.sp('py', 2),
                           cm.fontWeight('extrabold'),
                           cm.textSize('xs'),
-                          'rounded-full bg-warning/15 text-warning hover:bg-warning/25',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('warning', 15),
+                          cm.textColor('warning'),
+                          cm.when({ on: 'hover' }).bgColor('warning', 25),
                         )}
                         data-testid={`comments-reopen-${root.id}`}
                       >
@@ -508,7 +589,10 @@ export function Comments() {
                           cm.sp('py', 2),
                           cm.fontWeight('extrabold'),
                           cm.textSize('xs'),
-                          'rounded-full bg-success/15 text-success hover:bg-success/25',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('success', 15),
+                          cm.textColor('success'),
+                          cm.when({ on: 'hover' }).bgColor('success', 25),
                         )}
                         data-testid={`comments-resolve-${root.id}`}
                       >
@@ -524,7 +608,9 @@ export function Comments() {
                         cm.sp('py', 2),
                         cm.fontWeight('extrabold'),
                         cm.textSize('xs'),
-                        'rounded-full text-error hover:bg-error/10',
+                        cm.cornerRadius('full'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).bgColor('error', 10),
                       )}
                       data-testid={`comments-delete-${root.id}`}
                     >
@@ -537,7 +623,12 @@ export function Comments() {
           ))}
           {filtered.length === 0 ? (
             <li
-              className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}
+              className={cm.cn(
+                cm.sp('py', 16),
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
               data-testid="comments-empty"
             >
               {t('comments.empty', {}, { defaultValue: 'No threads in this view.' })}

@@ -74,6 +74,7 @@ function isActive(pathname: string, to: string): boolean {
  *     lives here.
  */
 export function ParlanceLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const navItems = useNavItems()
   const isDesktop = useIsDesktop()
@@ -89,7 +90,14 @@ export function ParlanceLayout() {
         // trigger sits at the sidebar's bottom-LEFT, so the drawer opens
         // from the left (`side="left"`), adjacent to it.
         userMenu={
-          <div className="w-full text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.w('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu side="left" />
           </div>
         }
@@ -131,15 +139,26 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
   }, [drawerOpen])
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-screen bg-background')}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
+    >
       <header
         data-mol-id="mobile-top-bar"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'sticky top-0 z-40 h-14 shrink-0 border-b border-border bg-background/90 px-3 backdrop-blur-md',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.h(14),
+          cm.flexShrink(0),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          cm.bgColor('background', 90),
+          cm.sp('px', 3),
+          cm.backdropBlur('md'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
           <button
             id="vox-mobile-nav-toggle"
             type="button"
@@ -151,17 +170,32 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-11 w-11 shrink-0 text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+              cm.h(11),
+              cm.w(11),
+              cm.flexShrink(0),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.when({ on: 'focus-visible' }).outline('none'),
+              cm.when({ on: 'focus-visible' }).ring(2),
+              cm.when({ on: 'focus-visible' }).ringColor('primary', 50),
             )}
           >
-            <span className="material-symbols-outlined text-[24px]">menu</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>menu</span>
           </button>
           <Link
             to="/conversation"
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'min-w-0 truncate tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded px-1',
+              cm.minW(0),
+              cm.textTruncate,
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'focus-visible' }).outline('none'),
+              cm.when({ on: 'focus-visible' }).ring(2),
+              cm.when({ on: 'focus-visible' }).ringColor('primary', 50),
+              cm.cornerRadius('default'),
+              cm.sp('px', 1),
             )}
           >
             <BrandWordmark as="span" size="sm" />
@@ -170,12 +204,14 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
         <UserMenu />
       </header>
 
-      <main className={cm.cn(cm.flex1, 'min-w-0')}>
+      <main className={cm.cn(cm.flex1, cm.minW(0))}>
         <Outlet />
       </main>
 
       {drawerOpen ? (
-        <div className={cm.cn('fixed inset-0 z-50 md:hidden')}>
+        <div
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50), cm.hiddenFrom('md'))}
+        >
           {/* Full-screen dismiss layer: a real button so tap-outside and
               keyboard focus both close the drawer without mouse-only
               handlers. */}
@@ -184,7 +220,15 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
             data-mol-id="mobile-drawer-backdrop"
             aria-label={t('parlanceLayout.closeMenu', {}, { defaultValue: 'Close menu' })}
             onClick={() => setDrawerOpen(false)}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/40 backdrop-blur-sm"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 40),
+              cm.backdropBlur('sm'),
+            )}
           />
           <nav
             id="vox-mobile-drawer"
@@ -196,10 +240,26 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
             className={cm.cn(
               cm.flex({ direction: 'col' }),
               cm.stack(1),
-              'absolute inset-y-0 left-0 w-[280px] max-w-[82vw] overflow-y-auto border-r border-border bg-background p-3 shadow-2xl',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.w({ px: 280 }),
+              cm.maxW({ vw: 82 }),
+              cm.overflow('auto', 'y'),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('border'),
+              cm.bgColor('background'),
+              cm.sp('p', 3),
+              cm.shadow('2xl'),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'px-2 py-2')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', justify: 'between' }),
+                cm.sp('px', 2),
+                cm.sp('py', 2),
+              )}
+            >
               <BrandWordmark as="span" size="sm" />
               <button
                 type="button"
@@ -209,10 +269,16 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'h-11 w-11 text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                  cm.h(11),
+                  cm.w(11),
+                  cm.textColor('foreground'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.when({ on: 'focus-visible' }).outline('none'),
+                  cm.when({ on: 'focus-visible' }).ring(2),
+                  cm.when({ on: 'focus-visible' }).ringColor('primary', 50),
                 )}
               >
-                <span className="material-symbols-outlined text-[24px]">close</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>close</span>
               </button>
             </div>
             {navItems.map((item) => {
@@ -227,13 +293,23 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.fontWeight('medium'),
                     cm.sp('px', 3),
-                    'min-h-[44px] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                    cm.minH({ px: 44 }),
+                    cm.cornerRadius('xl'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'focus-visible' }).outline('none'),
+                    cm.when({ on: 'focus-visible' }).ring(2),
+                    cm.when({ on: 'focus-visible' }).ringColor('primary', 50),
                     active
-                      ? 'bg-primary/15 text-primary'
-                      : 'text-foreground hover:bg-surface-secondary',
+                      ? cm.cn(cm.bgColor('primary', 15), cm.textColor('primary'))
+                      : cm.cn(
+                          cm.textColor('foreground'),
+                          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                        ),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
+                    {item.icon}
+                  </span>
                   {item.label}
                 </Link>
               )

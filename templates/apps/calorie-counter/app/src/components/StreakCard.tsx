@@ -22,27 +22,44 @@ export function StreakCard({ days, headline, subtitle }: StreakCardProps) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('p', 5),
-        'bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-900/30 rounded-2xl border border-orange-200/50 shadow-sm',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('orange-50'),
+        cm.gradientTo('orange-100'),
+        cm.when({ dark: true }).gradientFrom('orange-900', 20),
+        cm.when({ dark: true }).gradientTo('orange-900', 30),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('orange-200', undefined, 50),
+        cm.shadow('sm'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-12 h-12 bg-surface rounded-full shadow-sm shrink-0',
+          cm.w(12),
+          cm.h(12),
+          cm.bgColor('surface'),
+          cm.cornerRadius('full'),
+          cm.shadow('sm'),
+          cm.flexShrink(0),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-2xl text-accent')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('accent'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           local_fire_department
         </span>
       </div>
       <div>
-        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>{headline}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-0.5')}>{subtitle}</p>
-        <p className={cm.cn('sr-only')}>{days}</p>
+        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>{headline}</p>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 0.5))}
+        >
+          {subtitle}
+        </p>
+        <p className={cm.cn(cm.srOnly)}>{days}</p>
       </div>
     </div>
   )

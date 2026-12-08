@@ -20,7 +20,15 @@ function ModelViewerNavBar({ modelName }: { modelName?: string }) {
         cm.sp('py', 3),
         cm.w('full'),
         cm.h('[48px]'),
-        'fixed top-0 z-50 bg-surface-container-highest/60 backdrop-blur-xl border-b border-outline-variant/15 shadow-2xl shadow-black/40',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface-container-highest', 60),
+        cm.backdropBlur('xl'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.shadow('2xl'),
+        cm.shadowColor('black', 40),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 6 })}>
@@ -30,7 +38,8 @@ function ModelViewerNavBar({ modelName }: { modelName?: string }) {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'tracking-tighter font-headline',
+            cm.letterSpacing('tighter'),
+            cm.fontFamily('headline'),
           )}
         >
           {t('modelViewerNavBar.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -40,33 +49,51 @@ function ModelViewerNavBar({ modelName }: { modelName?: string }) {
             cm.flex({ align: 'center', gap: 2 }),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <Link
             to="/models"
             className={cm.cn(
-              'text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+              cm.cursor('pointer'),
             )}
           >
             {t('nav.models', {}, { defaultValue: 'Models' })}
           </Link>
-          <span className="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
-          <span className="text-on-surface">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('outline'))}
+          >
+            chevron_right
+          </span>
+          <span className={cm.textColor('on-surface')}>
             {modelName ??
               t('modelViewerNavBar.unnamedModel', {}, { defaultValue: 'Untitled model' })}
           </span>
         </div>
       </div>
       <div className={cm.flex({ align: 'center', gap: 4 })}>
-        <div className={cm.cn('hidden md:flex gap-1')}>
+        <div
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.gap(1),
+          )}
+        >
           <button
             className={cm.cn(
               cm.sp('px', 4),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.roundedFull,
-              'py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface/5 transition-all duration-300',
+              cm.sp('py', 1.5),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
+              cm.transition('all'),
+              cm.duration(300),
             )}
             onClick={() => {
               void copyTextWithFallback(window.location.href).then((copied) => {
@@ -85,7 +112,8 @@ function ModelViewerNavBar({ modelName }: { modelName?: string }) {
           className={cm.cn(
             cm.flex({ gap: 2 }),
             cm.sp('pl', 4),
-            'border-l border-outline-variant/20',
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
           <Link
@@ -93,14 +121,27 @@ function ModelViewerNavBar({ modelName }: { modelName?: string }) {
             aria-label={t('nav.settings', {}, { defaultValue: 'Settings' })}
             className={cm.cn(
               cm.roundedFull,
-              'p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface/5 transition-all duration-300',
+              cm.sp('p', 1.5),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
+              cm.transition('all'),
+              cm.duration(300),
             )}
           >
             <span className="material-symbols-outlined">settings</span>
           </Link>
           {/* Styled host for the shared control — bare, it reads as an
               unstyled browser widget bolted onto the styled bar. */}
-          <div className="text-on-surface-variant hover:text-on-surface hover:bg-surface/5 rounded-lg transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu />
           </div>
         </div>

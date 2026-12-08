@@ -97,25 +97,36 @@ export function OrderTracking() {
       {error ? (
         // Display-only: tracking polls on its own; a failed poll keeps the
         // last known state, so the banner never needs its own Retry button.
-        <LoadErrorBanner message={error} className="col-span-12" />
+        <LoadErrorBanner message={error} className={cm.columnSpan(12)} />
       ) : loading ? (
-        <p className={cm.cn('col-span-12', cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
+        <p className={cm.cn(cm.columnSpan(12), cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !order ? (
-        <p className={cm.cn('col-span-12', cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
+        <p className={cm.cn(cm.columnSpan(12), cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
           {t('orderTracking.notFound', {}, { defaultValue: 'Order not found.' })}
         </p>
       ) : (
         <>
-          <div className={'col-span-12 lg:col-span-8'}>
+          <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
             <div
               className={cm.cn(
-                'bg-surface-variant rounded-xl aspect-video flex items-center justify-center',
+                cm.bgColor('surface-variant'),
+                cm.cornerRadius('xl'),
+                cm.aspectRatio('video'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               aria-hidden="true"
             >
-              <span className="material-symbols-outlined text-5xl text-on-surface-variant">
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 map
               </span>
             </div>
@@ -128,14 +139,24 @@ export function OrderTracking() {
             </p>
           </div>
 
-          <aside className={'col-span-12 lg:col-span-4'}>
-            <div className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}>
+          <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4))}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.spaceBetween(4, 'vertical'),
+              )}
+            >
               <div>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant uppercase tracking-wide',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {t('orderTracking.etaLabel', {}, { defaultValue: 'Arriving in' })}
@@ -158,12 +179,20 @@ export function OrderTracking() {
               />
 
               {order.driver_name ? (
-                <div className={cm.cn(cm.sp('pt', 4), 'border-t border-outline-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('pt', 4),
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant uppercase tracking-wide',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
                     )}
                   >
                     {t('orderTracking.driverLabel', {}, { defaultValue: 'Your driver' })}
@@ -175,19 +204,30 @@ export function OrderTracking() {
                 </div>
               ) : null}
 
-              <div className={cm.cn(cm.sp('pt', 4), 'border-t border-outline-variant')}>
+              <div
+                className={cm.cn(
+                  cm.sp('pt', 4),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant uppercase tracking-wide',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {t('orderTracking.fromLabel', {}, { defaultValue: 'From' })}
                 </p>
                 <Link
                   to={`/restaurant/${order.restaurant_id}`}
-                  className={cm.cn(cm.fontWeight('semibold'), 'hover:underline')}
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {order.restaurant_name}
                 </Link>
@@ -195,7 +235,8 @@ export function OrderTracking() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('mt', 2),
-                    'space-y-1 text-on-surface-variant',
+                    cm.spaceBetween(1, 'vertical'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {order.items.map((i) => (
@@ -206,18 +247,28 @@ export function OrderTracking() {
                 </ul>
               </div>
 
-              <div className={cm.cn(cm.sp('pt', 4), 'border-t border-outline-variant')}>
+              <div
+                className={cm.cn(
+                  cm.sp('pt', 4),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Link
                   to={`/orders/${order.id}`}
                   data-testid="tracking-manage-link"
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'inline-flex items-center gap-1 text-primary hover:underline',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {t('orderTracking.manageCta', {}, { defaultValue: 'Manage order' })}
-                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     chevron_right
                   </span>
                 </Link>

@@ -86,7 +86,8 @@ export function ReverbLayout() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'min-h-[44px] rounded-lg',
+                cm.minH({ px: 44 }),
+                cm.cornerRadius('lg'),
                 isActive
                   ? // The container pair, NOT a primary tint under brand-colored
                     // text (contrast — see the shared SidebarLayout's rationale).
@@ -116,7 +117,7 @@ export function ReverbLayout() {
         <ResponsiveAppShell.TopBar
           mobileOnly
           brand={
-            <Link to={safeTarget('/home', pathname)} className="truncate">
+            <Link to={safeTarget('/home', pathname)} className={cm.textTruncate}>
               <BrandWordmark as="span" size="sm" />
             </Link>
           }
@@ -143,7 +144,7 @@ export function ReverbLayout() {
             brand in the header row, close button shell-rendered. */}
         <ResponsiveAppShell.Drawer
           navLabel={navAriaLabel}
-          className={cm.cn('h-full', cm.sp('p', 4))}
+          className={cm.cn(cm.h('full'), cm.sp('p', 4))}
           header={
             <span>
               <BrandWordmark as="span" size="lg" />
@@ -155,7 +156,9 @@ export function ReverbLayout() {
 
         {/* Pages own their padding; this offset only keeps the last rows
             clear of the fixed NowPlayingBar (96px mobile / 88px desktop). */}
-        <ResponsiveAppShell.Content className="pb-[96px] md:pb-[88px]">
+        <ResponsiveAppShell.Content
+          className={cm.cn(cm.sp('pb', { px: 96 }), cm.when({ from: 'md' }).sp('pb', { px: 88 }))}
+        >
           <Outlet />
         </ResponsiveAppShell.Content>
       </ResponsiveAppShell>

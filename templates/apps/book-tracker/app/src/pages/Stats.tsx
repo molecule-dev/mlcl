@@ -52,28 +52,48 @@ const RUBRIC_TIERS = {
     label: 'Deep Companion',
     stars: '5 of 5',
     icon: 'star',
-    tone: 'bg-primary-container text-on-primary-container',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary-container'),
+        getClassMap().textColor('on-primary-container'),
+      )
+    },
     body: "Life-shaping reread; permanently lives within arm's reach of the reading chair.",
   },
   resonant: {
     label: 'Resonant Volume',
     stars: '4 of 5',
     icon: 'auto_stories',
-    tone: 'bg-secondary-container text-on-secondary-container',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary-container'),
+        getClassMap().textColor('on-secondary-container'),
+      )
+    },
     body: 'Rich prose, striking architecture, lingering philosophical questions that echo.',
   },
   acquaintance: {
     label: 'Quiet Acquaintance',
     stars: '3 of 5',
     icon: 'coffee',
-    tone: 'bg-surface-container-high text-on-surface-variant',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container-high'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     body: 'Pleasant company for a season; served its chapter gracefully.',
   },
   paused: {
     label: 'Paused With Respect',
     stars: 'hold',
     icon: 'pause_circle',
-    tone: 'bg-surface-container text-outline',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('outline'),
+      )
+    },
     body: 'Not suited for this season of mind; zero reader guilt.',
   },
 } as const
@@ -147,10 +167,11 @@ export function Stats() {
     }
   }, [http, t, year])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -173,25 +194,43 @@ export function Stats() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stats.eyebrow', { year }, { defaultValue: 'Your {{year}} in books' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t(
             'stats.heading',
             { year },
             { defaultValue: 'The {{year}} Reading Ledger & Annual Cadence' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'stats.subheading',
             {},
@@ -206,7 +245,9 @@ export function Stats() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stats.kicker', {}, { defaultValue: 'Reading stats' })}
@@ -221,14 +262,21 @@ export function Stats() {
 
       {/* Books per month */}
       <section
-        className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm', cm.sp('p', 6))}
+        className={cm.cn(
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.sp('p', 6),
+        )}
       >
         <h2
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stats.monthlyEyebrow', {}, { defaultValue: 'Monthly Rhythm & Seasonal Immersion' })}
@@ -238,7 +286,7 @@ export function Stats() {
             cm.textSize('lg'),
             cm.fontWeight('bold'),
             cm.sp('mb', 5),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('stats.monthlyHeading', { year }, { defaultValue: 'Finished in {{year}}' })}
@@ -256,15 +304,26 @@ export function Stats() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {m.books > 0 ? m.books : ''}
                 </div>
-                <div className={cm.cn('w-full flex-1 flex items-end')}>
+                <div
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.flexFactor(1),
+                    cm.display('flex'),
+                    cm.alignItems('end'),
+                  )}
+                >
                   <div
                     title={`${MONTH_LABELS[m.month - 1]}: ${m.books} books · ${m.pages} pages`}
-                    className={cm.cn('w-full rounded-t-md transition-all')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.cornerRadius('md', 'top'),
+                      cm.transition('all'),
+                    )}
                     style={{
                       height: `${pct * 100}%`,
                       background:
@@ -277,10 +336,11 @@ export function Stats() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     // Twelve labels collide under ~640px — stagger to every
                     // other month on small screens.
-                    i % 2 === 1 && 'hidden sm:inline',
+                    i % 2 === 1 &&
+                      cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline')),
                   )}
                 >
                   {MONTH_LABELS[m.month - 1]}
@@ -294,24 +354,40 @@ export function Stats() {
           className={cm.cn(
             cm.sp('mt', 5),
             cm.sp('p', 4),
-            'rounded-lg bg-surface-container-low/70 border border-outline-variant flex items-start gap-3',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low', 70),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.display('flex'),
+            cm.alignItems('start'),
+            cm.gap(3),
           )}
         >
-          <span className="material-symbols-outlined text-secondary mt-0.5" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'), cm.sp('mt', 0.5))}
+            aria-hidden="true"
+          >
             auto_stories
           </span>
-          <div className="flex-1">
+          <div className={cm.flexFactor(1)}>
             <h4
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary uppercase tracking-wider',
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('stats.observationTitle', {}, { defaultValue: 'Sanctuary Observation' })}
             </h4>
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface italic', cm.sp('mt', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.italic,
+                cm.sp('mt', 1),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t(
@@ -328,14 +404,29 @@ export function Stats() {
       </section>
 
       {/* Genres + ratings distribution — 2-up on wide screens, stacked on mobile */}
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-[2fr_1fr]')}>
-        <div className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm', cm.sp('p', 6))}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 2 }, { fr: 1 }]),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('stats.byGenreEyebrow', {}, { defaultValue: 'By genre' })}
@@ -345,17 +436,17 @@ export function Stats() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 5),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('stats.byGenreHeading', {}, { defaultValue: 'Genre Taxonomy & Literary Affinity' })}
           </p>
           {(genres?.by_genre ?? []).length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('stats.byGenreEmpty', {}, { defaultValue: 'Finish a book to grow this chart.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-4')}>
+            <ul className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
               {(genres?.by_genre ?? []).slice(0, 8).map((g) => {
                 const pct = Math.round((g.count / maxGenre) * 100)
                 return (
@@ -365,7 +456,7 @@ export function Stats() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {t(`genre.${g.genre}`, {}, { defaultValue: g.genre })}
@@ -374,7 +465,7 @@ export function Stats() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('extrabold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {t(
@@ -386,11 +477,15 @@ export function Stats() {
                     </div>
                     <div
                       className={cm.cn(
-                        'h-2 rounded-full bg-surface-container overflow-hidden mt-1.5',
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-container'),
+                        cm.overflow('hidden'),
+                        cm.sp('mt', 1.5),
                       )}
                     >
                       <div
-                        className={cm.cn('h-full rounded-full')}
+                        className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                         style={{
                           width: `${pct}%`,
                           background:
@@ -405,13 +500,22 @@ export function Stats() {
           )}
         </div>
 
-        <div className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm', cm.sp('p', 6))}>
+        <div
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('stats.ratingsEyebrow', {}, { defaultValue: 'Rating distribution' })}
@@ -421,7 +525,7 @@ export function Stats() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 5),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {ratings && ratings.rated_count > 0
@@ -432,17 +536,23 @@ export function Stats() {
                 )
               : t('stats.ratingsHeadingNone', {}, { defaultValue: 'No ratings yet' })}
           </p>
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {(ratings?.distribution ?? []).map((d) => (
               <li key={d.stars} className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.w(8))}>
                   {d.stars}★
                 </span>
                 <div
-                  className={cm.cn('h-3 flex-1 rounded-full bg-surface-container overflow-hidden')}
+                  className={cm.cn(
+                    cm.h(3),
+                    cm.flexFactor(1),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full rounded-full')}
+                    className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                     style={{
                       width: `${(d.count / maxRatingCount) * 100}%`,
                       background: 'var(--color-achievement)',
@@ -451,7 +561,12 @@ export function Stats() {
                   />
                 </div>
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.w(6), 'text-right')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.w(6),
+                    cm.textAlign('right'),
+                  )}
                 >
                   {d.count}
                 </span>
@@ -462,16 +577,29 @@ export function Stats() {
       </section>
 
       {/* Companion resonance rubric — the non-punitive rating scale */}
-      <section className="bg-surface-container-lowest rounded-2xl shadow-sm p-6">
+      <section
+        className={cm.cn(
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.sp('p', 6),
+        )}
+      >
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
           <div>
             <h2
-              className={cm.cn('text-xl md:text-2xl font-medium tracking-tight text-primary')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.when({ from: 'md' }).textSize('2xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('stats.rubricHeading', {}, { defaultValue: 'Companion Resonance Rubric' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-outline', cm.sp('mt', 1))}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('outline'), cm.sp('mt', 1))}>
               {t(
                 'stats.rubricSub',
                 {},
@@ -482,26 +610,57 @@ export function Stats() {
               )}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-on-surface-variant text-[11px] font-semibold">
-            <span className="material-symbols-outlined text-primary text-sm" aria-hidden="true">
+          <span
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('semibold'),
+            )}
+          >
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('sm'))}
+              aria-hidden="true"
+            >
               verified
             </span>
             {t('stats.rubricChip', {}, { defaultValue: 'Zero punitive scores assigned' })}
           </span>
         </div>
-        <ul className={cm.cn('space-y-3', cm.sp('mt', 5))}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.sp('mt', 5))}>
           {rubricRows(ratings, overview).map((row) => (
             <li
               key={row.key}
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-3',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.when({ from: 'md' }).flexDirection('row'),
+                cm.when({ from: 'md' }).alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(3),
               )}
             >
               <div className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <div
                   className={cm.cn(
-                    'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.flexShrink(0),
                     row.tone,
                   )}
                 >
@@ -515,7 +674,7 @@ export function Stats() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-primary',
+                        cm.textColor('primary'),
                       )}
                     >
                       {t(`stats.rubricTier.${row.key}`, {}, { defaultValue: row.label })}
@@ -525,22 +684,30 @@ export function Stats() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded bg-surface-container text-on-surface-variant',
+                        cm.cornerRadius('default'),
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {row.stars}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-outline', cm.sp('mt', 1))}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('outline'), cm.sp('mt', 1))}>
                     {t(`stats.rubricTierBody.${row.key}`, {}, { defaultValue: row.body })}
                   </p>
                 </div>
               </div>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'shrink-0')}>
-                <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('medium'), 'text-primary')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexShrink(0))}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('primary'),
+                  )}
+                >
                   {row.count}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-outline')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('outline'))}>
                   {t(
                     'stats.rubricVolumesPct',
                     { pct: row.pct },
@@ -548,11 +715,18 @@ export function Stats() {
                   )}
                 </span>
                 <span
-                  className="w-24 h-2 rounded-full bg-surface-container overflow-hidden block"
+                  className={cm.cn(
+                    cm.w(24),
+                    cm.h(2),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                    cm.display('block'),
+                  )}
                   aria-hidden="true"
                 >
                   <span
-                    className="h-full rounded-full block"
+                    className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.display('block'))}
                     style={{ width: `${row.pct}%`, background: 'var(--color-primary-container)' }}
                   />
                 </span>

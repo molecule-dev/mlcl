@@ -29,10 +29,14 @@ function CategoriesTopNavBar({
       className={cm.cn(
         cm.flex({ justify: 'between', align: 'center', gap: 'sm' }),
         cm.sp('px', 4),
-        'md:px-8',
+        cm.when({ from: 'md' }).sp('px', 8),
         cm.w('full'),
         cm.sp('py', 4),
-        'sticky top-0 z-40 bg-surface/80 backdrop-blur-xl',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -40,7 +44,13 @@ function CategoriesTopNavBar({
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'text-success font-manrope uppercase tracking-widest text-[10px] hidden sm:inline',
+            cm.textColor('success'),
+            'font-manrope',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize({ px: 10 }),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('inline'),
           )}
         >
           {t('categoriesTopNavBar.sectionTitle', {}, { defaultValue: 'Financial Architecture' })}
@@ -49,14 +59,31 @@ function CategoriesTopNavBar({
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'md:gap-4 min-w-0 flex-1 sm:flex-none sm:min-w-0 justify-end',
+          cm.when({ from: 'md' }).gap(4),
+          cm.minW(0),
+          cm.flexFactor(1),
+          cm.when({ from: 'sm' }).flexFactor('none'),
+          cm.when({ from: 'sm' }).minW(0),
+          cm.justifyContent('end'),
         )}
       >
-        <div className={cm.cn('relative min-w-0 flex-1 sm:flex-none')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.when({ from: 'sm' }).flexFactor('none'),
+          )}
+        >
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary material-symbols-outlined',
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
+              cm.iconGlyphFont,
             )}
             data-icon="search"
           >
@@ -69,8 +96,13 @@ function CategoriesTopNavBar({
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'w-full sm:w-64',
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 transition-all',
+              cm.w('full'),
+              cm.when({ from: 'sm' }).w(64),
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
             )}
             aria-label={t(
               'categoriesTopNavBar.searchPlaceholder',
@@ -87,7 +119,7 @@ function CategoriesTopNavBar({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexShrink(0))}>
           <Link
             to="/notifications"
             aria-label={t(
@@ -101,7 +133,10 @@ function CategoriesTopNavBar({
               cm.sp('p', 2),
               cm.roundedFull,
               cm.textMuted,
-              'relative hover:text-success hover:bg-border/50 transition-colors',
+              cm.position('relative'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ on: 'hover' }).bgColor('border', 50),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="notifications">
@@ -113,7 +148,10 @@ function CategoriesTopNavBar({
                   cm.roundedFull,
                   cm.w(2),
                   cm.h(2),
-                  'absolute top-1 right-1 bg-tertiary',
+                  cm.position('absolute'),
+                  cm.offset('top', 1),
+                  cm.offset('right', 1),
+                  cm.bgColor('tertiary'),
                 )}
               ></span>
             )}

@@ -125,26 +125,51 @@ export function Calendar() {
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('calendar.eyebrow', {}, { defaultValue: 'Mood at a glance' })}
           </p>
           <h1
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 2),
+            )}
           >
             {t('calendar.heading', {}, { defaultValue: 'Calendar' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'calendar.subheading',
               { tracked, total: totalDays },
@@ -157,7 +182,11 @@ export function Calendar() {
             type="button"
             onClick={goPrev}
             className={cm.cn(
-              'rounded-full bg-surface-container hover:bg-surface-container-high p-2 transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.sp('p', 2),
+              cm.transition('colors'),
             )}
             aria-label={t('calendar.prev', {}, { defaultValue: 'Previous month' })}
           >
@@ -167,7 +196,9 @@ export function Calendar() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
-              'tracking-tight w-44 text-center',
+              cm.letterSpacing('tight'),
+              cm.w(44),
+              cm.textAlign('center'),
             )}
           >
             {monthLabel}
@@ -176,7 +207,11 @@ export function Calendar() {
             type="button"
             onClick={goNext}
             className={cm.cn(
-              'rounded-full bg-surface-container hover:bg-surface-container-high p-2 transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.sp('p', 2),
+              cm.transition('colors'),
             )}
             aria-label={t('calendar.next', {}, { defaultValue: 'Next month' })}
           >
@@ -196,17 +231,24 @@ export function Calendar() {
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.spaceBetween(4, 'vertical'),
         )}
         aria-busy={loading || undefined}
       >
-        <div className={cm.cn('grid grid-cols-7 gap-2')}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(7), cm.gap(2))}>
           {WEEKDAY_KEYS.map((k) => (
             <div
               key={k}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant text-center',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
               {t(`calendar.weekday.${k}`, {}, { defaultValue: WEEKDAY_LABELS[k] })}
@@ -236,9 +278,21 @@ export function Calendar() {
                 onBlur={() => setHovered(null)}
                 disabled={!cell.has_entry}
                 className={cm.cn(
-                  'aspect-square rounded-xl flex items-center justify-center text-sm font-bold transition-all hover:scale-105 disabled:cursor-default disabled:hover:scale-100',
-                  cell.mood ? 'text-white shadow-sm' : 'text-on-surface-variant',
-                  isToday ? 'ring-2 ring-primary' : '',
+                  cm.aspectRatio('square'),
+                  cm.cornerRadius('xl'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).scale(105),
+                  cm.when({ on: 'disabled' }).cursor('default'),
+                  cm.when({ on: ['disabled', 'hover'] }).scale(100),
+                  cell.mood
+                    ? cm.cn(cm.textColor('white'), cm.shadow('sm'))
+                    : cm.textColor('on-surface-variant'),
+                  isToday ? cm.cn(cm.ring(2), cm.ringColor('primary')) : '',
                 )}
                 style={{ backgroundColor: fill }}
                 data-has-entry={cell.has_entry || undefined}
@@ -258,8 +312,15 @@ export function Calendar() {
           })}
         </div>
         {hovered ? (
-          <div className={cm.cn(cm.sp('p', 4), 'bg-surface-container rounded-xl text-sm')}>
-            <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+            )}
+          >
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {new Date(hovered.date).toLocaleDateString(undefined, {
                 weekday: 'long',
                 month: 'long',
@@ -280,7 +341,7 @@ export function Calendar() {
               ) : null}
             </p>
             {hovered.preview ? (
-              <p className={cm.cn(cm.sp('mt', 1), 'text-on-surface-variant italic')}>
+              <p className={cm.cn(cm.sp('mt', 1), cm.textColor('on-surface-variant'), cm.italic)}>
                 {hovered.preview}
               </p>
             ) : null}
@@ -291,32 +352,50 @@ export function Calendar() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
         <h3
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('calendar.distributionHeading', {}, { defaultValue: 'This month at a glance' })}
         </h3>
-        <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-2 md:grid-cols-5')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'sm' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(5),
+          )}
+        >
           {MOODS_ORDER.map((m) => (
             <div
               key={m}
-              className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface-container text-center')}
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.textAlign('center'),
+              )}
             >
               <div
-                className={cm.cn('w-8 h-8 mx-auto rounded-full')}
+                className={cm.cn(cm.w(8), cm.h(8), cm.sp('mx', 'auto'), cm.cornerRadius('full'))}
                 style={{ backgroundColor: MOOD_FILL[m] }}
                 aria-hidden="true"
               />
               <p
                 className={cm.cn(
                   cm.fontWeight('extrabold'),
-                  'text-2xl tracking-tight',
+                  cm.textSize('2xl'),
+                  cm.letterSpacing('tight'),
                   cm.sp('mt', 2),
                 )}
               >
@@ -325,7 +404,10 @@ export function Calendar() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`calendar.mood.${m}`, {}, { defaultValue: MOOD_LABEL[m] })}
@@ -336,7 +418,7 @@ export function Calendar() {
       </section>
 
       {loading ? (
-        <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t('calendar.loading', {}, { defaultValue: 'Refreshing month…' })}
         </p>
       ) : null}

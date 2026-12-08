@@ -84,45 +84,79 @@ export function CairnTrailHero({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[var(--mol-color-primary)] via-[var(--mol-color-primary-hover)] to-[#0d9488] text-white shadow-xl',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--mol-color-primary' }),
+        cm.gradientVia({ var: '--mol-color-primary-hover' }),
+        cm.gradientTo('#0d9488'),
+        cm.textColor('white'),
+        cm.shadow('xl'),
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-surface/15 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -left-16 -bottom-24 h-72 w-72 rounded-full bg-[var(--mol-color-secondary)]/30 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('bottom', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor({ var: '--mol-color-secondary' }, 30),
+          cm.blur('3xl'),
         )}
       />
 
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'start', gap: 'md' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {t('cairnTrailHero.label', {}, { defaultValue: 'Today on the trail' })}
           </p>
           <p
-            className={cm.cn(cm.sp('mt', 3), 'text-3xl italic leading-snug text-white md:text-4xl')}
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.textSize('3xl'),
+              cm.italic,
+              cm.lineHeight('snug'),
+              cm.textColor('white'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+            )}
             style={{ fontFamily: 'Georgia, "Iowan Old Style", serif' }}
           >
             “{resolvedEpigraph}”
           </p>
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-white/80')}>
+          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('white', 80))}>
             {t(
               'cairnTrailHero.subtitle',
               {},
@@ -134,12 +168,19 @@ export function CairnTrailHero({
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'h-20 w-20 shrink-0 rounded-full bg-surface/15 backdrop-blur-md ring-1 ring-white/25',
+            cm.h(20),
+            cm.w(20),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.ring(1),
+            cm.ringColor('white', 25),
           )}
           aria-hidden="true"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-white')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}
             style={{ fontSize: '2.25rem' }}
           >
             menu_book
@@ -151,7 +192,8 @@ export function CairnTrailHero({
         className={cm.cn(
           cm.sp('mt', 6),
           cm.grid({ cols: readersToday === undefined ? 2 : 3, gap: 'md' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <HeroStat
@@ -171,11 +213,11 @@ export function CairnTrailHero({
       </div>
 
       {sparkline.length > 1 ? (
-        <div className={cm.cn(cm.sp('mt', 6), 'relative z-10')}>
+        <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'), cm.zIndex(10))}>
           <svg
             viewBox="0 0 320 56"
             preserveAspectRatio="none"
-            className={cm.cn('h-14 w-full pointer-events-none')}
+            className={cm.cn(cm.h(14), cm.w('full'), cm.pointerEvents('none'))}
             aria-hidden="true"
           >
             <defs>
@@ -206,14 +248,20 @@ function HeroStat({ label, value }: { label: string; value: string }) {
       className={cm.cn(
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-2xl bg-surface/15 backdrop-blur-md ring-1 ring-white/20',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface', 15),
+        cm.backdropBlur('md'),
+        cm.ring(1),
+        cm.ringColor('white', 20),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('extrabold'),
-          'uppercase tracking-widest text-white/70',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 70),
         )}
       >
         {label}
@@ -223,7 +271,7 @@ function HeroStat({ label, value }: { label: string; value: string }) {
           cm.sp('mt', 1),
           cm.textSize('2xl'),
           cm.fontWeight('extrabold'),
-          'tabular-nums',
+          cm.tabularNumbers,
         )}
       >
         {value}

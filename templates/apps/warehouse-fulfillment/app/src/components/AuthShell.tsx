@@ -46,11 +46,21 @@ export function AuthShell({
   const { openPrivacy, openTerms, modals } = useLegalModals({ appName: APP_NAME, loadContent })
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}>
-      <div className={cm.cn('grid lg:grid-cols-2 flex-1')}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
+    >
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.flexFactor(1),
+        )}
+      >
         <AuthShellPanel
           className={cm.cn(
-            'relative overflow-hidden text-white',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.textColor('white'),
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 12),
           )}
@@ -62,16 +72,35 @@ export function AuthShell({
           <div
             aria-hidden="true"
             className={cm.cn(
-              'pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/30 blur-3xl',
+              cm.pointerEvents('none'),
+              cm.position('absolute'),
+              cm.offset('right', -32),
+              cm.offset('top', -32),
+              cm.h(96),
+              cm.w(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 30),
+              cm.blur('3xl'),
             )}
           />
           <div
             aria-hidden="true"
             className={cm.cn(
-              'pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-secondary/20 blur-3xl',
+              cm.pointerEvents('none'),
+              cm.position('absolute'),
+              cm.offset('bottom', -32),
+              cm.offset('left', -16),
+              cm.h(96),
+              cm.w(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 20),
+              cm.blur('3xl'),
             )}
           />
-          <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative')}>
+          <Link
+            to="/"
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.position('relative'))}
+          >
             <BrandWordmark
               as="span"
               size="lg"
@@ -80,11 +109,18 @@ export function AuthShell({
             />
           </Link>
 
-          <div className={cm.cn('relative', cm.stack(6))}>
-            <p className={cm.cn(cm.textSize('4xl'), 'font-extrabold leading-tight tracking-tight')}>
+          <div className={cm.cn(cm.position('relative'), cm.stack(6))}>
+            <p
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.lineHeight('tight'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {APP_TAGLINE}.
             </p>
-            <p className={cm.cn(cm.textSize('lg'), 'text-white/80 max-w-md')}>
+            <p className={cm.cn(cm.textSize('lg'), cm.textColor('white', 80), cm.maxW('md'))}>
               {t(
                 'authShell.pitch',
                 {},
@@ -97,7 +133,11 @@ export function AuthShell({
 
             <div
               className={cm.cn(
-                'rounded-2xl border border-surface/10 bg-surface/5 backdrop-blur-md',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 10),
+                cm.bgColor('surface', 5),
+                cm.backdropBlur('md'),
                 cm.sp('p', 5),
                 cm.stack(3),
               )}
@@ -105,24 +145,43 @@ export function AuthShell({
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-[0.22em] text-white/60',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.22 }),
+                    cm.textColor('white', 60),
                   )}
                 >
                   {t('authShell.sampleEyebrow', {}, { defaultValue: 'Today on the dock' })}
                 </p>
                 <span
                   className={cm.cn(
-                    'rounded-full bg-secondary/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('secondary', 30),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('white'),
                   )}
                 >
                   {t('status.live', {}, { defaultValue: 'Live' })}
                 </span>
               </div>
-              <p className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
+              >
                 1,284
               </p>
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <p className={cm.cn('text-xs text-white/70')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('white', 70))}>
                   {t(
                     'authShell.sampleCaption',
                     {},
@@ -131,11 +190,16 @@ export function AuthShell({
                 </p>
                 <span
                   className={cm.cn(
-                    'inline-flex items-center gap-1 text-xs font-bold text-emerald-200',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('emerald-200'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     data-icon="trending_up"
                   >
                     trending_up
@@ -146,7 +210,15 @@ export function AuthShell({
             </div>
           </div>
 
-          <p className={cm.cn('relative text-xs uppercase tracking-[0.22em] text-white/55')}>
+          <p
+            className={cm.cn(
+              cm.position('relative'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('white', 55),
+            )}
+          >
             {t(
               'authShell.footer',
               { appName: APP_NAME },
@@ -155,18 +227,24 @@ export function AuthShell({
           </p>
         </AuthShellPanel>
 
-        <AuthShellCardColumn as="main" className={cm.cn(cm.sp('p', 8), 'min-h-[100dvh]')}>
+        <AuthShellCardColumn as="main" className={cm.cn(cm.sp('p', 8), cm.minH('[100dvh]'))}>
           <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.stack(8))}>
             {/* BrandWordmark renders its own router link — wrapping it in
                 another <Link> nests an <a> inside an <a>, which the console
                 (and the e2e console-error gate) rejects. */}
-            <div className={cm.cn('lg:hidden')}>
+            <div className={cm.cn(cm.hiddenFrom('lg'))}>
               <BrandWordmark size="md" />
             </div>
 
             <header className={cm.stack(2)}>
               <p
-                className={cm.cn('text-[10px] font-bold uppercase tracking-[0.22em] text-primary')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.22 }),
+                  cm.textColor('primary'),
+                )}
               >
                 {t(
                   'authShell.eyebrow',
@@ -177,25 +255,39 @@ export function AuthShell({
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
               </h1>
               {subheading && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{subheading}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {subheading}
+                </p>
               )}
             </header>
 
             {children}
 
             {bottomLinkText && bottomLinkLabel && bottomLinkTo && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant text-center')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
+                )}
+              >
                 {bottomLinkText}{' '}
                 <Link
                   to={bottomLinkTo}
                   className={cm.cn(
-                    'font-bold text-primary hover:text-primary-dark underline-offset-4 hover:underline',
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary-dark'),
+                    cm.underlineOffset(4),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {bottomLinkLabel}
@@ -207,13 +299,17 @@ export function AuthShell({
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <button
                 type="button"
                 onClick={openTerms}
-                className={cm.cn(cm.fontWeight('semibold'), 'hover:text-primary transition-colors')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
               </button>
@@ -221,7 +317,11 @@ export function AuthShell({
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={cm.cn(cm.fontWeight('semibold'), 'hover:text-primary transition-colors')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </button>

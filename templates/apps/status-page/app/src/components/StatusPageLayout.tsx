@@ -1,5 +1,6 @@
 import { useTranslation } from '@molecule/app-react'
 import { SidebarLayout } from '@molecule/app-sidebar-layout-react'
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
 import { useIsMobile } from '../lib/use-is-mobile.js'
@@ -36,6 +37,7 @@ const NAV_KEYS = [
 ] as const
 
 export function StatusPageLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const navItems = NAV_KEYS.map((item) => ({
@@ -55,7 +57,13 @@ export function StatusPageLayout() {
       userMenu={
         /* Hover-styled chrome wrapper — the menu trigger must not sit bare
            on the sidebar's bordered footer row. */
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       }

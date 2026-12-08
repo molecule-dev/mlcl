@@ -31,13 +31,20 @@ function LessonHeader({
         className={cm.cn(
           cm.textSize('4xl'),
           cm.sp('mb', 4),
-          'font-extrabold tracking-tight text-on-surface',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {heading}
       </h1>
       {duration || difficulty || type ? (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 4 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {duration ? (
             <div
               className={cm.cn(
@@ -45,10 +52,13 @@ function LessonHeader({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'gap-1.5 bg-surface-container-low border border-outline-variant/15',
+                cm.gap(1.5),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>schedule</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>schedule</span>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{duration}</span>
             </div>
           ) : null}
@@ -59,11 +69,14 @@ function LessonHeader({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'gap-1.5 bg-surface-container-low border border-outline-variant/15',
+                cm.gap(1.5),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 star
@@ -80,10 +93,13 @@ function LessonHeader({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'gap-1.5 bg-surface-container-low border border-outline-variant/15',
+                cm.gap(1.5),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                 {type === 'quiz'
                   ? 'quiz'
                   : type === 'assignment'
@@ -92,7 +108,13 @@ function LessonHeader({
                       ? 'play_circle'
                       : 'description'}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'capitalize')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textTransform('capitalize'),
+                )}
+              >
                 {type}
               </span>
             </div>

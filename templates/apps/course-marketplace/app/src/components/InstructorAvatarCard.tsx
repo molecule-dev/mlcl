@@ -50,23 +50,43 @@ export function InstructorAvatarCard(props: InstructorAvatarCardProps) {
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col', align: 'center' }),
-        'group bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-[0px_12px_32px_rgba(75,8,201,0.08)] text-center transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm
+          .when({ on: 'hover' })
+          .shadow({ x: 0, y: 12, blur: 32, color: { rgb: [75, 8, 201], alpha: 0.08 } }),
+        cm.textAlign('center'),
+        cm.transition('all'),
       )}
     >
       <div
         className={cm.cn(
-          'w-32 h-32 rounded-full overflow-hidden mb-5 border-4 border-surface-container-lowest shadow-sm',
+          cm.w(32),
+          cm.h(32),
+          cm.cornerRadius('full'),
+          cm.overflow('hidden'),
+          cm.sp('mb', 5),
+          cm.borderWidth(4),
+          cm.borderColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <img
           src={`https://i.pravatar.cc/256?u=${seed}`}
           alt={props.name}
           className={cm.cn(
-            'w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
+            cm.w('full'),
+            cm.h('full'),
+            cm.objectFit('cover'),
+            cm.when({ group: 'hover' }).scale(105),
+            cm.transition('transform'),
+            cm.duration(500),
           )}
         />
       </div>
-      <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+      <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
         {props.name}
       </h3>
       <p
@@ -74,33 +94,47 @@ export function InstructorAvatarCard(props: InstructorAvatarCardProps) {
           cm.textSize('sm'),
           cm.sp('mt', 1),
           cm.sp('mb', 4),
-          'text-primary-container font-medium',
+          cm.textColor('primary-container'),
+          cm.fontWeight('medium'),
         )}
       >
         {props.role}
       </p>
       {props.bio && (
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 5), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 5), cm.textColor('on-surface-variant'))}>
           {props.bio}
         </p>
       )}
       <div
         className={cm.cn(
           cm.flex({ justify: 'center' }),
-          'w-full pt-4 border-t border-outline-variant/20 gap-6',
+          cm.w('full'),
+          cm.sp('pt', 4),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.gap(6),
         )}
       >
         {stats.map((s) => (
-          <div key={s.label} className={cm.cn('text-center')}>
+          <div key={s.label} className={cm.cn(cm.textAlign('center'))}>
             <p
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {s.value}
             </p>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mt-1',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
               )}
             >
               {s.label}

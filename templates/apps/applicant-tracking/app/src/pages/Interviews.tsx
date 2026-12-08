@@ -93,14 +93,14 @@ export function Interviews() {
     return (
       <div
         data-mol-id="page-interviews"
-        className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error)
     return (
-      <div data-mol-id="page-interviews" className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div data-mol-id="page-interviews" className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error}
       </div>
     )
@@ -114,13 +114,23 @@ export function Interviews() {
   }
 
   return (
-    <div data-mol-id="page-interviews" className={cm.cn(cm.sp('py', 8), 'px-4 md:px-8 space-y-6')}>
+    <div
+      data-mol-id="page-interviews"
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('interviews.heading', {}, { defaultValue: 'Interviews' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'interviews.weekOf',
               { date: fmtDayLabel(weekStart.toISOString()) },
@@ -130,13 +140,20 @@ export function Interviews() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+      <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
         {/* 7 day columns: horizontal scroll below md so the columns keep a
             usable width instead of cramming into the viewport (playbook:
             horizontal scroll is acceptable when it is a real scroll area). */}
-        <div className={cm.cn('overflow-x-auto')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
           <div
-            className={cm.cn('grid grid-cols-7 gap-2 md:gap-3 min-w-[760px]', cm.sp('p', 4))}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(7),
+              cm.gap(2),
+              cm.when({ from: 'md' }).gap(3),
+              cm.minW({ px: 760 }),
+              cm.sp('p', 4),
+            )}
             data-mol-id="interviews-week-grid"
           >
             {days.map((d) => {
@@ -149,25 +166,30 @@ export function Interviews() {
                 <div
                   key={dk}
                   className={cm.cn(
-                    'min-h-[220px] md:min-h-[280px]',
+                    cm.minH({ px: 220 }),
+                    cm.when({ from: 'md' }).minH({ px: 280 }),
                     cm.sp('p', 3),
-                    'rounded-md',
-                    isToday ? 'bg-primary-container' : 'bg-surface-container',
+                    cm.cornerRadius('md'),
+                    isToday ? cm.bgColor('primary-container') : cm.bgColor('surface-container'),
                   )}
                 >
                   <header
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wide whitespace-nowrap',
-                      isToday ? cm.textPrimary : 'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.whiteSpace('nowrap'),
+                      isToday ? cm.textPrimary : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmtDayLabel(d.toISOString())}
                   </header>
-                  <ul className={cm.cn(cm.sp('mt', 3), 'space-y-2')}>
+                  <ul className={cm.cn(cm.sp('mt', 3), cm.spaceBetween(2, 'vertical'))}>
                     {todays.length === 0 ? (
-                      <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>—</li>
+                      <li className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                        —
+                      </li>
                     ) : (
                       todays.map((iv) => (
                         <li key={iv.id}>
@@ -176,7 +198,9 @@ export function Interviews() {
                             className={cm.cn(
                               cm.sp('p', 2),
                               cm.accentCard({ tone: 'custom' }),
-                              'block rounded-md hover:opacity-90',
+                              cm.display('block'),
+                              cm.cornerRadius('md'),
+                              cm.when({ on: 'hover' }).opacity(90),
                             )}
                             style={{
                               backgroundColor: STAGE_BG[iv.stage],
@@ -190,17 +214,19 @@ export function Interviews() {
                               className={cm.cn(
                                 cm.textSize('xs'),
                                 cm.fontWeight('semibold'),
-                                'truncate',
+                                cm.textTruncate,
                               )}
                             >
                               {iv.candidate_name}
                             </p>
-                            <p className={cm.cn(cm.textSize('xs'), 'truncate')}>{iv.job_title}</p>
+                            <p className={cm.cn(cm.textSize('xs'), cm.textTruncate)}>
+                              {iv.job_title}
+                            </p>
                             <p
                               className={cm.cn(
                                 cm.textSize('xs'),
-                                'text-on-surface-variant',
-                                'truncate',
+                                cm.textColor('on-surface-variant'),
+                                cm.textTruncate,
                               )}
                             >
                               w/ {(iv.panel ?? []).join(', ')}

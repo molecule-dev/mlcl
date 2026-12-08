@@ -40,7 +40,11 @@ export function DendriteAuthCard({
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-primary',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('primary'),
       )}
     >
       <header
@@ -66,23 +70,51 @@ export function DendriteAuthCard({
         <div
           className={cm.cn(
             cm.w('full'),
-            'max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-0 rounded-[2rem] overflow-hidden bg-surface-container-lowest shadow-2xl',
+            cm.maxW('5xl'),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+            cm.gap(0),
+            cm.cornerRadius({ rem: 2 }),
+            cm.overflow('hidden'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('2xl'),
           )}
         >
           <aside
             className={cm.cn(
-              'relative hidden lg:block bg-gradient-to-br from-primary to-primary-container text-on-primary',
+              cm.position('relative'),
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('block'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
             )}
           >
             <div
               className={cm.cn(
-                'absolute -right-20 -top-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('right', -20),
+                cm.offset('top', -20),
+                cm.w(72),
+                cm.h(72),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.blur('3xl'),
               )}
               aria-hidden
             />
             <div
               className={cm.cn(
-                'absolute -left-16 -bottom-16 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('left', -16),
+                cm.offset('bottom', -16),
+                cm.w(72),
+                cm.h(72),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.blur('3xl'),
               )}
               aria-hidden
             />
@@ -91,7 +123,7 @@ export function DendriteAuthCard({
                 cm.flex({ direction: 'col', justify: 'between' }),
                 cm.sp('p', 12),
                 cm.h('full'),
-                'relative',
+                cm.position('relative'),
               )}
             >
               <span
@@ -100,7 +132,13 @@ export function DendriteAuthCard({
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.fontWeight('bold'),
-                  'self-start bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest rounded-full',
+                  cm.alignSelf('start'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
                 )}
               >
                 <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -110,7 +148,7 @@ export function DendriteAuthCard({
               </span>
               <svg
                 viewBox="0 0 320 220"
-                className={cm.cn(cm.w('full'), 'max-w-[300px] mx-auto')}
+                className={cm.cn(cm.w('full'), cm.maxW({ px: 300 }), cm.sp('mx', 'auto'))}
                 aria-hidden
               >
                 <g stroke="rgba(255,255,255,0.45)" strokeWidth="2" fill="none">
@@ -130,7 +168,10 @@ export function DendriteAuthCard({
               <p
                 className={cm.cn(
                   cm.textSize('xl'),
-                  'font-extrabold tracking-tight text-on-primary/95 max-w-sm',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-primary', 95),
+                  cm.maxW('sm'),
                 )}
               >
                 {brandStatement ||
@@ -156,13 +197,15 @@ export function DendriteAuthCard({
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
               </h1>
               {subheading && (
-                <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
                   {subheading}
                 </p>
               )}

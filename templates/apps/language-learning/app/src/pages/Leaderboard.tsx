@@ -90,13 +90,35 @@ export function Leaderboard() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn('font-bold uppercase tracking-widest text-xs text-primary')}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize('xs'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('leaderboard.eyebrow', {}, { defaultValue: 'Weekly XP race' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('leaderboard.heading', {}, { defaultValue: 'Leaderboard' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'leaderboard.subheading',
             {},
@@ -111,7 +133,9 @@ export function Leaderboard() {
             cm.sp('p', 3),
             cm.textSize('xs'),
             cm.textCenter,
-            'rounded-xl bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -131,10 +155,25 @@ export function Leaderboard() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest transition-all',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
               tab === item
-                ? 'bg-gradient-to-r from-primary to-primary-dark text-on-primary shadow-md shadow-primary/30'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container border border-outline-variant/30',
+                ? cm.cn(
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-dark'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                  ),
             )}
           >
             {t(`leaderboard.tab.${item}`, {}, { defaultValue: item })}
@@ -143,11 +182,11 @@ export function Leaderboard() {
       </div>
 
       {loading && entries.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('leaderboard.loading', {}, { defaultValue: 'Loading leaderboard…' })}
         </p>
       ) : entries.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'leaderboard.empty',
             {},
@@ -162,25 +201,44 @@ export function Leaderboard() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-3xl bg-gradient-to-br from-secondary to-secondary-dark text-white shadow-xl shadow-secondary/30 relative overflow-hidden',
+          cm.cornerRadius('3xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('secondary'),
+          cm.gradientTo('secondary-dark'),
+          cm.textColor('white'),
+          cm.shadow('xl'),
+          cm.shadowColor('secondary', 30),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className={cm.cn('relative z-10')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
-              'font-black uppercase tracking-widest text-[10px] text-secondary-fixed/90 mb-2',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('secondary-fixed', 90),
+              cm.sp('mb', 2),
             )}
           >
             {t('leaderboard.rewardEyebrow', {}, { defaultValue: 'This week’s prize' })}
           </p>
-          <h2 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'leaderboard.rewardHeading',
               { count: 3 },
               { defaultValue: 'Top {{count}} earn the gold league badge' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'opacity-90 max-w-md')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.opacity(90), cm.maxW('md'))}>
             {t(
               'leaderboard.rewardBody',
               {},
@@ -193,7 +251,12 @@ export function Leaderboard() {
         </div>
         <span
           className={cm.cn(
-            'material-symbols-outlined text-[140px] absolute -right-6 -bottom-10 opacity-20',
+            cm.iconGlyphFont,
+            cm.textSize({ px: 140 }),
+            cm.position('absolute'),
+            cm.offset('right', -6),
+            cm.offset('bottom', -10),
+            cm.opacity(20),
           )}
           aria-hidden="true"
           style={{ fontVariationSettings: "'FILL' 1" }}

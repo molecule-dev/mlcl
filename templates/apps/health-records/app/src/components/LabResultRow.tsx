@@ -101,17 +101,23 @@ export function LabResultRow({
         cm.sp('px', 5),
         cm.sp('py', 4),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl transition-all group',
-        isCritical ? '' : 'hover:bg-surface-container-lowest',
+        cm.cornerRadius('xl'),
+        cm.transition('all'),
+        'group',
+        isCritical ? '' : cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
       )}
       style={{
         ['--mol-accent' as string]: FLAG_BORDER[flag],
         backgroundColor: isCritical ? FLAG_BG.critical : undefined,
       }}
     >
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
-        <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}>{testName}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.textTruncate)}>
+          {testName}
+        </p>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {t(
             'labResultRow.subline',
             { category: categoryLabel, date: collectedLabel },
@@ -126,7 +132,11 @@ export function LabResultRow({
           height="24"
           viewBox="0 0 60 24"
           aria-hidden="true"
-          className={cm.cn('shrink-0 hidden md:block')}
+          className={cm.cn(
+            cm.flexShrink(0),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
+          )}
         >
           <path d={sparkPath} fill="none" stroke="var(--color-primary)" strokeWidth="1.5" />
         </svg>
@@ -134,7 +144,7 @@ export function LabResultRow({
 
       <div className={cm.cn(cm.shrink0, cm.textRight)}>
         <p
-          className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tabular-nums')}
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.tabularNumbers)}
           style={{ color: FLAG_TEXT[flag], fontFamily: 'var(--mol-font-mono)' }}
         >
           {value}
@@ -143,21 +153,29 @@ export function LabResultRow({
               cm.textSize('xs'),
               cm.fontWeight('normal'),
               cm.sp('ml', 1),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {unit}
           </span>
           {badge && (
             <span
-              className={cm.cn('ml-2 px-1.5 py-0.5 text-[10px] font-black tracking-widest rounded')}
+              className={cm.cn(
+                cm.sp('ml', 2),
+                cm.sp('px', 1.5),
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('default'),
+              )}
               style={{ backgroundColor: FLAG_TEXT[flag], color: 'white' }}
             >
               {badge}
             </span>
           )}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'labResultRow.reference',
             { range: referenceRange },
@@ -169,7 +187,7 @@ export function LabResultRow({
   )
 
   return id ? (
-    <Link to={`/labs/${id}`} className={cm.cn('block')}>
+    <Link to={`/labs/${id}`} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

@@ -98,19 +98,38 @@ function NotificationsSettingsSection() {
   }
 
   return (
-    <section className={cm.cn(cm.sp('p', 10), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), 'md:flex-row')}>
-        <div className={cm.cn(cm.w('full'), cm.stack(2), 'md:w-1/3')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xl' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
+        <div className={cm.cn(cm.w('full'), cm.stack(2), cm.when({ from: 'md' }).w('1/3'))}>
           <h3
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-on-background tracking-tight',
+              cm.textColor('on-background'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'notificationsSettings.description',
               {},
@@ -118,13 +137,13 @@ function NotificationsSettingsSection() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.w('full'), cm.stack(8), 'md:w-2/3')}>
+        <div className={cm.cn(cm.w('full'), cm.stack(8), cm.when({ from: 'md' }).w('2/3'))}>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}>
             <div>
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-background')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-background'))}>
                 {t('notificationsSettings.emailLabel', {}, { defaultValue: 'Email Notifications' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'notificationsSettings.emailDescription',
                   {},
@@ -136,7 +155,8 @@ function NotificationsSettingsSection() {
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.cursorPointer,
-                'relative inline-flex',
+                cm.position('relative'),
+                cm.display('inline-flex'),
               )}
             >
               <input
@@ -147,24 +167,41 @@ function NotificationsSettingsSection() {
                 )}
                 checked={emailNotifications}
                 onChange={(e) => setEmailNotifications(e.target.checked)}
-                className={cm.cn('sr-only peer')}
+                className={cm.cn(cm.srOnly, 'peer')}
                 type="checkbox"
               />
               <div
                 className={cm.cn(
                   cm.h(6),
                   cm.roundedFull,
-                  "w-11 bg-surface-container-highest peer-focus:outline-none peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                  cm.w(11),
+                  cm.bgColor('surface-container-highest'),
+                  cm.when({ peer: 'focus' }).outline('none'),
+                  'peer',
+                  cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                  cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                  cm.when({ part: 'after' }).content(''),
+                  cm.when({ part: 'after' }).position('absolute'),
+                  cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                  cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                  cm.when({ part: 'after' }).bgColor('surface'),
+                  cm.when({ part: 'after' }).borderColor('border-secondary'),
+                  cm.when({ part: 'after' }).borderWidth(),
+                  cm.when({ part: 'after' }).cornerRadius('full'),
+                  cm.when({ part: 'after' }).h(5),
+                  cm.when({ part: 'after' }).w(5),
+                  cm.when({ part: 'after' }).transition('all'),
+                  cm.when({ peer: 'checked' }).bgColor('primary'),
                 )}
               ></div>
             </label>
           </div>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}>
             <div>
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-background')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-background'))}>
                 {t('notificationsSettings.pushLabel', {}, { defaultValue: 'Push Notifications' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'notificationsSettings.pushDescription',
                   {},
@@ -176,7 +213,8 @@ function NotificationsSettingsSection() {
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.cursorPointer,
-                'relative inline-flex',
+                cm.position('relative'),
+                cm.display('inline-flex'),
               )}
             >
               <input
@@ -187,24 +225,41 @@ function NotificationsSettingsSection() {
                 )}
                 checked={pushNotifications}
                 onChange={(e) => handlePushToggle(e.target.checked)}
-                className={cm.cn('sr-only peer')}
+                className={cm.cn(cm.srOnly, 'peer')}
                 type="checkbox"
               />
               <div
                 className={cm.cn(
                   cm.h(6),
                   cm.roundedFull,
-                  "w-11 bg-surface-container-highest peer-focus:outline-none peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                  cm.w(11),
+                  cm.bgColor('surface-container-highest'),
+                  cm.when({ peer: 'focus' }).outline('none'),
+                  'peer',
+                  cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                  cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                  cm.when({ part: 'after' }).content(''),
+                  cm.when({ part: 'after' }).position('absolute'),
+                  cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                  cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                  cm.when({ part: 'after' }).bgColor('surface'),
+                  cm.when({ part: 'after' }).borderColor('border-secondary'),
+                  cm.when({ part: 'after' }).borderWidth(),
+                  cm.when({ part: 'after' }).cornerRadius('full'),
+                  cm.when({ part: 'after' }).h(5),
+                  cm.when({ part: 'after' }).w(5),
+                  cm.when({ part: 'after' }).transition('all'),
+                  cm.when({ peer: 'checked' }).bgColor('primary'),
                 )}
               ></div>
             </label>
           </div>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}>
             <div>
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-background')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-background'))}>
                 {t('notificationsSettings.punchLabel', {}, { defaultValue: 'Punch-List Updates' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'notificationsSettings.punchDescription',
                   {},
@@ -216,7 +271,8 @@ function NotificationsSettingsSection() {
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.cursorPointer,
-                'relative inline-flex',
+                cm.position('relative'),
+                cm.display('inline-flex'),
               )}
             >
               <input
@@ -227,24 +283,41 @@ function NotificationsSettingsSection() {
                 )}
                 checked={punchUpdates}
                 onChange={(e) => setPunchUpdates(e.target.checked)}
-                className={cm.cn('sr-only peer')}
+                className={cm.cn(cm.srOnly, 'peer')}
                 type="checkbox"
               />
               <div
                 className={cm.cn(
                   cm.h(6),
                   cm.roundedFull,
-                  "w-11 bg-surface-container-highest peer-focus:outline-none peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                  cm.w(11),
+                  cm.bgColor('surface-container-highest'),
+                  cm.when({ peer: 'focus' }).outline('none'),
+                  'peer',
+                  cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                  cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                  cm.when({ part: 'after' }).content(''),
+                  cm.when({ part: 'after' }).position('absolute'),
+                  cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                  cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                  cm.when({ part: 'after' }).bgColor('surface'),
+                  cm.when({ part: 'after' }).borderColor('border-secondary'),
+                  cm.when({ part: 'after' }).borderWidth(),
+                  cm.when({ part: 'after' }).cornerRadius('full'),
+                  cm.when({ part: 'after' }).h(5),
+                  cm.when({ part: 'after' }).w(5),
+                  cm.when({ part: 'after' }).transition('all'),
+                  cm.when({ peer: 'checked' }).bgColor('primary'),
                 )}
               ></div>
             </label>
           </div>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}>
             <div>
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-background')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-background'))}>
                 {t('notificationsSettings.rfiLabel', {}, { defaultValue: 'RFI updates' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'notificationsSettings.rfiDescription',
                   {},
@@ -256,7 +329,8 @@ function NotificationsSettingsSection() {
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.cursorPointer,
-                'relative inline-flex',
+                cm.position('relative'),
+                cm.display('inline-flex'),
               )}
             >
               <input
@@ -267,14 +341,31 @@ function NotificationsSettingsSection() {
                 )}
                 checked={rfiUpdates}
                 onChange={(e) => setRfiUpdates(e.target.checked)}
-                className={cm.cn('sr-only peer')}
+                className={cm.cn(cm.srOnly, 'peer')}
                 type="checkbox"
               />
               <div
                 className={cm.cn(
                   cm.h(6),
                   cm.roundedFull,
-                  "w-11 bg-surface-container-highest peer-focus:outline-none peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                  cm.w(11),
+                  cm.bgColor('surface-container-highest'),
+                  cm.when({ peer: 'focus' }).outline('none'),
+                  'peer',
+                  cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                  cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                  cm.when({ part: 'after' }).content(''),
+                  cm.when({ part: 'after' }).position('absolute'),
+                  cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                  cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                  cm.when({ part: 'after' }).bgColor('surface'),
+                  cm.when({ part: 'after' }).borderColor('border-secondary'),
+                  cm.when({ part: 'after' }).borderWidth(),
+                  cm.when({ part: 'after' }).cornerRadius('full'),
+                  cm.when({ part: 'after' }).h(5),
+                  cm.when({ part: 'after' }).w(5),
+                  cm.when({ part: 'after' }).transition('all'),
+                  cm.when({ peer: 'checked' }).bgColor('primary'),
                 )}
               ></div>
             </label>
@@ -287,7 +378,7 @@ function NotificationsSettingsSection() {
           >
             {saved && (
               <span
-                className={cm.cn(cm.textSize('sm'), 'text-success')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
                 role="status"
                 data-testid="notifications-saved"
               >
@@ -301,7 +392,13 @@ function NotificationsSettingsSection() {
                 cm.sp('px', 8),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-lg text-on-primary brand-gradient active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.cornerRadius('lg'),
+                cm.textColor('on-primary'),
+                'brand-gradient',
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               {loading

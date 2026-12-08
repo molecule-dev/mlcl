@@ -34,7 +34,10 @@ export default function TodoTaskSection({ tasks }: { tasks: Task[] }) {
         <h3
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('todoTaskSection.title', {}, { defaultValue: 'To Do' })}
@@ -44,9 +47,9 @@ export default function TodoTaskSection({ tasks }: { tasks: Task[] }) {
             cm.w(6),
             cm.h(6),
             cm.roundedFull,
-            'bg-surface-container-high',
+            cm.bgColor('surface-container-high'),
             cm.flex({ align: 'center', justify: 'center' }),
-            'text-[10px]',
+            cm.textSize({ px: 10 }),
             cm.fontWeight('bold'),
           )}
         >
@@ -58,7 +61,7 @@ export default function TodoTaskSection({ tasks }: { tasks: Task[] }) {
           <Link
             key={task.id}
             to={`/projects/${projectId}/tasks/${task.id}`}
-            className={cm.cn('contents')}
+            className={cm.cn(cm.display('contents'))}
             onClick={(e) => e.stopPropagation()}
           >
             <TaskCard task={task} />
@@ -67,10 +70,10 @@ export default function TodoTaskSection({ tasks }: { tasks: Task[] }) {
         {tasks.length === 0 && (
           <p
             className={cm.cn(
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.textSize('sm'),
               cm.sp('py', 4),
-              'text-left',
+              cm.textAlign('left'),
             )}
           >
             {t('todoTaskSection.emptyState', {}, { defaultValue: 'No tasks to do' })}

@@ -62,32 +62,45 @@ export function CarrierDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!carrier)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('carrierDetail.notFound', {}, { defaultValue: 'Carrier not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/carriers"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('carrierDetail.backLink', {}, { defaultValue: 'All carriers' })}
       </Link>
 
       <header className={cm.cn(cm.card(), cm.sp('p', 6))}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{carrier.name}</h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {carrier.region}
         </p>
       </header>
@@ -113,13 +126,14 @@ export function CarrierDetail() {
         />
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('carrierDetail.integrationHeading', {}, { defaultValue: 'Integration' })}
@@ -150,14 +164,15 @@ export function CarrierDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('carrierDetail.recentShipmentsHeading', {}, { defaultValue: 'Recent shipments' })}
         </h2>
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {shipments.map((s) => (
             <li key={s.id}>
               <Link
@@ -166,31 +181,42 @@ export function CarrierDetail() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded hover:bg-surface-container',
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
-                    'shrink-0 font-mono',
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                    cm.fontFamily('mono'),
                   )}
                   style={{ width: '180px' }}
                 >
                   {s.tracking_number}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), cm.flex1, 'truncate')}>{s.customer}</span>
+                <span className={cm.cn(cm.textSize('sm'), cm.flex1, cm.textTruncate)}>
+                  {s.customer}
+                </span>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
-                    'shrink-0 truncate',
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                    cm.textTruncate,
                   )}
                   style={{ width: '160px' }}
                 >
                   {s.destination_city}, {s.destination_state}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                  )}
+                >
                   {t(
                     `shipments.status.${s.status}`,
                     {},
@@ -223,9 +249,10 @@ function Kpi({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -235,7 +262,7 @@ function Kpi({
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
@@ -248,13 +275,13 @@ function KV({ label, value, mono }: { label: string; value: string; mono?: boole
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</span>
       <span
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'font-mono',
-          mono ? '' : 'truncate ml-4',
+          cm.fontFamily('mono'),
+          mono ? '' : cm.cn(cm.textTruncate, cm.sp('ml', 4)),
         )}
         style={mono ? { fontFamily: 'var(--mol-font-mono)' } : undefined}
       >

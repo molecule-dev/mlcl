@@ -83,26 +83,43 @@ export function Styles() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 6),
-            'rounded-3xl bg-gradient-to-br from-primary-container/40 via-surface-container-lowest to-secondary-container/30 border border-outline-variant/10',
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 40),
+            cm.gradientVia('surface-container-lowest'),
+            cm.gradientTo('secondary-container', 30),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
           )}
         >
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('styles.eyebrow', {}, { defaultValue: 'Curated' })}
           </span>
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-2xl tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('2xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t(
               'styles.headline',
               {},
               { defaultValue: 'Conjure faster with reusable visual presets' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {t(
               'styles.body',
               {},
@@ -115,13 +132,13 @@ export function Styles() {
         </section>
 
         {rows === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('styles.loading', {}, { defaultValue: 'Loading style library…' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
         ) : presets.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'styles.empty',
               {},
@@ -129,7 +146,15 @@ export function Styles() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.when({ from: 'xl' }).gridColumns(4),
+            )}
+          >
             {presets.map(({ row, preset }) => (
               <StylePresetCard
                 key={String(row.id ?? preset.id)}

@@ -30,22 +30,35 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
     <header
       data-mol-id="landing-nav"
       className={cm.cn(
-        'w-full',
-        variant === 'fixed' ? 'fixed inset-x-0 top-0 z-50' : 'relative z-40',
-        variant === 'fixed' && 'ambient-shadow bg-surface/80 backdrop-blur-xl',
+        cm.w('full'),
+        variant === 'fixed'
+          ? cm.cn(cm.position('fixed'), cm.inset(0, 'x'), cm.offset('top', 0), cm.zIndex(50))
+          : cm.cn(cm.position('relative'), cm.zIndex(40)),
+        variant === 'fixed' &&
+          cm.cn('ambient-shadow', cm.bgColor('surface', 80), cm.backdropBlur('xl')),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
-          'mx-auto w-full max-w-7xl gap-4 px-6 py-4 lg:px-8',
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('7xl'),
+          cm.gap(4),
+          cm.sp('px', 6),
+          cm.sp('py', 4),
+          cm.when({ from: 'lg' }).sp('px', 8),
         )}
       >
-        <Link to="/" className={cm.cn('rounded')}>
+        <Link to="/" className={cm.cn(cm.cornerRadius('default'))}>
           <BrandWordmark as="span" />
         </Link>
         <nav
-          className={cm.cn(cm.flex({ align: 'center', gap: 8 }), 'hidden md:flex')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 8 }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+          )}
           aria-label={t('landing.navAria', {}, { defaultValue: 'Marketing' })}
         >
           <a
@@ -53,7 +66,9 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant transition-colors hover:text-primary',
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('nav.product', {}, { defaultValue: 'Features' })}
@@ -63,7 +78,9 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant transition-colors hover:text-primary',
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('nav.templates', {}, { defaultValue: 'Templates' })}
@@ -73,7 +90,9 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant transition-colors hover:text-primary',
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
@@ -90,7 +109,13 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
                 cm.sp('py', 2.5),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-gradient-to-br from-primary to-secondary text-on-primary transition-opacity hover:opacity-90',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('on-primary'),
+                cm.transition('opacity'),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -111,7 +136,13 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
                   cm.sp('px', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'hidden min-h-[36px] items-center text-on-surface-variant transition-colors hover:text-primary md:flex',
+                  cm.display('hidden'),
+                  cm.minH({ px: 36 }),
+                  cm.alignItems('center'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.when({ from: 'md' }).display('flex'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -125,7 +156,13 @@ export function LandingTopNavBar({ variant = 'static' }: LandingTopNavBarProps) 
                   cm.sp('py', 2.5),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-full bg-gradient-to-br from-primary to-secondary text-on-primary transition-opacity hover:opacity-90',
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('on-primary'),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'hover' }).opacity(90),
                 )}
               >
                 {t('common.startFreeTrial', {}, { defaultValue: 'Get Started' })}

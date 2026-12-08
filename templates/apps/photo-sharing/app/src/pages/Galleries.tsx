@@ -109,22 +109,45 @@ export function Galleries() {
     }
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('7xl'),
+          cm.mxAuto,
+          cm.spaceBetween(12, 'vertical'),
+        )}
       >
-        <header className={'space-y-2'}>
-          <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+        <header className={cm.spaceBetween(2, 'vertical')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('galleries.eyebrow', {}, { defaultValue: 'Editor-curated · weekly' })}
           </p>
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight leading-[1.05] md:text-5xl',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+              cm.when({ from: 'md' }).textSize('5xl'),
             )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t('galleries.heading', {}, { defaultValue: 'Galleries' })}
           </h1>
-          <p className={'text-base text-on-surface-variant max-w-2xl'}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
+            )}
+          >
             {t(
               'galleries.subheading',
               {},
@@ -137,37 +160,88 @@ export function Galleries() {
         </header>
 
         <section
-          className={
-            'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10'
-          }
+          className={cm.cn(
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('white'),
+            cm.shadow('2xl'),
+            cm.shadowColor('on-surface', 10),
+          )}
           style={{ background: COVER_GRADIENTS[0], minHeight: '320px' }}
           data-testid="galleries-featured"
         >
           {featuredCover && (
-            <div className={'absolute inset-0'} aria-hidden="true">
+            <div className={cm.cn(cm.position('absolute'), cm.inset(0))} aria-hidden="true">
               <img
                 src={featuredCover}
                 alt=""
-                className="absolute inset-0 w-full h-full object-cover opacity-50"
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.w('full'),
+                  cm.h('full'),
+                  cm.objectFit('cover'),
+                  cm.opacity(50),
+                )}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.gradientDirection('t'),
+                  cm.gradientFrom('black', 70),
+                  cm.gradientVia('black', 30),
+                  cm.gradientTo('transparent'),
+                )}
+              />
             </div>
           )}
           <div
-            className={
-              'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 md:p-12 min-h-[320px]'
-            }
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.gap(8),
+              cm.alignItems('center'),
+              cm.sp('p', 8),
+              cm.when({ from: 'md' }).sp('p', 12),
+              cm.minH({ px: 320 }),
+            )}
           >
-            <div className={'lg:col-span-7 space-y-5'}>
+            <div
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(7),
+                cm.spaceBetween(5, 'vertical'),
+              )}
+            >
               <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                 <span
-                  className={
-                    'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md'
-                  }
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
+                  )}
                 >
                   {t('galleries.featuredPill', {}, { defaultValue: "Editor's gallery" })}
                 </span>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-white/80">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 80),
+                  )}
+                >
                   {t(
                     'galleries.featuredCurator',
                     { curator: featured.curator },
@@ -176,30 +250,64 @@ export function Galleries() {
                 </span>
               </div>
               <h2
-                className={'text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]'}
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight({ ratio: 1.05 }),
+                )}
                 style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               >
                 {featured.title}
               </h2>
               {featured.description && (
-                <p className={'text-base md:text-lg text-white/85 leading-relaxed max-w-xl'}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.when({ from: 'md' }).textSize('lg'),
+                    cm.textColor('white', 85),
+                    cm.lineHeight('relaxed'),
+                    cm.maxW('xl'),
+                  )}
+                >
                   {featured.description}
                 </p>
               )}
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }))}>
                 <Link
                   to={`/albums/${featured.id}`}
-                  className={
-                    'inline-flex items-center gap-2 px-7 py-3.5 font-semibold text-[15px] bg-surface text-on-surface rounded-full hover:bg-surface/90 transition-colors shadow-lg shadow-black/10'
-                  }
+                  className={cm.cn(
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 7),
+                    cm.sp('py', 3.5),
+                    cm.fontWeight('semibold'),
+                    cm.textSize({ px: 15 }),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.cornerRadius('full'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 90),
+                    cm.transition('colors'),
+                    cm.shadow('lg'),
+                    cm.shadowColor('black', 10),
+                  )}
                   data-testid="galleries-featured-open"
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     collections
                   </span>
                   {t('galleries.openGalleryCta', {}, { defaultValue: 'Open the gallery' })}
                 </Link>
-                <span className="text-[11px] font-mono tabular-nums text-white/80">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textColor('white', 80),
+                  )}
+                >
                   {t(
                     'galleries.featuredCount',
                     { count: featured.photo_count },
@@ -208,16 +316,31 @@ export function Galleries() {
                 </span>
               </div>
             </div>
-            <div className={'lg:col-span-5'}>
+            <div className={cm.when({ from: 'lg' }).columnSpan(5)}>
               <div
-                className={'grid grid-cols-2 gap-2 p-3 rounded-3xl bg-surface/10 backdrop-blur-sm'}
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(2),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface', 10),
+                  cm.backdropBlur('sm'),
+                )}
               >
                 {featured.cover_photos.slice(0, 4).map((p) => (
-                  <div key={p.id} className={'aspect-square rounded-xl overflow-hidden'}>
+                  <div
+                    key={p.id}
+                    className={cm.cn(
+                      cm.aspectRatio('square'),
+                      cm.cornerRadius('xl'),
+                      cm.overflow('hidden'),
+                    )}
+                  >
                     <img
                       src={p.thumbnail_url || p.large_url}
                       alt=""
-                      className="w-full h-full object-cover"
+                      className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                     />
                   </div>
                 ))}
@@ -226,13 +349,26 @@ export function Galleries() {
           </div>
         </section>
 
-        <section className={'space-y-4'}>
+        <section className={cm.spaceBetween(4, 'vertical')}>
           <header>
-            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('galleries.featuredFramesEyebrow', {}, { defaultValue: 'A taste from inside' })}
             </p>
             <h2
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-1')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 1),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
             >
               {t(
@@ -246,13 +382,26 @@ export function Galleries() {
         </section>
 
         {otherGalleries.length > 0 && (
-          <section data-testid="galleries-more" className="space-y-4">
+          <section data-testid="galleries-more" className={cm.spaceBetween(4, 'vertical')}>
             <header>
-              <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('galleries.moreEyebrow', {}, { defaultValue: 'More from the curators' })}
               </p>
               <h2
-                className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-1')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.sp('mt', 1),
+                )}
                 style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               >
                 {t('galleries.moreHeading', {}, { defaultValue: 'Recent galleries' })}
@@ -263,22 +412,53 @@ export function Galleries() {
                 <Link
                   key={g.id}
                   to={`/albums/${g.id}`}
-                  className={
-                    'col-span-12 md:col-span-6 lg:col-span-4 group rounded-2xl overflow-hidden bg-surface-container-lowest shadow-sm hover:shadow-lg transition-shadow'
-                  }
+                  className={cm.cn(
+                    cm.columnSpan(12),
+                    cm.when({ from: 'md' }).columnSpan(6),
+                    cm.when({ from: 'lg' }).columnSpan(4),
+                    'group',
+                    cm.cornerRadius('2xl'),
+                    cm.overflow('hidden'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.transition('shadow'),
+                  )}
                   data-testid={`galleries-card-${g.id}`}
                 >
-                  <div className={'relative aspect-[16/9] bg-surface-container'}>
+                  <div
+                    className={cm.cn(
+                      cm.position('relative'),
+                      cm.aspectRatio([16, 9]),
+                      cm.bgColor('surface-container'),
+                    )}
+                  >
                     {g.cover_photos[0] && (
                       <img
                         src={g.cover_photos[0].thumbnail_url || g.cover_photos[0].large_url}
                         alt=""
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.inset(0),
+                          cm.w('full'),
+                          cm.h('full'),
+                          cm.objectFit('cover'),
+                          cm.when({ group: 'hover' }).scale(105),
+                          cm.transition('transform'),
+                        )}
                       />
                     )}
                   </div>
-                  <div className={cm.cn(cm.sp('p', 5), 'space-y-2')}>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+                  <div className={cm.cn(cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       {t(
                         'galleries.curatedBy',
                         { curator: g.curator },
@@ -286,17 +466,34 @@ export function Galleries() {
                       )}
                     </p>
                     <h3
-                      className={'text-lg font-extrabold tracking-tight'}
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
                       style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
                     >
                       {g.title}
                     </h3>
                     {g.description && (
-                      <p className={'text-sm text-on-surface-variant line-clamp-2'}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface-variant'),
+                          cm.lineClamp(2),
+                        )}
+                      >
                         {g.description}
                       </p>
                     )}
-                    <p className="text-[11px] font-mono tabular-nums text-on-surface-variant">
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 11 }),
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {t(
                         'galleries.frameCount',
                         { count: g.photo_count },
@@ -322,21 +519,42 @@ export function Galleries() {
   const otherSamples = SAMPLE_GALLERIES.filter((g) => g.id !== featuredSample.id)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}>
-      <header className={'space-y-2'}>
-        <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
+      <header className={cm.spaceBetween(2, 'vertical')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('galleries.eyebrow', {}, { defaultValue: 'Editor-curated · weekly' })}
         </p>
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight leading-[1.05] md:text-5xl',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.when({ from: 'md' }).textSize('5xl'),
           )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {t('galleries.heading', {}, { defaultValue: 'Galleries' })}
         </h1>
-        <p className={'text-base text-on-surface-variant max-w-2xl'}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'galleries.subheading',
             {},
@@ -349,13 +567,23 @@ export function Galleries() {
       </header>
 
       {error && (
-        <p className={'text-sm text-error'} role="alert" data-testid="galleries-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          role="alert"
+          data-testid="galleries-error"
+        >
           {error}
         </p>
       )}
       {!error && galleries === null && (
         <p
-          className={'text-sm text-on-surface-variant italic py-12 text-center'}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.italic,
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           data-testid="galleries-loading"
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -363,9 +591,15 @@ export function Galleries() {
       )}
       {galleries !== null && galleries.length === 0 && (
         <div
-          className={
-            'rounded-2xl bg-surface-container-lowest p-6 text-sm text-on-surface-variant border border-outline-variant/40'
-          }
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('p', 6),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+          )}
           data-testid="galleries-empty"
         >
           {t(
@@ -376,38 +610,85 @@ export function Galleries() {
                 "No public album galleries yet. Make one of your own albums public from /albums and it'll appear here as a gallery.",
             },
           )}{' '}
-          <Link to="/albums" className="text-primary hover:underline">
+          <Link
+            to="/albums"
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('galleries.emptyCta', {}, { defaultValue: 'Open Albums' })}
           </Link>
         </div>
       )}
 
       <section
-        className={
-          'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
+        )}
         style={{ background: COVER_GRADIENTS[0], minHeight: '320px' }}
         data-testid="galleries-marketing-featured"
       >
         <div
-          className={'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
         <div
-          className={
-            'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 md:p-12 min-h-[320px]'
-          }
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(8),
+            cm.alignItems('center'),
+            cm.sp('p', 8),
+            cm.when({ from: 'md' }).sp('p', 12),
+            cm.minH({ px: 320 }),
+          )}
         >
-          <div className={'lg:col-span-7 space-y-5'}>
+          <div
+            className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(5, 'vertical'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span
-                className={
-                  'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md'
-                }
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                )}
               >
                 {t('galleries.samplePill', {}, { defaultValue: 'Sample · how galleries look' })}
               </span>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-white/80">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 80),
+                )}
+              >
                 {t(
                   'galleries.featuredCurator',
                   { curator: featuredSample.curator },
@@ -416,28 +697,62 @@ export function Galleries() {
               </span>
             </div>
             <h2
-              className={'text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]'}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
             >
               {featuredSample.title}
             </h2>
-            <p className={'text-base md:text-lg text-white/85 leading-relaxed max-w-xl'}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.when({ from: 'md' }).textSize('lg'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+                cm.maxW('xl'),
+              )}
+            >
               {featuredSample.description}
             </p>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }))}>
               <Link
                 to="/albums"
-                className={
-                  'inline-flex items-center gap-2 px-7 py-3.5 font-semibold text-[15px] bg-surface text-on-surface rounded-full hover:bg-surface/90 transition-colors shadow-lg shadow-black/10'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 7),
+                  cm.sp('py', 3.5),
+                  cm.fontWeight('semibold'),
+                  cm.textSize({ px: 15 }),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  cm.transition('colors'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('black', 10),
+                )}
                 data-testid="galleries-marketing-cta"
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   collections
                 </span>
                 {t('galleries.startYourGallery', {}, { defaultValue: 'Start your own album' })}
               </Link>
-              <span className="text-[11px] font-mono tabular-nums text-white/80">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.textColor('white', 80),
+                )}
+              >
                 {t(
                   'galleries.featuredCount',
                   { count: featuredSample.photo_count },
@@ -446,20 +761,41 @@ export function Galleries() {
               </span>
             </div>
           </div>
-          <div className={'lg:col-span-5'}>
+          <div className={cm.when({ from: 'lg' }).columnSpan(5)}>
             <div
-              className={'grid grid-cols-2 gap-2 p-3 rounded-3xl bg-surface/10 backdrop-blur-sm'}
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.gap(2),
+                cm.sp('p', 3),
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('sm'),
+              )}
             >
               {featuredSample.cover_indices.map((idx, i) => (
                 <div
                   key={i}
-                  className={
-                    'aspect-square rounded-xl overflow-hidden flex items-center justify-center'
-                  }
+                  className={cm.cn(
+                    cm.aspectRatio('square'),
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
                   style={{ background: COVER_GRADIENTS[idx % COVER_GRADIENTS.length] }}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[40px] text-white/40">image</span>
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 40 }),
+                      cm.textColor('white', 40),
+                    )}
+                  >
+                    image
+                  </span>
                 </div>
               ))}
             </div>
@@ -467,13 +803,26 @@ export function Galleries() {
         </div>
       </section>
 
-      <section className={'space-y-4'}>
+      <section className={cm.spaceBetween(4, 'vertical')}>
         <header>
-          <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('galleries.featuredFramesEyebrow', {}, { defaultValue: 'A taste from inside' })}
           </p>
           <h2
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-1')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t(

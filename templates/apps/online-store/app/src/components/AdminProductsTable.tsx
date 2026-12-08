@@ -44,31 +44,32 @@ function stockBadgeStyle(stock: number | undefined): {
   labelDefault: string
   cls: string
 } {
+  const cm = getClassMap()
   if (stock == null) {
     return {
       labelKey: 'adminProductsTable.unknownStock',
       labelDefault: 'Unknown',
-      cls: 'bg-surface-secondary text-foreground-secondary',
+      cls: cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground-secondary')),
     }
   }
   if (stock === 0) {
     return {
       labelKey: 'adminProductsTable.outOfStock',
       labelDefault: 'Out of Stock',
-      cls: 'bg-surface-secondary text-foreground-secondary',
+      cls: cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground-secondary')),
     }
   }
   if (stock <= 10) {
     return {
       labelKey: 'adminProductsTable.lowStock',
       labelDefault: 'Low Stock',
-      cls: 'bg-warning-light text-warning',
+      cls: cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
     }
   }
   return {
     labelKey: 'adminProductsTable.inStock',
     labelDefault: 'In Stock',
-    cls: 'bg-success-light text-success',
+    cls: cm.cn(cm.bgColor('success-light'), cm.textColor('success')),
   }
 }
 
@@ -98,13 +99,16 @@ function AdminProductsTable({
         const isOnSale = p.originalPrice != null && p.originalPrice > p.price
         return (
           <div className={cm.flex({ align: 'center', gap: 3 })}>
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <img
                 alt={t('nav.product', {}, { defaultValue: 'Product' })}
                 className={cm.cn(
                   cm.w(12),
                   cm.h(12),
-                  'rounded-lg object-cover border border-border',
+                  cm.cornerRadius('lg'),
+                  cm.objectFit('cover'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
                 )}
                 src={thumbnail}
               />
@@ -112,7 +116,16 @@ function AdminProductsTable({
                 <span
                   className={cm.cn(
                     cm.roundedFull,
-                    'absolute -top-2 -right-2 bg-accent text-white text-[9px] font-black px-1.5 py-0.5 shadow-sm',
+                    cm.position('absolute'),
+                    cm.offset('top', -2),
+                    cm.offset('right', -2),
+                    cm.bgColor('accent'),
+                    cm.textColor('white'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                    cm.sp('px', 1.5),
+                    cm.sp('py', 0.5),
+                    cm.shadow('sm'),
                   )}
                 >
                   {t('adminProductsTable.saleBadge', {}, { defaultValue: 'SALE' })}
@@ -120,8 +133,10 @@ function AdminProductsTable({
               )}
             </div>
             <div>
-              <p className={cm.cn(cm.fontWeight('bold'), 'text-foreground')}>{p.name}</p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>{p.sku}</p>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('foreground'))}>{p.name}</p>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
+                {p.sku}
+              </p>
             </div>
           </div>
         )
@@ -131,12 +146,12 @@ function AdminProductsTable({
       id: 'category',
       header: t('form.category', {}, { defaultValue: 'Category' }),
       render: (p) => p.category,
-      className: cm.cn(cm.textSize('sm'), 'text-foreground-secondary'),
+      className: cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary')),
     },
     {
       id: 'price',
       header: t('form.price', {}, { defaultValue: 'Price' }),
-      className: 'tabular-nums',
+      className: cm.tabularNumbers,
       render: (p) => {
         const isOnSale = p.originalPrice != null && p.originalPrice > p.price
         if (isOnSale) {
@@ -149,7 +164,14 @@ function AdminProductsTable({
                   { defaultValue: '${{amount}}' },
                 )}
               </span>
-              <span className={cm.cn('block text-[10px] text-foreground-tertiary line-through')}>
+              <span
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('foreground-tertiary'),
+                  cm.textDecoration('line-through'),
+                )}
+              >
                 {t(
                   'adminProductsTable.originalPrice',
                   { amount: (p.originalPrice! / 100).toFixed(2) },
@@ -173,7 +195,7 @@ function AdminProductsTable({
     {
       id: 'stock',
       header: t('adminProductsTable.stockHeader', {}, { defaultValue: 'Stock' }),
-      className: cm.cn(cm.textSize('sm'), 'text-foreground-secondary'),
+      className: cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary')),
       render: (p) =>
         p.stock != null ? `${p.stock} ${t('common.units', {}, { defaultValue: 'units' })}` : '—',
     },
@@ -189,7 +211,9 @@ function AdminProductsTable({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'px-2.5 py-0.5 uppercase',
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
+              cm.textTransform('uppercase'),
               cls,
             )}
           >

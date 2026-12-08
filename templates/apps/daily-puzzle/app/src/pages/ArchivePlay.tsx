@@ -61,20 +61,37 @@ export function ArchivePlay() {
         <section
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center' }),
-            'w-full bg-surface px-4 pb-10',
+            cm.w('full'),
+            cm.bgColor('surface'),
+            cm.sp('px', 4),
+            cm.sp('pb', 10),
           )}
           data-mol-id="archive-dossier"
         >
-          <div className={cm.cn(cm.card(), cm.cardPadding('md'), cm.stack(3), 'w-full max-w-2xl')}>
+          <div
+            className={cm.cn(
+              cm.card(),
+              cm.cardPadding('md'),
+              cm.stack(3),
+              cm.w('full'),
+              cm.maxW('2xl'),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-                'border-b border-outline-variant/40 pb-3',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pb', 3),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-[22px] text-secondary')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 22 }),
+                    cm.textColor('secondary'),
+                  )}
                   aria-hidden="true"
                 >
                   menu_book
@@ -87,7 +104,7 @@ export function ArchivePlay() {
                   )}
                 </h2>
               </div>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {new Date(`${dossier.date}T00:00:00.000Z`).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -100,14 +117,21 @@ export function ArchivePlay() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-low px-4 py-3',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
                 )}
               >
                 <div>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-wider text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('archivePlay.dossier.secretWord', {}, { defaultValue: 'Secret word' })}
@@ -116,7 +140,8 @@ export function ArchivePlay() {
                     className={cm.cn(
                       cm.textSize('xl'),
                       cm.fontWeight('bold'),
-                      'text-primary tracking-widest',
+                      cm.textColor('primary'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {dossier.answer}
@@ -125,7 +150,8 @@ export function ArchivePlay() {
                 <span
                   className={cm.cn(
                     cm.badge({ variant: dossier.status === 'won' ? 'success' : 'error' }),
-                    'font-semibold whitespace-nowrap',
+                    cm.fontWeight('semibold'),
+                    cm.whiteSpace('nowrap'),
                   )}
                 >
                   {dossier.status === 'won'
@@ -138,7 +164,7 @@ export function ArchivePlay() {
                 </span>
               </div>
             ) : (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'archivePlay.dossier.practiceNote',
                   {},

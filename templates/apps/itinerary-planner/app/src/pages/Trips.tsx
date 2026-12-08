@@ -104,7 +104,9 @@ export function Trips() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('trips.eyebrow', {}, { defaultValue: 'The atlas' })}
@@ -114,7 +116,8 @@ export function Trips() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -125,7 +128,8 @@ export function Trips() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -142,10 +146,15 @@ export function Trips() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('trips.newTripCta', {}, { defaultValue: 'Plan a new trip' })}
@@ -172,14 +181,22 @@ export function Trips() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-primary-container/40',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container', 40),
+                    ),
               )}
             >
               {t(`trips.filter.${key}`, {}, { defaultValue: FILTER_LABELS[key] })}
-              <span className={cm.cn(cm.textSize('xs'), 'tabular-nums opacity-80')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.tabularNumbers, cm.opacity(80))}>
                 {counts[key]}
               </span>
             </button>
@@ -193,11 +210,18 @@ export function Trips() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-3xl bg-surface-container-low border border-outline-variant/40',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className="material-symbols-outlined text-4xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             map
@@ -207,7 +231,7 @@ export function Trips() {
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 3),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -215,7 +239,9 @@ export function Trips() {
               ? t('trips.noTrips.heading', {}, { defaultValue: 'No trips yet.' })
               : t('trips.empty.heading', {}, { defaultValue: 'Nothing matches that filter yet.' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {summaries.length === 0
               ? t(
                   'trips.noTrips.body',
@@ -238,7 +264,12 @@ export function Trips() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'inline-block rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                cm.display('inline-block'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('trips.empty.cta', {}, { defaultValue: 'Plan a trip' })}
@@ -250,14 +281,24 @@ export function Trips() {
       {live.length > 0 ? (
         <section className={cm.flex({ direction: 'col', gap: 'sm' })}>
           <h2
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t('trips.liveHeading', {}, { defaultValue: 'Live & planning' })}
           </h2>
           <div
             data-testid="trips-live"
-            className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
           >
             {live.map((trip) => (
               <TripCoverCard key={trip.id} trip={trip} />
@@ -269,14 +310,24 @@ export function Trips() {
       {past.length > 0 ? (
         <section className={cm.flex({ direction: 'col', gap: 'sm' })}>
           <h2
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t('trips.pastHeading', {}, { defaultValue: 'Past adventures' })}
           </h2>
           <div
             data-testid="trips-past"
-            className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
           >
             {past.map((trip) => (
               <TripCoverCard key={trip.id} trip={trip} />

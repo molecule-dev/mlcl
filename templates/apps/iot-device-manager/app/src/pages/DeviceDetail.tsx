@@ -51,23 +51,51 @@ interface DeviceCommand {
 }
 
 const STATUS_RING: Record<string, string> = {
-  online: 'shadow-success/40',
-  warning: 'shadow-warning/40',
-  critical: 'shadow-error/40',
-  offline: 'shadow-on-surface-variant/40',
-  provisioning: 'shadow-info/40',
-  decommissioned: 'shadow-on-surface-variant/30',
+  get online() {
+    return getClassMap().shadowColor('success', 40)
+  },
+  get warning() {
+    return getClassMap().shadowColor('warning', 40)
+  },
+  get critical() {
+    return getClassMap().shadowColor('error', 40)
+  },
+  get offline() {
+    return getClassMap().shadowColor('on-surface-variant', 40)
+  },
+  get provisioning() {
+    return getClassMap().shadowColor('info', 40)
+  },
+  get decommissioned() {
+    return getClassMap().shadowColor('on-surface-variant', 30)
+  },
 }
 
 const COMMAND_TONE: Record<string, string> = {
-  pending: 'text-secondary',
-  sent: 'text-secondary',
-  acknowledged: 'text-success',
-  completed: 'text-success',
-  failed: 'text-error',
-  canceled: 'text-on-surface-variant',
-  timeout: 'text-warning',
-  error: 'text-error',
+  get pending() {
+    return getClassMap().textColor('secondary')
+  },
+  get sent() {
+    return getClassMap().textColor('secondary')
+  },
+  get acknowledged() {
+    return getClassMap().textColor('success')
+  },
+  get completed() {
+    return getClassMap().textColor('success')
+  },
+  get failed() {
+    return getClassMap().textColor('error')
+  },
+  get canceled() {
+    return getClassMap().textColor('on-surface-variant')
+  },
+  get timeout() {
+    return getClassMap().textColor('warning')
+  },
+  get error() {
+    return getClassMap().textColor('error')
+  },
 }
 
 const COMMON_COMMAND_TYPES = [
@@ -310,7 +338,7 @@ export function DeviceDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -321,12 +349,18 @@ export function DeviceDetail() {
       <div
         className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.maxW('3xl'), cm.mxAuto, cm.textCenter)}
       >
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {t('deviceDetail.notFound', {}, { defaultValue: 'Device not found.' })}
         </p>
         <Link
           to="/devices"
-          className={cm.cn(cm.sp('mt', 4), 'inline-block text-primary font-bold hover:underline')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('deviceDetail.back', {}, { defaultValue: 'All devices' })}
         </Link>
@@ -337,7 +371,15 @@ export function DeviceDetail() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-        <Link to="/devices" className={cm.cn('text-sm font-bold text-primary hover:underline')}>
+        <Link
+          to="/devices"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('deviceDetail.back', {}, { defaultValue: 'All devices' })}
         </Link>
       </div>
@@ -347,10 +389,21 @@ export function DeviceDetail() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg text-sm font-medium border',
+            cm.cornerRadius('lg'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.borderWidth(),
             actionMessage.kind === 'success'
-              ? 'bg-success-container text-on-success-container border-success'
-              : 'bg-error-container text-on-error-container border-error',
+              ? cm.cn(
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
+                  cm.borderColor('success'),
+                )
+              : cm.cn(
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.borderColor('error'),
+                ),
           )}
           role={actionMessage.kind === 'error' ? 'alert' : 'status'}
         >
@@ -360,7 +413,11 @@ export function DeviceDetail() {
 
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white shadow-2xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
           STATUS_RING[device.status] ?? STATUS_RING.offline,
         )}
         style={{
@@ -373,23 +430,30 @@ export function DeviceDetail() {
             'linear-gradient(135deg, #0c1222 0%, #1a2332 100%)',
         }}
       >
-        <div className={cm.cn('relative z-10 p-8 lg:p-10')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 10),
+          )}
+        >
           {(() => {
             const isOnline = device.status === 'online'
             const dotColor = isOnline
-              ? 'bg-emerald-400'
+              ? cm.bgColor('emerald-400')
               : device.status === 'critical'
-                ? 'bg-rose-400'
+                ? cm.bgColor('rose-400')
                 : device.status === 'warning'
-                  ? 'bg-amber-400'
-                  : 'bg-slate-400'
+                  ? cm.bgColor('amber-400')
+                  : cm.bgColor('slate-400')
             const labelColor = isOnline
-              ? 'text-emerald-300'
+              ? cm.textColor('emerald-300')
               : device.status === 'critical'
-                ? 'text-rose-300'
+                ? cm.textColor('rose-300')
                 : device.status === 'warning'
-                  ? 'text-amber-300'
-                  : 'text-slate-400'
+                  ? cm.textColor('amber-300')
+                  : cm.textColor('slate-400')
             const label = device.last_seen
               ? t(
                   'deviceDetail.lastSeen',
@@ -405,19 +469,43 @@ export function DeviceDetail() {
                   )
             return (
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                <span className={cm.cn('relative flex h-3 w-3')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(3), cm.w(3))}
+                  aria-hidden="true"
+                >
                   {isOnline && (
                     <span
                       className={cm.cn(
-                        'absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping',
+                        cm.position('absolute'),
+                        cm.display('inline-flex'),
+                        cm.h('full'),
+                        cm.w('full'),
+                        cm.cornerRadius('full'),
+                        cm.opacity(75),
+                        cm.animation('ping'),
                         dotColor,
                       )}
                     />
                   )}
-                  <span className={cm.cn('relative inline-flex rounded-full h-3 w-3', dotColor)} />
+                  <span
+                    className={cm.cn(
+                      cm.position('relative'),
+                      cm.display('inline-flex'),
+                      cm.cornerRadius('full'),
+                      cm.h(3),
+                      cm.w(3),
+                      dotColor,
+                    )}
+                  />
                 </span>
                 <span
-                  className={cm.cn('text-[11px] font-bold uppercase tracking-widest', labelColor)}
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    labelColor,
+                  )}
                 >
                   {label}
                 </span>
@@ -433,19 +521,35 @@ export function DeviceDetail() {
             <div>
               <p
                 className={cm.cn(
-                  'text-[11px] font-bold uppercase tracking-widest text-cyan-300/80 mb-2',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('cyan-300', 80),
+                  cm.sp('mb', 2),
                 )}
               >
                 {t(`devices.type.${device.device_type}`, {}, { defaultValue: device.device_type })}
               </p>
               <h1
                 className={cm.cn(
-                  'text-4xl md:text-5xl font-extrabold tracking-tight leading-tight',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {device.name}
               </h1>
-              <p className={cm.cn('mt-2 text-sm font-mono text-cyan-300')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 2),
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('cyan-300'),
+                )}
+              >
                 {device.serial_number ?? device.id}
               </p>
             </div>
@@ -455,8 +559,16 @@ export function DeviceDetail() {
                 onClick={() => sendCommand('reboot', { confirm: true })}
                 disabled={busy || !id}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold bg-surface/10 backdrop-blur-md hover:bg-surface/20 transition-colors',
-                  busy && 'opacity-60 cursor-not-allowed',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('surface', 10),
+                  cm.backdropBlur('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 20),
+                  cm.transition('colors'),
+                  busy && cm.cn(cm.opacity(60), cm.cursor('not-allowed')),
                 )}
               >
                 {t('deviceDetail.action.reboot', {}, { defaultValue: 'Send reboot' })}
@@ -466,8 +578,13 @@ export function DeviceDetail() {
                 onClick={() => setShowCommandModal(true)}
                 disabled={busy}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold text-white',
-                  busy && 'opacity-60 cursor-not-allowed',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  busy && cm.cn(cm.opacity(60), cm.cursor('not-allowed')),
                 )}
                 style={{
                   background:
@@ -480,14 +597,28 @@ export function DeviceDetail() {
           </div>
           <div
             className={cm.cn(
-              'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('cyan-500', 20),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
             aria-hidden="true"
           />
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <DeviceKpiCard
           label={t('deviceDetail.kpi.metric', {}, { defaultValue: 'Last metric' })}
           value={latest ? `${latest.value.toFixed(1)}${latest.unit ? ' ' + latest.unit : ''}` : '—'}
@@ -518,20 +649,32 @@ export function DeviceDetail() {
           }
           valueTone={
             device.status === 'critical'
-              ? 'text-error'
+              ? cm.textColor('error')
               : device.status === 'warning'
-                ? 'text-warning'
-                : 'text-success'
+                ? cm.textColor('warning')
+                : cm.textColor('success')
           }
         />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <div
-          className={cm.cn('lg:col-span-2 bg-surface-container-lowest rounded-xl shadow-sm p-6')}
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t(
                 'deviceDetail.telemetryHeading',
                 {},
@@ -540,14 +683,25 @@ export function DeviceDetail() {
             </h2>
             <span
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {latest?.metric ?? '—'}
             </span>
           </div>
           <Sparkline values={series} />
-          <p className={cm.cn('text-xs text-on-surface-variant font-mono mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
+              cm.sp('mt', 3),
+            )}
+          >
             {telemetry.length === 0
               ? t(
                   'deviceDetail.telemetryEmpty',
@@ -562,35 +716,67 @@ export function DeviceDetail() {
           </p>
         </div>
 
-        <aside className={cm.cn('bg-surface-container-lowest rounded-xl shadow-sm p-6')}>
-          <h2 className={cm.cn('text-lg font-bold mb-4')}>
+        <aside
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('deviceDetail.commandLogHeading', {}, { defaultValue: 'Command log' })}
           </h2>
           {commands.length === 0 ? (
-            <p className={cm.cn('text-xs text-on-surface-variant font-mono py-4 text-center')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
+                cm.sp('py', 4),
+                cm.textAlign('center'),
+              )}
+            >
               {t('deviceDetail.commandLogEmpty', {}, { defaultValue: 'No commands sent yet.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {commands.map((c) => (
                 <li
                   key={c.id}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 2),
-                    'rounded-md',
+                    cm.cornerRadius('md'),
                   )}
                 >
                   <div>
-                    <p className={cm.cn('text-sm font-mono font-bold')}>{c.command_type}</p>
-                    <p className={cm.cn('text-[10px] text-on-surface-variant font-mono')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                      )}
+                    >
+                      {c.command_type}
+                    </p>
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {new Date(c.created_at).toLocaleString()}
                     </p>
                   </div>
                   <span
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest',
-                      COMMAND_TONE[c.status] ?? 'text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      COMMAND_TONE[c.status] ?? cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`deviceDetail.commandStatus.${c.status}`, {}, { defaultValue: c.status })}
@@ -605,7 +791,15 @@ export function DeviceDetail() {
       {showCommandModal && (
         <div
           className={cm.cn(
-            'fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-sm flex items-center justify-center p-4',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.bgColor('on-surface', 40),
+            cm.backdropBlur('sm'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
           )}
           role="dialog"
           aria-modal="true"
@@ -614,18 +808,29 @@ export function DeviceDetail() {
           <form
             onSubmit={handleCommandSubmit}
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-2xl w-full max-w-lg',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('2xl'),
+              cm.w('full'),
+              cm.maxW('lg'),
               cm.sp('p', 6),
               cm.stack(4),
             )}
           >
-            <h2 id="command-modal-heading" className={cm.cn('text-xl font-bold')}>
+            <h2
+              id="command-modal-heading"
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
+            >
               {t('deviceDetail.command.title', {}, { defaultValue: 'Send custom command' })}
             </h2>
             <label className={cm.stack(2)}>
               <span
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('deviceDetail.command.typeLabel', {}, { defaultValue: 'Command type' })}
@@ -639,7 +844,12 @@ export function DeviceDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline bg-surface text-sm font-mono',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
                 )}
               />
               <datalist id="cmd-types">
@@ -651,7 +861,11 @@ export function DeviceDetail() {
             <label className={cm.stack(2)}>
               <span
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -668,7 +882,12 @@ export function DeviceDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline bg-surface text-sm font-mono',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
                 )}
               />
             </label>
@@ -682,7 +901,10 @@ export function DeviceDetail() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'text-sm font-semibold rounded-lg hover:bg-surface-container-low',
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -693,7 +915,12 @@ export function DeviceDetail() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'text-sm font-bold rounded-lg bg-primary text-on-primary disabled:opacity-60',
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {busy
@@ -713,7 +940,14 @@ function Sparkline({ values }: { values: number[] }) {
   const { t } = useTranslation()
   if (values.length === 0) {
     return (
-      <p className={cm.cn('text-xs text-on-surface-variant py-8 text-center')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.sp('py', 8),
+          cm.textAlign('center'),
+        )}
+      >
         {t('deviceDetail.sparklineEmpty', {}, { defaultValue: 'No data.' })}
       </p>
     )
@@ -734,7 +968,7 @@ function Sparkline({ values }: { values: number[] }) {
   const area = `${path} L ${w} ${h} L 0 ${h} Z`
   return (
     <svg
-      className={cm.cn('w-full h-36 mt-4')}
+      className={cm.cn(cm.w('full'), cm.h(36), cm.sp('mt', 4))}
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
       aria-hidden="true"

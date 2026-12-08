@@ -51,11 +51,13 @@ const CONDUCT = [
 export function Terms() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const sectionTitle = cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')
+  const sectionTitle = cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))
   const clauseLabel = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-primary',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('primary'),
   )
 
   const highlightCard = (c: (typeof HIGHLIGHTS)[number]): ReactNode => (
@@ -63,7 +65,10 @@ export function Terms() {
       key={c.title}
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
         cm.stack(2),
       )}
     >
@@ -72,16 +77,24 @@ export function Terms() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(10),
           cm.h(10),
-          'rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+          cm.cornerRadius('lg'),
+          cm.bgColor({ var: '--color-primary' }, 10),
+          cm.textColor('primary'),
         )}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>{c.icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{c.icon}</span>
       </span>
       <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
         {t(`terms.highlight.${c.title}`, {}, { defaultValue: c.title })}
       </h3>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {t(`terms.highlightBody.${c.title}`, { app: APP_NAME }, { defaultValue: c.body })}
       </p>
     </article>
@@ -92,7 +105,10 @@ export function Terms() {
       key={key}
       className={cm.cn(
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
         cm.stack(2),
       )}
     >
@@ -104,14 +120,20 @@ export function Terms() {
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-lg text-primary')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
           aria-hidden="true"
         >
           {icon}
         </span>
         {t(`terms.card.${title}`, {}, { defaultValue: title })}
       </h3>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {t(`terms.cardBody.${title}`, { app: APP_NAME }, { defaultValue: body })}
       </p>
     </article>
@@ -134,14 +156,26 @@ export function Terms() {
       <div className={cm.stack(10)}>
         {/* Hero statement — Stitch "Terms of Service: Simple agreements for fair splits." */}
         <section className={cm.stack(4)} data-mol-id="terms-intro">
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'terms.introTitle',
               {},
               { defaultValue: 'Terms of Service: Simple agreements for fair splits.' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.introBody',
               { app: APP_NAME },
@@ -153,7 +187,15 @@ export function Terms() {
           </p>
         </section>
 
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6" data-mol-id="terms-highlights">
+        <section
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(6),
+          )}
+          data-mol-id="terms-highlights"
+        >
           {HIGHLIGHTS.map((c) => highlightCard(c))}
         </section>
 
@@ -165,7 +207,13 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.summaryTitle', {}, { defaultValue: 'Plain English Summary' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.summaryBody',
               { app: APP_NAME },
@@ -175,9 +223,21 @@ export function Terms() {
               },
             )}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(6),
+            )}
+          >
             <div
-              className={cm.cn(cm.sp('p', 5), 'rounded-2xl bg-primary-container/40', cm.stack(3))}
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('primary-container', 40),
+                cm.stack(3),
+              )}
             >
               <h3
                 className={cm.cn(
@@ -187,7 +247,7 @@ export function Terms() {
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-lg text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   check_circle
@@ -202,19 +262,30 @@ export function Terms() {
                 {DOES_FOR_YOU.map((row, i) => (
                   <li key={row} className={cm.flex({ align: 'start', gap: 2 })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-base text-primary')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden="true"
                     >
                       done
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                       {t(`terms.does.${i}`, {}, { defaultValue: row })}
                     </span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className={cm.cn(cm.sp('p', 5), 'rounded-2xl bg-error-container/30', cm.stack(3))}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('error-container', 30),
+                cm.stack(3),
+              )}
+            >
               <h3
                 className={cm.cn(
                   cm.textSize('sm'),
@@ -223,7 +294,7 @@ export function Terms() {
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-lg text-error')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('error'))}
                   aria-hidden="true"
                 >
                   cancel
@@ -234,12 +305,16 @@ export function Terms() {
                 {IS_NOT.map((row, i) => (
                   <li key={row} className={cm.flex({ align: 'start', gap: 2 })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-base text-error')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('error'),
+                      )}
                       aria-hidden="true"
                     >
                       close
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                       {t(`terms.isNot.${i}`, {}, { defaultValue: row })}
                     </span>
                   </li>
@@ -257,7 +332,13 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.eligibilityTitle', {}, { defaultValue: 'Eligibility & Account Creation' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.eligibilityBody',
               { app: APP_NAME },
@@ -283,7 +364,13 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.natureTitle', {}, { defaultValue: 'Nature of Service & Calculations' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.natureBody',
               { app: APP_NAME },
@@ -301,12 +388,12 @@ export function Terms() {
             ].map((row, i) => (
               <li key={row} className={cm.flex({ align: 'start', gap: 2 })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   calculate
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                   {t(`terms.naturePoint.${i}`, {}, { defaultValue: row })}
                 </span>
               </li>
@@ -322,7 +409,13 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.integrationsTitle', {}, { defaultValue: 'Third-Party Payment Integrations' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.integrationsBody',
               { app: APP_NAME },
@@ -332,7 +425,7 @@ export function Terms() {
               },
             )}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'terms.affiliationNotice',
               { app: APP_NAME },
@@ -352,7 +445,7 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.conductTitle', {}, { defaultValue: 'User Conduct & Acceptable Ledger Use' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'terms.conductBody',
               {},
@@ -366,12 +459,12 @@ export function Terms() {
             {CONDUCT.map((row, i) => (
               <li key={row} className={cm.flex({ align: 'start', gap: 2 })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base text-error')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('error'))}
                   aria-hidden="true"
                 >
                   block
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                   {t(`terms.conductRule.${i}`, {}, { defaultValue: row })}
                 </span>
               </li>
@@ -391,7 +484,13 @@ export function Terms() {
               { defaultValue: 'Shared Group Responsibility & Disputes' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.disputesBody',
               { app: APP_NAME },
@@ -411,7 +510,13 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.feesTitle', {}, { defaultValue: 'Service Fees, Tipping & Monetization' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.feesBody',
               { app: APP_NAME },
@@ -435,7 +540,13 @@ export function Terms() {
               { defaultValue: 'Account Termination & Ledger Deletion' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.terminationBody',
               {},
@@ -445,7 +556,14 @@ export function Terms() {
               },
             )}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(6),
+            )}
+          >
             {proseCard(
               'portability',
               'file_download',
@@ -473,7 +591,13 @@ export function Terms() {
               { defaultValue: 'Disclaimers & Limitation of Liability' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.liabilityBody',
               { app: APP_NAME },
@@ -493,7 +617,13 @@ export function Terms() {
           <h2 className={sectionTitle}>
             {t('terms.contactTitle', {}, { defaultValue: 'Contact & Governing Law' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'terms.contactBody',
               {},
@@ -510,17 +640,35 @@ export function Terms() {
           data-mol-id="terms-cta"
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-3xl bg-gradient-to-br from-primary to-[color:var(--color-surface-tint)] text-on-primary text-center shadow-xl',
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo({ var: '--color-surface-tint' }),
+            cm.textColor('on-primary'),
+            cm.textAlign('center'),
+            cm.shadow('xl'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'terms.ctaTitle',
               {},
               { defaultValue: 'Ready to split expenses with total peace of mind?' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-primary-container', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-primary-container'),
+              cm.sp('mt', 2),
+            )}
+          >
             {t(
               'terms.ctaBody',
               { app: APP_NAME },
@@ -538,11 +686,21 @@ export function Terms() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'mt-6 rounded-xl bg-on-primary text-primary shadow-lg inline-flex items-center gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]',
+              cm.sp('mt', 6),
+              cm.cornerRadius('xl'),
+              cm.bgColor('on-primary'),
+              cm.textColor('primary'),
+              cm.shadow('lg'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
             )}
           >
             {t('common.startFree', {}, { defaultValue: 'Get Started Free' })}
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </a>

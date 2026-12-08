@@ -38,15 +38,24 @@ export function DashboardBreadcrumbs() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
-          'hidden md:flex text-on-background/60',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.textColor('on-background', 60),
         )}
       >
         <span>{t('dashboardTopBar.support', {}, { defaultValue: 'Support' })}</span>
-        <span className="material-symbols-outlined text-[16px]" data-icon="chevron_right">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
+          data-icon="chevron_right"
+        >
           chevron_right
         </span>
         <span
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary dark:text-primary-container')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ dark: true }).textColor('primary-container'),
+          )}
         >
           {t(currentPage.labelKey, {}, { defaultValue: currentPage.labelDefault })}
         </span>
@@ -54,7 +63,10 @@ export function DashboardBreadcrumbs() {
       <span
         className={cm.cn(
           cm.textSize('lg'),
-          'md:hidden font-black text-primary dark:text-primary-container',
+          cm.hiddenFrom('md'),
+          cm.fontWeight('black'),
+          cm.textColor('primary'),
+          cm.when({ dark: true }).textColor('primary-container'),
         )}
       >
         {t(currentPage.labelKey, {}, { defaultValue: currentPage.labelDefault })}
@@ -82,11 +94,24 @@ export function DashboardTopBarActions() {
     <div className={cm.flex({ align: 'center', gap: 6 })}>
       <form
         onSubmit={handleSearchSubmit}
-        className={cm.cn(cm.w(64), 'relative hidden sm:block')}
+        className={cm.cn(
+          cm.w(64),
+          cm.position('relative'),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('block'),
+        )}
         data-mol-id="topbar-search-form"
       >
         <span
-          className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none"
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 3),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('outline-variant'),
+            cm.pointerEvents('none'),
+          )}
           data-icon="search"
         >
           search
@@ -100,7 +125,14 @@ export function DashboardTopBarActions() {
             cm.sp('pl', 10),
             cm.sp('pr', 4),
             cm.textSize('sm'),
-            'bg-surface-container-low border-none text-on-surface focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline',
+            cm.bgColor('surface-container-low'),
+            cm.borderStyle('none'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 30),
+            cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+            cm.transition('all'),
+            cm.when({ part: 'placeholder' }).textColor('outline'),
           )}
           placeholder={t(
             'dashboardTopBar.searchPlaceholder',
@@ -116,7 +148,15 @@ export function DashboardTopBarActions() {
         data-mol-id="nav-notifications"
         to="/notifications"
         aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
-        className="text-on-background/60 hover:text-primary dark:hover:text-primary-container transition-colors subtle scale-95 duration-200"
+        className={cm.cn(
+          cm.textColor('on-background', 60),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.when({ dark: true, on: 'hover' }).textColor('primary-container'),
+          cm.transition('colors'),
+          'subtle',
+          cm.scale(95),
+          cm.duration(200),
+        )}
       >
         <span className="material-symbols-outlined" data-icon="notifications">
           notifications
@@ -125,7 +165,15 @@ export function DashboardTopBarActions() {
       <button
         data-mol-id="topbar-help"
         aria-label={t('dashboardTopBar.helpAria', {}, { defaultValue: 'Help' })}
-        className="text-on-background/60 hover:text-primary dark:hover:text-primary-container transition-colors subtle scale-95 duration-200"
+        className={cm.cn(
+          cm.textColor('on-background', 60),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.when({ dark: true, on: 'hover' }).textColor('primary-container'),
+          cm.transition('colors'),
+          'subtle',
+          cm.scale(95),
+          cm.duration(200),
+        )}
         type="button"
         onClick={() => navigate('/knowledge')}
       >

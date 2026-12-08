@@ -59,67 +59,140 @@ export function LikedSongs() {
     [tracks],
   )
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-10 shadow-2xl shadow-rose-500/20',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
+          cm.shadow('2xl'),
+          cm.shadowColor('rose-500', 20),
         )}
         style={{ background: LIKED_GRADIENT, minHeight: '260px' }}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute right-12 top-12 w-24 h-24 rounded-full bg-foreground/10 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(24),
+            cm.h(24),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 10),
+            cm.blur('2xl'),
           )}
           aria-hidden="true"
         />
 
         <div
           className={cm.cn(
-            'relative z-10 flex flex-col md:flex-row items-start md:items-end gap-6',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('start'),
+            cm.when({ from: 'md' }).alignItems('end'),
+            cm.gap(6),
           )}
         >
           <div
             className={cm.cn(
-              'w-32 h-32 md:w-40 md:h-40 rounded-2xl shrink-0 flex items-center justify-center shadow-2xl shadow-black/30',
+              cm.w(32),
+              cm.h(32),
+              cm.when({ from: 'md' }).w(40),
+              cm.when({ from: 'md' }).h(40),
+              cm.cornerRadius('2xl'),
+              cm.flexShrink(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 30),
             )}
             style={{ background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)' }}
             aria-hidden="true"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[80px] md:text-[96px] text-white')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 80 }),
+                cm.when({ from: 'md' }).textSize({ px: 96 }),
+                cm.textColor('white'),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               favorite
             </span>
           </div>
-          <div className={cm.cn('flex-1 min-w-0')}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/70">
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t('likedSongs.eyebrow', {}, { defaultValue: 'Playlist' })}
             </p>
             <h1
               className={cm.cn(
-                'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mt-1 leading-[1.05]',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.when({ from: 'lg' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 1),
+                cm.lineHeight({ ratio: 1.05 }),
               )}
             >
               {t('likedSongs.heading', {}, { defaultValue: 'Liked Songs' })}
             </h1>
-            <p className={cm.cn('text-sm text-white/80 mt-2')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80), cm.sp('mt', 2))}>
               {t(
                 'likedSongs.subheading',
                 { count: tracks.length, mins: totalMinutes },
                 { defaultValue: '{{count}} liked tracks · {{mins}} minutes' },
               )}
             </p>
-            <div className={cm.cn('flex items-center gap-3 mt-5')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('mt', 5),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -127,10 +200,23 @@ export function LikedSongs() {
                 }}
                 disabled={tracks.length === 0}
                 className={cm.cn(
-                  'px-7 py-3 rounded-full text-sm font-bold bg-surface text-on-surface hover:bg-surface/90 transition-colors shadow-lg flex items-center gap-2 disabled:opacity-50',
+                  cm.sp('px', 7),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  cm.transition('colors'),
+                  cm.shadow('lg'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   play_arrow
                 </span>
                 {t('likedSongs.playAll', {}, { defaultValue: 'Play all' })}
@@ -145,10 +231,23 @@ export function LikedSongs() {
                 }}
                 disabled={tracks.length === 0}
                 className={cm.cn(
-                  'px-7 py-3 rounded-full text-sm font-bold border border-surface/30 text-white hover:bg-surface/10 transition-colors flex items-center gap-2 disabled:opacity-50',
+                  cm.sp('px', 7),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.transition('colors'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   shuffle
                 </span>
                 {t('likedSongs.shuffle', {}, { defaultValue: 'Shuffle' })}
@@ -159,7 +258,7 @@ export function LikedSongs() {
       </section>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('likedSongs.loading', {}, { defaultValue: 'Loading liked songs…' })}
         </p>
       ) : (

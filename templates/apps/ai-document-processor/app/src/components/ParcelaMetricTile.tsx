@@ -48,7 +48,15 @@ export function ParcelaMetricTile({
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col', justify: 'between' }),
-        'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all overflow-hidden',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.overflow('hidden'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: color }}
@@ -57,7 +65,9 @@ export function ParcelaMetricTile({
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             cm.accentCardLabel({ tone: 'custom' }),
           )}
           style={{ fontSize: 10 }}
@@ -69,7 +79,7 @@ export function ParcelaMetricTile({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(10),
             cm.h(10),
-            'rounded-lg',
+            cm.cornerRadius('lg'),
           )}
           style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
         >
@@ -86,7 +96,10 @@ export function ParcelaMetricTile({
         <div
           className={cm.cn(
             cm.textSize('3xl'),
-            'font-extrabold tracking-tight tabular-nums text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
           )}
         >
           {value}
@@ -96,7 +109,10 @@ export function ParcelaMetricTile({
             className={cm.cn(
               cm.sp('mt', 3),
               cm.w('full'),
-              'h-1.5 rounded-full bg-surface-container overflow-hidden',
+              cm.h(1.5),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
             )}
             role="progressbar"
             aria-valuenow={Math.round(meter)}
@@ -109,7 +125,7 @@ export function ParcelaMetricTile({
             )}
           >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{ width: `${Math.max(0, Math.min(100, meter))}%`, background: color }}
             />
           </div>
@@ -119,7 +135,10 @@ export function ParcelaMetricTile({
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 3),
-              'text-on-surface-variant flex items-center gap-1',
+              cm.textColor('on-surface-variant'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
             )}
           >
             {caption}

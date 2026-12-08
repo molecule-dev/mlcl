@@ -17,7 +17,10 @@ export function PublicPageFooter() {
         cm.sp('py', 8),
         cm.textCenter,
         cm.textSize('sm'),
-        'bg-surface text-foreground-secondary border-t border-border/60',
+        cm.bgColor('surface'),
+        cm.textColor('foreground-secondary'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border', undefined, 60),
       )}
     >
       <p>

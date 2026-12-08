@@ -91,10 +91,21 @@ export function Records() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('records.eyebrow', {}, { defaultValue: 'Timeline' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('records.title', {}, { defaultValue: 'All records' })}
           </h1>
         </div>
@@ -111,10 +122,17 @@ export function Records() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               type === ty
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(
@@ -133,7 +151,10 @@ export function Records() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
           )}
         >
           {error}
@@ -146,7 +167,7 @@ export function Records() {
         </p>
       ) : sorted.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
             folder_open
           </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
@@ -154,7 +175,7 @@ export function Records() {
           </p>
         </div>
       ) : (
-        <ol className={cm.cn('space-y-3')}>
+        <ol className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {sorted.map((r) => (
             <li key={r.id}>
               <Link
@@ -163,7 +184,13 @@ export function Records() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 5),
                   cm.accentCard({ tone: 'custom' }),
-                  'block bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+                  cm.display('block'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
                 )}
                 style={{ ['--mol-accent' as string]: TYPE_COLOR[r.type] }}
               >
@@ -173,7 +200,7 @@ export function Records() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(10),
                     cm.h(10),
-                    'rounded-lg',
+                    cm.cornerRadius('lg'),
                   )}
                   style={{
                     backgroundColor: 'color-mix(in srgb, ' + TYPE_COLOR[r.type] + ' 18%, white)',
@@ -183,12 +210,18 @@ export function Records() {
                 >
                   <span className="material-symbols-outlined">{TYPE_ICON[r.type]}</span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.textTruncate)}>
                     {r.title}
                   </p>
                   {r.detail && (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {r.detail}
                     </p>
                   )}
@@ -202,14 +235,24 @@ export function Records() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'tabular-nums text-on-surface-variant uppercase tracking-wider font-bold',
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {fmtDate(r.date)}
                   </span>
                   <span
                     className={cm.cn(
-                      'px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-full',
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
                     )}
                     style={{
                       backgroundColor: 'color-mix(in srgb, ' + TYPE_COLOR[r.type] + ' 14%, white)',

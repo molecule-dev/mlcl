@@ -8,14 +8,28 @@ export default function DashboardHeroHeader() {
     <div
       className={cm.cn(
         cm.flex({ align: 'end', justify: 'between', wrap: 'wrap' }),
-        'gap-x-6 gap-y-4',
+        cm.columnGap(6),
+        cm.rowGap(4),
       )}
     >
       <div>
-        <h2 className={cm.cn(cm.textSize('4xl'), 'font-extrabold text-on-surface tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('dashboardHeroHeader.title', {}, { defaultValue: 'Support Dashboard' })}
         </h2>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'dashboardHeroHeader.subtitle',
             {},
@@ -26,10 +40,10 @@ export default function DashboardHeroHeader() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', wrap: 'wrap' }),
-          'gap-2',
+          cm.gap(2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span
@@ -37,7 +51,7 @@ export default function DashboardHeroHeader() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.roundedFull,
-            'bg-surface-container-high',
+            cm.bgColor('surface-container-high'),
           )}
         >
           {t(
@@ -51,7 +65,9 @@ export default function DashboardHeroHeader() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.roundedFull,
-            'bg-surface-container border border-outline-variant/20',
+            cm.bgColor('surface-container'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
           {t(

@@ -86,10 +86,16 @@ export function ShortlistLayout() {
       cm.sp('py', 2),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'rounded-md transition-colors min-h-[40px]',
+      cm.cornerRadius('md'),
+      cm.transition('colors'),
+      cm.minH({ px: 40 }),
       isActive
-        ? 'bg-primary-container text-on-primary-container'
-        : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+        ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+        : cm.cn(
+            cm.textMuted,
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          ),
     )
 
   // ONE nav element for both breakpoints — the Sidebar and the Drawer receive
@@ -152,13 +158,30 @@ export function ShortlistLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -167,7 +190,12 @@ export function ShortlistLayout() {
         <Link
           to={safeTarget('/dashboard')}
           data-mol-id="nav-app-home"
-          className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'block')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('bold'),
+            cm.sp('mb', 6),
+            cm.display('block'),
+          )}
         >
           <BrandWordmark as="span" />
         </Link>
@@ -192,7 +220,7 @@ export function ShortlistLayout() {
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="w-full overflow-y-auto">
+      <ResponsiveAppShell.Content className={cm.cn(cm.w('full'), cm.overflow('auto', 'y'))}>
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

@@ -42,14 +42,19 @@ function BotSettingsGeneralSection({
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('botSettingsGeneralSection.title', {}, { defaultValue: 'General' })}
         </h3>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('botSettingsGeneralSection.activeStatus', {}, { defaultValue: 'Active Status' })}
           </span>
@@ -69,15 +74,23 @@ function BotSettingsGeneralSection({
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(10),
-          'bg-surface-container-lowest rounded-3xl ambient-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          'ambient-shadow',
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-10')}>
-          <div className={cm.cn('relative group')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(10))}>
+          <div className={cm.cn(cm.position('relative'), 'group')}>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-24 h-24 rounded-full bg-surface-container-high overflow-hidden border-4 border-surface-container-lowest',
+                cm.w(24),
+                cm.h(24),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-high'),
+                cm.overflow('hidden'),
+                cm.borderWidth(4),
+                cm.borderColor('surface-container-lowest'),
               )}
             >
               {avatarDataUrl ? (
@@ -88,12 +101,12 @@ function BotSettingsGeneralSection({
                     {},
                     { defaultValue: 'Bot avatar preview' },
                   )}
-                  className={cm.cn('w-full h-full object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   style={{ fontSize: '3rem', fontVariationSettings: "'FILL' 1" }}
                 >
                   smart_toy
@@ -105,7 +118,7 @@ function BotSettingsGeneralSection({
               type="file"
               accept="image/*"
               data-mol-id="bot-avatar-input"
-              className={cm.cn('hidden')}
+              className={cm.cn(cm.display('hidden'))}
               onChange={(e) => {
                 const file = e.target.files?.[0]
                 if (file) handleAvatarChosen(file)
@@ -122,7 +135,16 @@ function BotSettingsGeneralSection({
               )}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute bottom-0 right-0 w-8 h-8 bg-primary rounded-full text-white border-2 border-surface-container-lowest',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.offset('right', 0),
+                cm.w(8),
+                cm.h(8),
+                cm.bgColor('primary'),
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
+                cm.borderWidth(2),
+                cm.borderColor('surface-container-lowest'),
               )}
             >
               <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -131,12 +153,14 @@ function BotSettingsGeneralSection({
             </button>
           </div>
           <div className={cm.cn(cm.flex1, cm.stack(4))}>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('botSettingsGeneralSection.botNameLabel', {}, { defaultValue: 'Bot Name' })}
@@ -145,19 +169,29 @@ function BotSettingsGeneralSection({
                 className={cm.cn(
                   cm.w('full'),
                   cm.fontWeight('medium'),
-                  'bg-surface-container-high border-none rounded-2xl px-5 py-3.5 text-on-surface focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                  cm.bgColor('surface-container-high'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 3.5),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                  cm.transition('shadow'),
                 )}
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.description', {}, { defaultValue: 'Description' })}
@@ -166,7 +200,15 @@ function BotSettingsGeneralSection({
                 className={cm.cn(
                   cm.w('full'),
                   cm.fontWeight('medium'),
-                  'bg-surface-container-high border-none rounded-2xl px-5 py-3.5 text-on-surface focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                  cm.bgColor('surface-container-high'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 3.5),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                  cm.transition('shadow'),
                 )}
                 placeholder={t(
                   'botSettingsGeneralSection.descriptionPlaceholder',

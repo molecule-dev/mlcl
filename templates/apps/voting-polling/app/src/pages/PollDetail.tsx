@@ -174,7 +174,12 @@ export function PollDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('pollDetail.loading', {}, { defaultValue: 'Loading poll…' })}
       </div>
@@ -184,12 +189,23 @@ export function PollDetail() {
   if (!poll) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         <p>{error ?? t('pollDetail.notFound', {}, { defaultValue: 'Poll not found.' })}</p>
         <Link
           to="/dashboard"
-          className={cm.cn('mt-4 inline-block font-bold text-primary hover:underline')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
         </Link>
@@ -205,18 +221,33 @@ export function PollDetail() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <div className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' min-w-0'}>
+          <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' ' + cm.minW(0)}>
             <Link
               to="/dashboard"
               className={cm.cn(
                 cm.textSize('xs'),
-                'inline-flex min-h-[40px] items-center text-primary hover:underline font-semibold uppercase tracking-wide',
+                cm.display('inline-flex'),
+                cm.minH({ px: 40 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               ← {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
             </Link>
-            <span className={cm.cn('text-on-surface-variant text-xs')}>/</span>
-            <span className={cm.cn('min-w-0 truncate text-xs font-mono text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('xs'))}>/</span>
+            <span
+              className={cm.cn(
+                cm.minW(0),
+                cm.textTruncate,
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('pollDetail.pollId', { id: poll.id }, { defaultValue: 'poll · {{id}}' })}
             </span>
           </div>
@@ -224,21 +255,31 @@ export function PollDetail() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
             data-test="polldetail-title"
           >
             {poll.title}
           </h1>
           {poll.description ? (
-            <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant')}>{poll.description}</p>
+            <p className={cm.cn(cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
+              {poll.description}
+            </p>
           ) : null}
           <div
             className={cm.cn(cm.sp('mt', 3), cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}
           >
             <PollStatusPill status={statusKey} emphasis />
             <QuestionTypeBadge type={poll.type} size="md" />
-            <span className={cm.cn('text-xs font-semibold text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'pollDetail.totalBallots',
                 { count: total },
@@ -258,11 +299,21 @@ export function PollDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 disabled:opacity-50 transition-opacity',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('opacity'),
               )}
               data-test="polldetail-publish"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 publish
               </span>
               {actionPending === 'publish'
@@ -280,11 +331,21 @@ export function PollDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-xl bg-warning text-on-primary shadow-md shadow-warning/20 hover:opacity-90 disabled:opacity-50 transition-opacity',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('xl'),
+                cm.bgColor('warning'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('warning', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('opacity'),
               )}
               data-test="polldetail-close"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 lock_clock
               </span>
               {actionPending === 'close'
@@ -302,7 +363,14 @@ export function PollDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl border border-outline-variant/30 text-on-surface hover:bg-error/10 hover:text-error disabled:opacity-50 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('error', 10),
+                cm.when({ on: 'hover' }).textColor('error'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('colors'),
               )}
               data-test="polldetail-delete"
             >
@@ -320,11 +388,20 @@ export function PollDetail() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low disabled:opacity-50 transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.transition('colors'),
             )}
             data-test="polldetail-export"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               download
             </span>
             {t('pollDetail.export', {}, { defaultValue: 'Export results' })}
@@ -337,11 +414,19 @@ export function PollDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
               data-test="polldetail-open-ballot"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 how_to_vote
               </span>
               {t('pollDetail.openBallot', {}, { defaultValue: 'Open ballot' })}
@@ -355,10 +440,17 @@ export function PollDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-primary text-on-primary inline-flex items-center gap-2 hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 query_stats
               </span>
               {t('pollDetail.openLive', {}, { defaultValue: 'Live results' })}
@@ -372,7 +464,13 @@ export function PollDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {actionError}
@@ -384,7 +482,13 @@ export function PollDetail() {
           data-test="polldetail-status"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-success/30 bg-success/5 text-success text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 30),
+            cm.bgColor('success', 5),
+            cm.textColor('success'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {actionMessage}
@@ -431,8 +535,10 @@ export function PollDetail() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-12 min-w-0')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(12), cm.minW(0))}>
           <LiveResultsHero
             eyebrow={t('pollDetail.heroEyebrow', {}, { defaultValue: 'Tally so far' })}
             title={poll.title}

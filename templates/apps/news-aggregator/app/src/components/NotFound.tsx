@@ -17,15 +17,17 @@ export function NotFound() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('notFound.eyebrow', {}, { defaultValue: '404' })}
       </p>
-      <h1 className={cm.cn(cm.textSize('2xl'), 'font-headline font-bold')}>
+      <h1 className={cm.cn(cm.textSize('2xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
         {t('notFound.heading', {}, { defaultValue: 'That page doesn’t exist.' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'notFound.body',
           {},
@@ -39,7 +41,13 @@ export function NotFound() {
           cm.sp('py', 3),
           cm.roundedFull,
           cm.fontWeight('semibold'),
-          'inline-flex items-center min-h-[44px] bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.minH({ px: 44 }),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).bgColor('primary', 90),
+          cm.transition('colors'),
         )}
       >
         {t('notFound.backHome', {}, { defaultValue: 'Back to today’s briefing' })}

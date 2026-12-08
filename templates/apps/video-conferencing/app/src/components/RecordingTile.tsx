@@ -35,51 +35,126 @@ export function RecordingTile({
   return (
     <article
       className={cm.cn(
-        'group bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
     >
       <button
         type="button"
         onClick={onPlay}
         aria-label={t('recordingTile.play', {}, { defaultValue: 'Play recording' })}
-        className={
-          'relative w-full aspect-video block bg-gradient-to-br from-primary via-primary-dark to-secondary overflow-hidden'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.w('full'),
+          cm.aspectRatio('video'),
+          cm.display('block'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-dark'),
+          cm.gradientTo('secondary'),
+          cm.overflow('hidden'),
+        )}
       >
         {thumbnailUrl ? (
           <img
             src={thumbnailUrl}
             alt=""
-            className={
-              'w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity'
-            }
+            className={cm.cn(
+              cm.w('full'),
+              cm.h('full'),
+              cm.objectFit('cover'),
+              cm.opacity(70),
+              cm.when({ group: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+            )}
           />
         ) : (
           <>
             <div
-              className={
-                'absolute -right-12 -bottom-12 w-40 h-40 rounded-full bg-surface/15 blur-3xl'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('right', -12),
+                cm.offset('bottom', -12),
+                cm.w(40),
+                cm.h(40),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.blur('3xl'),
+              )}
             />
             <div
-              className={'absolute left-6 top-6 w-20 h-20 rounded-full bg-secondary/30 blur-2xl'}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('left', 6),
+                cm.offset('top', 6),
+                cm.w(20),
+                cm.h(20),
+                cm.cornerRadius('full'),
+                cm.bgColor('secondary', 30),
+                cm.blur('2xl'),
+              )}
             />
           </>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        <span className={'absolute inset-0 flex items-center justify-center'}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 60),
+            cm.gradientTo('transparent'),
+          )}
+        />
+        <span
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
+        >
           <span
-            className={
-              'w-14 h-14 rounded-full bg-surface/90 backdrop-blur-md flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform'
-            }
+            className={cm.cn(
+              cm.w(14),
+              cm.h(14),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 90),
+              cm.backdropBlur('md'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('xl'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
+            )}
           >
-            <span className="material-symbols-outlined text-3xl text-primary">play_arrow</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}>
+              play_arrow
+            </span>
           </span>
         </span>
         <span
           className={cm.cn(
             cm.sp('px', 2),
-            'absolute bottom-3 right-3 py-0.5 text-[10px] font-bold tracking-widest uppercase rounded-full bg-foreground/60 backdrop-blur-md text-white',
+            cm.position('absolute'),
+            cm.offset('bottom', 3),
+            cm.offset('right', 3),
+            cm.sp('py', 0.5),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 60),
+            cm.backdropBlur('md'),
+            cm.textColor('white'),
           )}
         >
           {t(
@@ -94,7 +169,8 @@ export function RecordingTile({
           className={cm.cn(
             cm.textSize('base'),
             cm.fontWeight('semibold'),
-            'text-on-surface line-clamp-2',
+            cm.textColor('on-surface'),
+            cm.lineClamp(2),
           )}
         >
           {title}
@@ -103,7 +179,7 @@ export function RecordingTile({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{hostName}</span>
@@ -118,10 +194,11 @@ export function RecordingTile({
               cm.sp('mt', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'}>share</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>share</span>
             <span>{t('common.share', {}, { defaultValue: 'Share' })}</span>
           </button>
         )}

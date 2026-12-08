@@ -71,7 +71,7 @@ export function ResetPassword() {
         <Link
           to="/login"
           data-mol-id="reset-back-link"
-          className="font-bold transition-colors"
+          className={cm.cn(cm.fontWeight('bold'), cm.transition('colors'))}
           style={{ color: 'var(--color-accent-violet)' }}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
@@ -83,7 +83,7 @@ export function ResetPassword() {
           <div
             role="alert"
             data-mol-id="reset-error"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-xl')}
+            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), cm.cornerRadius('xl'))}
             style={{
               background: 'var(--color-status-error-bg)',
               color: 'var(--color-status-error-fg)',
@@ -118,7 +118,9 @@ export function ResetPassword() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest block',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
                 cm.sp('mb', 1),
               )}
               style={{ color: 'var(--color-status-muted-fg)' }}
@@ -130,12 +132,12 @@ export function ResetPassword() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl',
+                cm.cornerRadius('xl'),
               )}
               style={{ background: 'var(--mol-color-background)' }}
             >
               <span
-                className={'material-symbols-outlined text-xl'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                 style={{ color: 'var(--color-accent-violet-light)' }}
               >
                 lock
@@ -149,9 +151,15 @@ export function ResetPassword() {
                 onChange={(e) => f.set(e.target.value)}
                 required
                 autoComplete="new-password"
-                className={
-                  'flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none text-foreground placeholder:text-foreground-tertiary'
-                }
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(0),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textColor('foreground'),
+                  cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+                )}
               />
             </div>
           </div>
@@ -166,7 +174,11 @@ export function ResetPassword() {
             cm.textSize('base'),
             cm.fontWeight('bold'),
             cm.sp('mt', 2),
-            'rounded-xl text-white shadow-md transition-all active:scale-[0.98]',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           )}
           style={{
             background:

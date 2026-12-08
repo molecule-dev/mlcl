@@ -96,12 +96,21 @@ export function Accounts() {
   }
 
   return (
-    <div className={cm.cn('px-4 py-5 md:px-8 md:py-8', cm.sp('mb', 6), 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 5),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.when({ from: 'md' }).sp('py', 8),
+        cm.sp('mb', 6),
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('accounts.heading', {}, { defaultValue: 'Chart of accounts' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'accounts.subheading',
             {},
@@ -135,15 +144,20 @@ export function Accounts() {
           onRetry={retry}
         />
       ) : loading ? (
-        <div className={cm.cn('space-y-3')} aria-busy="true">
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))} aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className={cm.cn(cm.card(), 'h-16 animate-pulse bg-surface-container')}
+              className={cm.cn(
+                cm.card(),
+                cm.h(16),
+                cm.animation('pulse'),
+                cm.bgColor('surface-container'),
+              )}
               aria-hidden="true"
             />
           ))}
-          <span className="sr-only">
+          <span className={cm.srOnly}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </span>
         </div>
@@ -158,7 +172,11 @@ export function Accounts() {
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             account_balance
@@ -166,7 +184,9 @@ export function Accounts() {
           <p className={cm.cn(cm.fontWeight('semibold'))}>
             {t('accounts.emptyTitle', {}, { defaultValue: 'No accounts yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'max-w-md')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('md'))}
+          >
             {t(
               'accounts.emptyBody',
               {},
@@ -178,7 +198,7 @@ export function Accounts() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {groups.map((group) => (
             <section key={group.type} aria-labelledby={`accounts-group-${group.type}`}>
               <div
@@ -192,12 +212,14 @@ export function Accounts() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wide text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {typeLabel(group.type, t)}
                 </h2>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'accounts.count',
                     { count: group.items.length },
@@ -205,7 +227,14 @@ export function Accounts() {
                   )}
                 </span>
               </div>
-              <ul className={cm.cn(cm.card(), 'divide-y divide-outline-variant overflow-hidden')}>
+              <ul
+                className={cm.cn(
+                  cm.card(),
+                  cm.divider('y'),
+                  cm.dividerColor('outline-variant'),
+                  cm.overflow('hidden'),
+                )}
+              >
                 {group.items.map((a) => (
                   <li
                     key={a.id}
@@ -213,22 +242,24 @@ export function Accounts() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                      'min-w-0',
-                      !a.active ? 'opacity-60' : '',
+                      cm.minW(0),
+                      !a.active ? cm.opacity(60) : '',
                     )}
                   >
-                    <div className={cm.cn('min-w-0 flex-1')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                       <p
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.fontWeight('semibold'),
-                          'min-w-0',
+                          cm.minW(0),
                         )}
                       >
-                        <span className={cm.cn('tabular-nums text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}
+                        >
                           {a.code}
                         </span>
-                        <span className={cm.cn('truncate')}>{a.name}</span>
+                        <span className={cm.cn(cm.textTruncate)}>{a.name}</span>
                         {!a.active ? (
                           <span
                             className={cm.cn(
@@ -237,7 +268,9 @@ export function Accounts() {
                               cm.roundedFull,
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
-                              'shrink-0 bg-surface-container text-on-surface-variant',
+                              cm.flexShrink(0),
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {t('accounts.tag.inactive', {}, { defaultValue: 'inactive' })}
@@ -245,12 +278,24 @@ export function Accounts() {
                         ) : null}
                       </p>
                       {a.description ? (
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.textTruncate,
+                          )}
+                        >
                           {a.description}
                         </p>
                       ) : null}
                     </div>
-                    <span className={cm.cn(cm.fontWeight('semibold'), 'shrink-0 tabular-nums')}>
+                    <span
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.flexShrink(0),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {fmtUsd(a.balance_cents)}
                     </span>
                   </li>
@@ -272,14 +317,20 @@ function Stat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide',
-          'text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 1), 'tabular-nums')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
+          cm.tabularNumbers,
+        )}
       >
         {value}
       </p>

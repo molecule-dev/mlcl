@@ -10,7 +10,11 @@ export function NotFound() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface flex items-center justify-center',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
       )}
     >
       <div className={cm.cn(cm.textCenter, cm.sp('p', 8))}>
@@ -18,7 +22,9 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.3em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '404' })}
@@ -26,7 +32,7 @@ export function NotFound() {
         <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.sp('mt', 2))}>
           {t('notFound.heading', {}, { defaultValue: 'This line is not connected' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 3), cm.textColor('on-surface-variant'))}>
           {t(
             'notFound.subheading',
             {},
@@ -40,7 +46,13 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'inline-block rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg',
+            cm.display('inline-block'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
             cm.sp('mt', 6),
           )}
         >

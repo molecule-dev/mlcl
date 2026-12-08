@@ -58,7 +58,10 @@ export function About() {
       subtitle={t('about.tagline', {}, { defaultValue: APP_TAGLINE })}
     >
       <div className={cm.cn(cm.stack(4))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -74,12 +77,15 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 8),
-            'font-display',
+            cm.fontFamily('display'),
           )}
         >
           {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
         </h2>
-        <p data-mol-id="about-mission" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-mission"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.missionBody',
             {},
@@ -95,7 +101,7 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 8),
-            'font-display',
+            cm.fontFamily('display'),
           )}
         >
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
@@ -108,13 +114,20 @@ export function About() {
               className={cm.cn(cm.flex({ align: 'start', gap: 'md' }))}
             >
               <span
-                className={
-                  'inline-flex shrink-0 items-center justify-center w-11 h-11 rounded-xl text-primary-dark'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.flexShrink(0),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.w(11),
+                  cm.h(11),
+                  cm.cornerRadius('xl'),
+                  cm.textColor('primary-dark'),
+                )}
                 style={{ background: 'color-mix(in srgb, var(--color-primary) 10%, transparent)' }}
                 aria-hidden="true"
               >
-                <span className={'material-symbols-outlined text-2xl'}>{feature.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>{feature.icon}</span>
               </span>
               <div className={cm.cn(cm.stack(1))}>
                 <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
@@ -124,7 +137,7 @@ export function About() {
                     { defaultValue: feature.defaultTitle },
                   )}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     `about.feature.${feature.key}.body`,
                     {},
@@ -141,12 +154,15 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 8),
-            'font-display',
+            cm.fontFamily('display'),
           )}
         >
           {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
         </h2>
-        <p data-mol-id="about-contact" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-contact"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.contactBody',
             { app: APP_NAME },

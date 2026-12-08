@@ -49,7 +49,9 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
         className={cm.cn(
           cm.sp('p', 10),
           cm.textCenter,
-          'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(
@@ -63,24 +65,42 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
 
   return (
     <div
-      className={cm.cn('overflow-x-auto rounded-2xl border border-outline-variant/40 shadow-sm')}
+      className={cm.cn(
+        cm.overflow('auto', 'x'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+      )}
     >
-      <table className={cm.cn(cm.w('full'), 'min-w-[640px] border-collapse')}>
+      <table className={cm.cn(cm.w('full'), cm.minW({ px: 640 }), cm.tableBorders('collapse'))}>
         <thead
           style={{ backgroundColor: 'var(--color-secondary)' }}
-          className={cm.cn('text-on-secondary')}
+          className={cm.cn(cm.textColor('on-secondary'))}
         >
           <tr>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-left',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textAlign('left'),
               )}
             >
               {t('standings.rank', {}, { defaultValue: '#' })}
             </th>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-left',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textAlign('left'),
               )}
             >
               {t('nav.team', {}, { defaultValue: 'Team' })}
@@ -88,7 +108,13 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
             {showDivision ? (
               <th
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-left',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textAlign('left'),
                 )}
               >
                 {t('standings.division', {}, { defaultValue: 'Div' })}
@@ -96,49 +122,97 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
             ) : null}
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-right tabular-nums',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 3),
+                cm.sp('py', 3),
+                cm.textAlign('right'),
+                cm.tabularNumbers,
               )}
             >
               {t('standings.gamesPlayed', {}, { defaultValue: 'GP' })}
             </th>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-right tabular-nums',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 3),
+                cm.sp('py', 3),
+                cm.textAlign('right'),
+                cm.tabularNumbers,
               )}
             >
               {t('standings.wins', {}, { defaultValue: 'W' })}
             </th>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-right tabular-nums',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 3),
+                cm.sp('py', 3),
+                cm.textAlign('right'),
+                cm.tabularNumbers,
               )}
             >
               {t('standings.losses', {}, { defaultValue: 'L' })}
             </th>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-3 py-3 text-right tabular-nums',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 3),
+                cm.sp('py', 3),
+                cm.textAlign('right'),
+                cm.tabularNumbers,
               )}
             >
               {t('standings.draws', {}, { defaultValue: 'D' })}
             </th>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-right tabular-nums',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textAlign('right'),
+                cm.tabularNumbers,
               )}
             >
               {t('standings.points', {}, { defaultValue: 'PTS' })}
             </th>
             <th
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest px-4 py-3 text-right tabular-nums',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textAlign('right'),
+                cm.tabularNumbers,
               )}
             >
               {t('standings.winPct', {}, { defaultValue: 'WIN%' })}
             </th>
           </tr>
         </thead>
-        <tbody className={cm.cn('divide-y divide-outline-variant/40 bg-surface')}>
+        <tbody
+          className={cm.cn(
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
+            cm.bgColor('surface'),
+          )}
+        >
           {rows.map((r, i) => {
             const isLastQualifier = playoffLine !== undefined && r.rank === playoffLine
             const winPct = r.win_pct ?? (r.games_played === 0 ? 0 : r.wins / r.games_played)
@@ -146,10 +220,18 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
               <tr
                 key={r.team_id}
                 className={cm.cn(
-                  'group hover:bg-surface-container-low transition-colors',
-                  i % 2 === 0 ? 'bg-surface' : 'bg-surface-container-lowest',
-                  r.isFavorite ? 'bg-primary-container/30' : '',
-                  isLastQualifier ? 'border-b-[2px] border-dashed border-accent' : '',
+                  'group',
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  i % 2 === 0 ? cm.bgColor('surface') : cm.bgColor('surface-container-lowest'),
+                  r.isFavorite ? cm.bgColor('primary-container', 30) : '',
+                  isLastQualifier
+                    ? cm.cn(
+                        cm.borderWidth({ px: 2 }, 'bottom'),
+                        cm.borderStyle('dashed'),
+                        cm.borderColor('accent'),
+                      )
+                    : '',
                 )}
                 style={
                   r.isFavorite && r.color ? { boxShadow: `inset 4px 0 0 ${r.color}` } : undefined
@@ -157,26 +239,39 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
               >
                 <td
                   className={cm.cn(
-                    'px-4 py-3 text-sm font-extrabold tabular-nums text-on-surface-variant w-12',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
+                    cm.w(12),
                   )}
                 >
                   {r.rank}
                 </td>
-                <td className={cm.cn('px-4 py-3')}>
+                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                   {/* -my-3 py-3: stretch the link over the cell's vertical
                       padding so the tap target is the full row height. */}
                   <Link
                     to={`/teams/${r.team_id}`}
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      '-my-3 py-3 min-h-[44px]',
+                      cm.sp('my', -3),
+                      cm.sp('py', 3),
+                      cm.minH({ px: 44 }),
                     )}
                   >
                     {r.color ? (
                       <span
                         aria-hidden="true"
                         className={cm.cn(
-                          'inline-block w-6 h-6 rounded-md ring-1 ring-outline-variant/60',
+                          cm.display('inline-block'),
+                          cm.w(6),
+                          cm.h(6),
+                          cm.cornerRadius('md'),
+                          cm.ring(1),
+                          cm.ringColor('outline-variant', 60),
                         )}
                         style={{ backgroundColor: r.color }}
                       />
@@ -184,7 +279,9 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
                       <span
                         aria-hidden="true"
                         className={cm.cn(
-                          'material-symbols-outlined text-on-surface-variant text-base',
+                          cm.iconGlyphFont,
+                          cm.textColor('on-surface-variant'),
+                          cm.textSize('base'),
                         )}
                       >
                         shield
@@ -192,7 +289,11 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
                     )}
                     <span
                       className={cm.cn(
-                        'text-sm font-bold text-on-surface group-hover:text-primary transition-colors',
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.when({ group: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {r.name}
@@ -200,7 +301,11 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
                     {r.abbreviation ? (
                       <span
                         className={cm.cn(
-                          'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {r.abbreviation}
@@ -211,33 +316,67 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
                 {showDivision ? (
                   <td
                     className={cm.cn(
-                      'px-4 py-3 text-xs uppercase tracking-widest font-bold text-on-surface-variant',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textSize('xs'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {r.division ?? '—'}
                   </td>
                 ) : null}
                 <td
-                  className={cm.cn('px-3 py-3 text-sm tabular-nums text-on-surface text-right')}
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface'),
+                    cm.textAlign('right'),
+                  )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
                   {r.games_played}
                 </td>
                 <td
-                  className={cm.cn('px-3 py-3 text-sm font-bold tabular-nums text-right text-win')}
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('win'),
+                  )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
                   {r.wins}
                 </td>
                 <td
-                  className={cm.cn('px-3 py-3 text-sm font-bold tabular-nums text-right text-loss')}
+                  className={cm.cn(
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('loss'),
+                  )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
                   {r.losses}
                 </td>
                 <td
                   className={cm.cn(
-                    'px-3 py-3 text-sm tabular-nums text-on-surface-variant text-right',
+                    cm.sp('px', 3),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('right'),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
@@ -245,7 +384,13 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
                 </td>
                 <td
                   className={cm.cn(
-                    'px-4 py-3 text-base font-extrabold tabular-nums text-right text-primary',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textAlign('right'),
+                    cm.textColor('primary'),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
@@ -253,7 +398,12 @@ export function StandingsTable({ rows, playoffLine, showDivision }: StandingsTab
                 </td>
                 <td
                   className={cm.cn(
-                    'px-4 py-3 text-sm tabular-nums text-on-surface-variant text-right',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('right'),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >

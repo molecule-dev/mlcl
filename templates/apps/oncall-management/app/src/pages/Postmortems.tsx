@@ -108,15 +108,22 @@ export function Postmortems() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('postmortems.eyebrow', {}, { defaultValue: '$ klaxon retro ls' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-text)' }}
         >
           {t('nav.postmortems', {}, { defaultValue: 'Postmortems' })}
@@ -135,7 +142,13 @@ export function Postmortems() {
 
       {error ? (
         <p
-          className={cm.cn(cm.sp('py', 4), cm.sp('px', 4), 'rounded-md text-xs mb-4')}
+          className={cm.cn(
+            cm.sp('py', 4),
+            cm.sp('px', 4),
+            cm.cornerRadius('md'),
+            cm.textSize('xs'),
+            cm.sp('mb', 4),
+          )}
           style={{
             color: 'var(--color-severity-warning)',
             backgroundColor: 'var(--color-severity-warning-light)',
@@ -159,12 +172,18 @@ export function Postmortems() {
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             history_edu
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'postmortems.empty',
               {},
@@ -173,22 +192,46 @@ export function Postmortems() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-4 mb-8')}>
+        <ul className={cm.cn(cm.spaceBetween(4, 'vertical'), cm.sp('mb', 8))}>
           {postmortems.map((pm) => (
             <li key={pm.id}>
               <Link
                 to={`/postmortems/${pm.id}`}
                 data-mol-id={`postmortem-card-${pm.id}`}
-                className={cm.cn('block rounded-xl p-5 transition-all hover:-translate-y-0.5')}
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 5),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                )}
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: '1px solid var(--color-border)',
                 }}
               >
-                <div className={cm.cn('flex items-center gap-2 flex-wrap mb-2')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.flexWrap('wrap'),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor:
@@ -207,7 +250,17 @@ export function Postmortems() {
                   {pm.open_action_items > 0 ? (
                     <span
                       className={cm.cn(
-                        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         backgroundColor: 'var(--color-severity-new-light)',
@@ -223,20 +276,33 @@ export function Postmortems() {
                   ) : null}
                 </div>
                 <h2
-                  className={cm.cn('text-lg font-bold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {pm.title}
                 </h2>
                 <p
-                  className={cm.cn('mt-1 text-sm line-clamp-2 max-w-3xl')}
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('sm'),
+                    cm.lineClamp(2),
+                    cm.maxW('3xl'),
+                  )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {pm.summary}
                 </p>
                 {pm.incident ? (
                   <p
-                    className={cm.cn('mt-2 font-mono text-[11px]')}
+                    className={cm.cn(
+                      cm.sp('mt', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                    )}
                     style={{ color: 'var(--color-text-tertiary)' }}
                   >
                     {pm.incident.service} · {pm.contributing_factors.length}{' '}
@@ -250,19 +316,27 @@ export function Postmortems() {
       )}
 
       <section
-        className={cm.cn('rounded-xl p-5')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
         }}
       >
         <h2
-          className={cm.cn('text-lg font-bold tracking-tight mb-2')}
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {t('postmortems.startNew', {}, { defaultValue: 'Draft New Retrospective' })}
         </h2>
-        <p className={cm.cn('text-sm mb-4')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
           {t(
             'postmortems.startHint',
             {},
@@ -271,7 +345,7 @@ export function Postmortems() {
         </p>
         {candidates.length === 0 ? (
           <p
-            className={cm.cn('font-mono text-xs')}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t(
@@ -281,12 +355,27 @@ export function Postmortems() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+            )}
+          >
             <select
               value={incidentId}
               onChange={(e) => setIncidentId(e.target.value)}
               aria-label={t('postmortems.pickIncident', {}, { defaultValue: 'Pick an incident' })}
-              className={cm.cn('px-3 py-2 rounded-md text-sm outline-none flex-1 min-w-[16rem]')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.outline('none'),
+                cm.flexFactor(1),
+                cm.minW({ rem: 16 }),
+              )}
               style={{
                 backgroundColor: 'var(--color-input-background)',
                 border: '1px solid var(--color-border)',
@@ -313,7 +402,16 @@ export function Postmortems() {
               onClick={onCreate}
               data-mol-id="postmortem-create-submit"
               className={cm.cn(
-                'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border disabled:opacity-50',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
             >

@@ -39,14 +39,24 @@ export function Environments() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={'mb-8'}>
-        <p className={'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2'}>
+      <header className={cm.sp('mb', 8)}>
+        <p
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
+        >
           {t('environments.eyebrow', {}, { defaultValue: '$ conduit env --list' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('environments.heading', {}, { defaultValue: 'Environments' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'environments.subheading',
             {},
@@ -56,17 +66,25 @@ export function Environments() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('environments.loading', {}, { defaultValue: 'Loading environments…' })}
         </p>
       ) : envs.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('environments.empty', {}, { defaultValue: 'No environments configured.' })}
         </p>
       ) : (
-        <div className={'grid gap-6 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3'}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(6),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {envs.map((env) => (
             <EnvironmentCard key={env.id} environment={env} />
           ))}

@@ -114,10 +114,22 @@ export function StudentPortalLayout() {
       cm.sp('px', 4),
       cm.sp('py', 2),
       cm.textSize('sm'),
-      'rounded-r-lg border-l-4 transition-colors',
+      cm.cornerRadius('lg', 'right'),
+      cm.borderWidth(4, 'left'),
+      cm.transition('colors'),
       isActive
-        ? 'border-primary bg-primary/10 font-semibold text-primary'
-        : 'border-transparent text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+        ? cm.cn(
+            cm.borderColor('primary'),
+            cm.bgColor('primary', 10),
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+          )
+        : cm.cn(
+            cm.borderColor('transparent'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          ),
     )
 
   // ONE nav element for both breakpoints — the Sidebar (≥768px) and the
@@ -159,16 +171,35 @@ export function StudentPortalLayout() {
       className={cm.cn(
         cm.sp('mt', 4),
         cm.sp('p', 4),
-        'rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-on-primary',
+        cm.cornerRadius('2xl'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary', 80),
+        cm.textColor('on-primary'),
       )}
     >
-      <p className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest opacity-80')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.opacity(80),
+        )}
+      >
         {t('nav.statusEyebrow', {}, { defaultValue: 'Term GPA' })}
       </p>
-      <p className={cm.cn(cm.textSize('2xl'), 'mt-1 font-extrabold tabular-nums')}>
+      <p
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.sp('mt', 1),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+        )}
+      >
         {gpa != null ? gpa.toFixed(2) : '—'}
       </p>
-      <p className={cm.cn(cm.textSize('xs'), 'mt-1 opacity-80')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.opacity(80))}>
         {t('nav.statusSubtext', {}, { defaultValue: 'Honor roll · Spring term' })}
       </p>
     </div>
@@ -182,7 +213,10 @@ export function StudentPortalLayout() {
     <div
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
-        'mt-4 border-t border-outline-variant/40 pt-3',
+        cm.sp('mt', 4),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.sp('pt', 3),
       )}
     >
       {unreadMessages > 0 && (
@@ -194,7 +228,10 @@ export function StudentPortalLayout() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-full bg-error/10 font-bold text-error',
+            cm.cornerRadius('full'),
+            cm.bgColor('error', 10),
+            cm.fontWeight('bold'),
+            cm.textColor('error'),
           )}
         >
           <span
@@ -208,11 +245,20 @@ export function StudentPortalLayout() {
           </span>
         </NavLink>
       )}
-      <div className={cm.cn(cm.flex1, 'min-w-0 leading-tight')}>
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface truncate')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0), cm.lineHeight('tight'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface'),
+            cm.textTruncate,
+          )}
+        >
           {user?.name || user?.email || t('topbar.guestName', {}, { defaultValue: 'Student' })}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {user?.id
             ? t(
                 'topbar.studentTag',
@@ -222,7 +268,13 @@ export function StudentPortalLayout() {
             : t('topbar.studentRole', {}, { defaultValue: 'Student' })}
         </p>
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu />
       </div>
     </div>
@@ -250,7 +302,8 @@ export function StudentPortalLayout() {
                   cm.w(10),
                   cm.h(10),
                   cm.roundedFull,
-                  'bg-error/10 text-error',
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
                 )}
               >
                 <span
@@ -286,7 +339,12 @@ export function StudentPortalLayout() {
 
       <ResponsiveAppShell.Content
         dataMolId="student-portal-main"
-        className={cm.cn(cm.sp('px', 3), 'md:px-8 pb-12 pt-6')}
+        className={cm.cn(
+          cm.sp('px', 3),
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.sp('pb', 12),
+          cm.sp('pt', 6),
+        )}
       >
         <Outlet />
       </ResponsiveAppShell.Content>

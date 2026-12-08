@@ -46,11 +46,16 @@ export function ForgotPassword() {
       formTitle={t('auth.resetPassword.title', {}, { defaultValue: 'Reset your password' })}
       formSubtitle={t('forgot.formSubtitle', {}, { defaultValue: 'Tell us the email on file.' })}
       footer={
-        <p className="text-center text-on-surface-variant">
+        <p className={cm.cn(cm.textAlign('center'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.rememberedIt', {}, { defaultValue: 'Remembered it?' })}{' '}
           <Link
             to="/login"
-            className={cm.cn('font-bold text-primary hover:opacity-80 transition-opacity')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+            )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -73,8 +78,16 @@ export function ForgotPassword() {
             disabled={isSubmitting}
             className={cm.cn(
               cm.sp('py', 3),
-              'rounded-xl font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-60',
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {isSubmitting
@@ -82,7 +95,11 @@ export function ForgotPassword() {
               : t('auth.forgotPassword.sendResetLink', {}, { defaultValue: 'Send reset link' })}
           </button>
           {requestError ? (
-            <p className={cm.cn('text-sm text-error font-semibold')}>{requestError.message}</p>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
+            >
+              {requestError.message}
+            </p>
           ) : null}
         </form>
       ) : (
@@ -91,20 +108,22 @@ export function ForgotPassword() {
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
             cm.sp('p', 6),
             cm.stack(3),
-            'rounded-2xl bg-primary/10 text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary', 10),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('primary'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
             mark_email_read
           </span>
-          <p className={cm.cn('font-bold text-on-surface')}>
+          <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
             {t('common.checkYourInbox', {}, { defaultValue: 'Check your inbox' })}
           </p>
-          <p className={cm.cn('text-sm text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'forgot.successDetail',
               {},

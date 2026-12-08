@@ -37,14 +37,18 @@ export function AuthFeaturePanel({
       className={cm.cn(
         cm.sp('mt', 8),
         cm.sp('p', 5),
-        'bg-surface-container-low rounded-2xl ring-1 ring-outline-variant/40',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
           cm.sp('pb', 3),
-          'border-b border-outline-variant/40',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>{title}</h2>
@@ -53,7 +57,13 @@ export function AuthFeaturePanel({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full px-2.5 py-0.5 bg-surface-container text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
+              cm.bgColor('surface-container'),
+              cm.textColor('primary'),
             )}
           >
             {badge}
@@ -69,7 +79,15 @@ export function AuthFeaturePanel({
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(9),
                   cm.h(9),
-                  'shrink-0 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 text-sm font-bold tabular-nums',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.ring(1),
+                  cm.ringColor('primary', 20),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.tabularNumbers,
                 )}
                 aria-hidden="true"
               >
@@ -81,20 +99,26 @@ export function AuthFeaturePanel({
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(9),
                   cm.h(9),
-                  'shrink-0 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.ring(1),
+                  cm.ringColor('primary', 20),
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-lg">{item.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>{item.icon}</span>
               </span>
             )}
-            <div className="min-w-0">
+            <div className={cm.minW(0)}>
               <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{item.title}</h3>
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {item.body}

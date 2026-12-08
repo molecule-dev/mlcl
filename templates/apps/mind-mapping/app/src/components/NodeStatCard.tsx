@@ -22,18 +22,30 @@ const ACCENT_BY_TYPE: Record<NodeStatType, { accent: string; iconBg: string; ico
   },
   idea: {
     accent: 'var(--color-tertiary)',
-    iconBg: 'bg-tertiary-fixed',
-    iconText: 'text-tertiary',
+    get iconBg() {
+      return getClassMap().bgColor('tertiary-fixed')
+    },
+    get iconText() {
+      return getClassMap().textColor('tertiary')
+    },
   },
   task: {
     accent: 'var(--color-secondary)',
-    iconBg: 'bg-secondary-fixed',
-    iconText: 'text-secondary',
+    get iconBg() {
+      return getClassMap().bgColor('secondary-fixed')
+    },
+    get iconText() {
+      return getClassMap().textColor('secondary')
+    },
   },
   reference: {
     accent: 'var(--color-primary-container)',
-    iconBg: 'bg-primary-container/40',
-    iconText: 'text-on-primary-container',
+    get iconBg() {
+      return getClassMap().bgColor('primary-container', 40)
+    },
+    get iconText() {
+      return getClassMap().textColor('on-primary-container')
+    },
   },
   note: {
     accent: 'var(--color-outline)',
@@ -64,17 +76,22 @@ export function NodeStatCard({
   const accent = ACCENT_BY_TYPE[type]
   const deltaColor =
     deltaTone === 'positive'
-      ? 'text-success'
+      ? cm.textColor('success')
       : deltaTone === 'negative'
-        ? 'text-error'
-        : 'text-on-surface-variant'
+        ? cm.textColor('error')
+        : cm.textColor('on-surface-variant')
 
   return (
     <div
       className={cm.cn(
         cm.sp('p', 6),
         cm.stack(3),
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform duration-300',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        cm.duration(300),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accent.accent }}
@@ -86,7 +103,8 @@ export function NodeStatCard({
             cm.w(10),
             cm.h(10),
             cm.textSize('xl'),
-            'rounded-xl material-symbols-outlined',
+            cm.cornerRadius('xl'),
+            cm.iconGlyphFont,
             accent.iconBg,
             accent.iconText,
           )}
@@ -103,13 +121,22 @@ export function NodeStatCard({
       <p
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[10px] uppercase tracking-widest',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
           cm.accentCardLabel({ tone: 'custom' }),
         )}
       >
         {label}
       </p>
-      <p className={cm.cn('text-4xl font-extrabold tracking-tighter text-on-surface')}>
+      <p
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {typeof value === 'number'
           ? t('nodeStat.value', { value }, { defaultValue: '{{value}}' })
           : value}

@@ -64,7 +64,11 @@ function ResetPassword() {
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
         cm.w('full'),
-        'bg-mesh-gradient font-body text-on-surface antialiased overflow-hidden',
+        'bg-mesh-gradient',
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.overflow('hidden'),
       )}
     >
       {/* Top Navigation Suppressed: Transactional Screen (Login) */}
@@ -73,7 +77,9 @@ function ResetPassword() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('p', 6),
-          'flex-grow relative z-10',
+          cm.flexGrow(),
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div
@@ -81,7 +87,9 @@ function ResetPassword() {
             cm.flex({ direction: 'col', align: 'center' }),
             cm.w('full'),
             cm.sp('p', 10),
-            'glass-card max-w-[440px] rounded-[12px]',
+            'glass-card',
+            cm.maxW({ px: 440 }),
+            cm.cornerRadius({ px: 12 }),
           )}
         >
           {/* Header */}
@@ -90,12 +98,21 @@ function ResetPassword() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.sp('mb', 2),
-                'font-headline font-bold text-on-surface tracking-tight',
+                cm.fontFamily('headline'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('resetPassword.title', {}, { defaultValue: 'Set New Password' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'font-body text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('body'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'resetPassword.subtitle',
                 {},
@@ -112,7 +129,12 @@ function ResetPassword() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-[12px] bg-error-container/20 text-error ring-1 ring-inset ring-error/20',
+                  cm.cornerRadius({ px: 12 }),
+                  cm.bgColor('error-container', 20),
+                  cm.textColor('error'),
+                  cm.ring(1),
+                  cm.ringInset,
+                  cm.ringColor('error', 20),
                 )}
               >
                 {error}
@@ -123,7 +145,12 @@ function ResetPassword() {
               <label
                 className={cm.cn(
                   cm.fontWeight('medium'),
-                  'block font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant',
+                  cm.display('block'),
+                  cm.fontFamily('label'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.05 }),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="password"
               >
@@ -133,14 +160,30 @@ function ResetPassword() {
                   { defaultValue: 'New Password' },
                 )}
               </label>
-              <div className="relative">
+              <div className={cm.position('relative')}>
                 <input
                   autoComplete="new-password"
                   className={cm.cn(
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'block rounded-[12px] border-0 bg-surface-container-low text-on-surface shadow-sm ring-1 ring-inset ring-outline-variant/20 placeholder:text-outline focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6 transition-all duration-200',
+                    cm.display('block'),
+                    cm.cornerRadius({ px: 12 }),
+                    cm.borderWidth(0),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.shadow('sm'),
+                    cm.ring(1),
+                    cm.ringInset,
+                    cm.ringColor('outline-variant', 20),
+                    cm.when({ part: 'placeholder' }).textColor('outline'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringInset,
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.when({ from: 'sm' }).textSize('sm'),
+                    cm.when({ from: 'sm' }).lineHeight(6),
+                    cm.transition('all'),
+                    cm.duration(200),
                   )}
                   id="password"
                   name="password"
@@ -159,20 +202,41 @@ function ResetPassword() {
               <label
                 className={cm.cn(
                   cm.fontWeight('medium'),
-                  'block font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant',
+                  cm.display('block'),
+                  cm.fontFamily('label'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.05 }),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="confirm"
               >
                 {t('resetPassword.confirmPassword', {}, { defaultValue: 'Confirm Password' })}
               </label>
-              <div className="relative">
+              <div className={cm.position('relative')}>
                 <input
                   autoComplete="new-password"
                   className={cm.cn(
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'block rounded-[12px] border-0 bg-surface-container-low text-on-surface shadow-sm ring-1 ring-inset ring-outline-variant/20 placeholder:text-outline focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6 transition-all duration-200',
+                    cm.display('block'),
+                    cm.cornerRadius({ px: 12 }),
+                    cm.borderWidth(0),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.shadow('sm'),
+                    cm.ring(1),
+                    cm.ringInset,
+                    cm.ringColor('outline-variant', 20),
+                    cm.when({ part: 'placeholder' }).textColor('outline'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringInset,
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.when({ from: 'sm' }).textSize('sm'),
+                    cm.when({ from: 'sm' }).lineHeight(6),
+                    cm.transition('all'),
+                    cm.duration(200),
                   )}
                   id="confirm"
                   name="confirm"
@@ -196,7 +260,21 @@ function ResetPassword() {
                   cm.sp('px', 4),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'btn-gradient rounded-[12px] text-on-primary shadow-sm hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-all duration-200 hover:shadow-[0_8px_32px_rgba(26,26,46,0.12)] active:scale-[0.98]',
+                  'btn-gradient',
+                  cm.cornerRadius({ px: 12 }),
+                  cm.textColor('on-primary'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'focus-visible' }).outline(),
+                  cm.when({ on: 'focus-visible' }).outline(2),
+                  cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                  cm.when({ on: 'focus-visible' }).outlineColor('primary'),
+                  cm.transition('all'),
+                  cm.duration(200),
+                  cm
+                    .when({ on: 'hover' })
+                    .shadow({ x: 0, y: 8, blur: 32, color: { rgb: [26, 26, 46], alpha: 0.12 } }),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
                 )}
                 type="submit"
                 disabled={loading}
@@ -213,12 +291,15 @@ function ResetPassword() {
               cm.sp('mt', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <Link
               className={cm.cn(
-                'font-semibold text-primary hover:text-primary-container transition-colors',
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
               )}
               to="/login"
             >
@@ -235,7 +316,17 @@ function ResetPassword() {
           cm.sp('px', 8),
           cm.sp('py', 6),
           cm.fontWeight('medium'),
-          "fixed bottom-0 opacity-60 bg-transparent text-primary font-['Inter'] text-[11px] uppercase tracking-[0.05em] z-10 pointer-events-none",
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.opacity(60),
+          cm.bgColor('transparent'),
+          cm.textColor('primary'),
+          cm.fontFamily('Inter'),
+          cm.textSize({ px: 11 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.05 }),
+          cm.zIndex(10),
+          cm.pointerEvents('none'),
         )}
       >
         <div>
@@ -245,9 +336,13 @@ function ResetPassword() {
             { defaultValue: '© {{year}} {{appName}} Visualization. Precision Crafted.' },
           )}
         </div>
-        <div className={cm.cn(cm.flex({ gap: 6 }), 'pointer-events-auto')}>
+        <div className={cm.cn(cm.flex({ gap: 6 }), cm.pointerEvents('auto'))}>
           <LegalModalLinks
-            linkClassName={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+            linkClassName={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
             appName={APP_NAME}
             loadContent={loadContent}
             privacyLabel={t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}

@@ -66,16 +66,17 @@ export function EpisodePlayer() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!episode)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('episodePlayer.notFound', {}, { defaultValue: 'Episode not found.' })}
       </p>
     )
@@ -127,27 +128,58 @@ export function EpisodePlayer() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6 px-4 sm:px-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+      )}
+    >
       <Link
         to={`/shows/${episode.show_id}`}
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('episodePlayer.backLink', { show: episode.show_title }, { defaultValue: '{{show}}' })}
       </Link>
 
-      <header className={cm.cn('flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(4),
+          cm.when({ from: 'sm' }).flexDirection('row'),
+          cm.when({ from: 'sm' }).alignItems('center'),
+          cm.when({ from: 'sm' }).gap(6),
+        )}
+      >
         <div
-          className={cm.cn('h-28 w-28 rounded shadow-xl shrink-0 sm:h-40 sm:w-40')}
+          className={cm.cn(
+            cm.h(28),
+            cm.w(28),
+            cm.cornerRadius('default'),
+            cm.shadow('xl'),
+            cm.flexShrink(0),
+            cm.when({ from: 'sm' }).h(40),
+            cm.when({ from: 'sm' }).w(40),
+          )}
           style={{ background: `var(--color-cover-${episode.cover_index})` }}
           aria-hidden="true"
         />
-        <div className={cm.flex1 + ' min-w-0'}>
+        <div className={cm.flex1 + ' ' + cm.minW(0)}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.fontWeight('medium'),
-              'uppercase tracking-wider',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {episode.show_title}
@@ -156,16 +188,24 @@ export function EpisodePlayer() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-2xl sm:text-3xl tracking-tight',
+              cm.textSize('2xl'),
+              cm.when({ from: 'sm' }).textSize('3xl'),
+              cm.letterSpacing('tight'),
             )}
           >
             {episode.title}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {fmt(episode.duration_seconds)} · {new Date(episode.published_at).toLocaleDateString()}
           </p>
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 4), 'flex-wrap')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              cm.sp('mt', 4),
+              cm.flexWrap('wrap'),
+            )}
           >
             <button
               type="button"
@@ -174,7 +214,10 @@ export function EpisodePlayer() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-full bg-primary text-on-primary font-semibold',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('episodePlayer.playButton', {}, { defaultValue: 'Play episode' })}
@@ -188,7 +231,12 @@ export function EpisodePlayer() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full border border-outline text-sm font-medium disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {queueState === 'pending'
@@ -203,7 +251,11 @@ export function EpisodePlayer() {
 
       <nav
         aria-label={t('episodePlayer.tabsLabel', {}, { defaultValue: 'Episode tabs' })}
-        className={cm.flex({ gap: 'md', align: 'center' }) + ' border-b border-outline-variant'}
+        className={
+          cm.flex({ gap: 'md', align: 'center' }) +
+          ' ' +
+          cm.cn(cm.borderWidth(undefined, 'bottom'), cm.borderColor('outline-variant'))
+        }
       >
         {TABS.map((s) => {
           const active = tab === s
@@ -217,10 +269,10 @@ export function EpisodePlayer() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'border-b-2',
+                cm.borderWidth(2, 'bottom'),
                 active
-                  ? 'border-primary text-primary'
-                  : cm.cn('border-transparent', 'text-on-surface-variant'),
+                  ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                  : cm.cn(cm.borderColor('transparent'), cm.textColor('on-surface-variant')),
               )}
               aria-pressed={active}
             >
@@ -235,9 +287,9 @@ export function EpisodePlayer() {
       </nav>
 
       {tab === 'chapters' && (
-        <div className={'space-y-1'}>
+        <div className={cm.spaceBetween(1, 'vertical')}>
           {chapters.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
               {t(
                 'episodePlayer.noChapters',
                 {},
@@ -245,7 +297,7 @@ export function EpisodePlayer() {
               )}
             </p>
           ) : (
-            <ul className={'space-y-1'}>
+            <ul className={cm.spaceBetween(1, 'vertical')}>
               {chapters.map((c, i) => (
                 <li key={c.id}>
                   <button
@@ -276,14 +328,20 @@ export function EpisodePlayer() {
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'w-full rounded text-left hover:bg-surface-container',
+                      cm.w('full'),
+                      cm.cornerRadius('default'),
+                      cm.textAlign('left'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
-                        'w-8 text-right shrink-0 font-mono',
+                        cm.textColor('on-surface-variant'),
+                        cm.w(8),
+                        cm.textAlign('right'),
+                        cm.flexShrink(0),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {i + 1}
@@ -294,8 +352,9 @@ export function EpisodePlayer() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'shrink-0 font-mono',
+                        cm.textColor('on-surface-variant'),
+                        cm.flexShrink(0),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {fmt(c.start_seconds)}
@@ -310,15 +369,23 @@ export function EpisodePlayer() {
 
       {tab === 'transcript' && (
         <div className={cm.cn(cm.card(), cm.sp('p', 6))}>
-          <p className={cm.cn(cm.textSize('sm'), 'whitespace-pre-wrap leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.whiteSpace('pre-wrap'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {episode.transcript}
           </p>
         </div>
       )}
 
       {tab === 'about' && (
-        <div className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
-          <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>{episode.description}</p>
+        <div className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
+          <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
+            {episode.description}
+          </p>
         </div>
       )}
     </div>

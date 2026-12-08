@@ -22,11 +22,13 @@ export function LandingFooter() {
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
     cm.sp('mb', 4),
-    'text-on-surface',
+    cm.textColor('on-surface'),
   )
   const columnLink = cm.cn(
     cm.textSize('sm'),
-    'text-on-surface-variant hover:text-primary transition-colors',
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
 
   return (
@@ -34,15 +36,26 @@ export function LandingFooter() {
       data-mol-id="landing-footer"
       className={cm.cn(
         cm.sp('px', 8),
-        'pt-14 pb-8',
-        'border-t border-outline-variant/40 bg-surface-container-low',
+        cm.sp('pt', 14),
+        cm.sp('pb', 8),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.bgColor('surface-container-low'),
       )}
     >
-      <div className={cm.cn(cm.mxAuto, 'max-w-[1400px]')}>
+      <div className={cm.cn(cm.mxAuto, cm.maxW({ px: 1400 }))}>
         <div className={cm.sp('mb', 10)}>
           <BrandWordmark as="span" footer />
         </div>
-        <div className={cm.cn('grid grid-cols-2 gap-10 md:grid-cols-4', cm.sp('mt', 8))}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.gap(10),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.sp('mt', 8),
+          )}
+        >
           <div>
             <h4 className={columnHeading}>
               {t('landing.footer.product', {}, { defaultValue: 'Product' })}
@@ -87,7 +100,8 @@ export function LandingFooter() {
               <li
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'flex-wrap [&>a:first-child]:mr-4',
+                  cm.flexWrap('wrap'),
+                  cm.appStyle('footer-first-link-gap'),
                 )}
               >
                 <LegalModalLinks
@@ -117,7 +131,10 @@ export function LandingFooter() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 12),
-            'border-t border-outline-variant/40 pt-6 text-on-surface-variant',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.sp('pt', 6),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -130,7 +147,10 @@ export function LandingFooter() {
             href="https://molecule.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:underline font-medium"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.fontWeight('medium'),
+            )}
           >
             Molecule.dev
           </a>

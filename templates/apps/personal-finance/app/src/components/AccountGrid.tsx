@@ -19,43 +19,67 @@ const TYPE_META: Record<
 > = {
   checking: {
     icon: 'account_balance',
-    bg: 'bg-success-light',
-    color: 'text-success',
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get color() {
+      return getClassMap().textColor('success')
+    },
     badgeKey: 'accountCard.badgeChecking',
     badgeDefault: 'Bank',
   },
   savings: {
     icon: 'savings',
-    bg: 'bg-sky-50',
-    color: 'text-sky-600',
+    get bg() {
+      return getClassMap().bgColor('sky-50')
+    },
+    get color() {
+      return getClassMap().textColor('sky-600')
+    },
     badgeKey: 'accountCard.badgeSavings',
     badgeDefault: 'Savings',
   },
   credit: {
     icon: 'credit_card',
-    bg: 'bg-rose-50',
-    color: 'text-error',
+    get bg() {
+      return getClassMap().bgColor('rose-50')
+    },
+    get color() {
+      return getClassMap().textColor('error')
+    },
     badgeKey: 'accountCard.badgeCredit',
     badgeDefault: 'Credit',
   },
   investment: {
     icon: 'trending_up',
-    bg: 'bg-violet-50',
-    color: 'text-violet-600',
+    get bg() {
+      return getClassMap().bgColor('violet-50')
+    },
+    get color() {
+      return getClassMap().textColor('violet-600')
+    },
     badgeKey: 'accountCard.badgeInvestment',
     badgeDefault: 'Investment',
   },
   cash: {
     icon: 'payments',
-    bg: 'bg-warning-light',
-    color: 'text-warning',
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get color() {
+      return getClassMap().textColor('warning')
+    },
     badgeKey: 'accountCard.badgeCash',
     badgeDefault: 'Cash',
   },
   other: {
     icon: 'account_balance_wallet',
-    bg: 'bg-surface-secondary',
-    color: 'text-foreground-secondary',
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get color() {
+      return getClassMap().textColor('foreground-secondary')
+    },
     badgeKey: 'accountCard.badgeOther',
     badgeDefault: 'Other',
   },
@@ -81,13 +105,23 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
     return (
       <div
         data-mol-id="accounts-grid-loading"
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
       >
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
             aria-hidden="true"
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-low animate-pulse')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-low'),
+              cm.animation('pulse'),
+            )}
             style={{ minHeight: 200 }}
           />
         ))}
@@ -103,7 +137,8 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
           cm.sp('p', 12),
           cm.textCenter,
           cm.stack(4),
-          'bg-surface-container-lowest rounded-3xl',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
         )}
       >
         <span
@@ -134,7 +169,11 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.cursorPointer,
-            'bg-primary text-on-primary rounded-xl inline-block self-center',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.display('inline-block'),
+            cm.alignSelf('center'),
           )}
         >
           {t('accountsGrid.emptyCta', {}, { defaultValue: 'Add your first account' })}
@@ -145,7 +184,12 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
 
   return (
     <div
-      className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       data-mol-id="accounts-grid"
     >
       {accounts.map((account) => {
@@ -156,11 +200,17 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
             data-mol-id="accounts-grid-card"
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all group relative',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.when({ on: 'hover' }).shadow('2xl'),
+              cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+              cm.transition('all'),
+              'group',
+              cm.position('relative'),
             )}
           >
             <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 6))}>
-              <div className={cm.cn(cm.sp('p', 3), 'rounded-xl', meta.bg, meta.color)}>
+              <div className={cm.cn(cm.sp('p', 3), cm.cornerRadius('xl'), meta.bg, meta.color)}>
                 <span className={cm.cn('material-symbols-outlined')}>{meta.icon}</span>
               </div>
               <span
@@ -171,18 +221,23 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
                   cm.roundedFull,
                   meta.bg,
                   meta.color,
-                  'text-[10px] uppercase tracking-wider',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(meta.badgeKey, {}, { defaultValue: meta.badgeDefault })}
               </span>
             </div>
-            <Link to={`/accounts/${account.id}`} className={cm.cn('block')}>
+            <Link to={`/accounts/${account.id}`} className={cm.cn(cm.display('block'))}>
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
-                  'font-headline text-on-surface-variant group-hover:text-primary transition-colors',
+                  cm.fontFamily('headline'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {account.name}
@@ -192,8 +247,10 @@ function AccountGrid({ accounts = [], loading = false, onDeleteAccount }: Accoun
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.sp('mt', 1),
-                  'font-headline font-extrabold tracking-tight',
-                  Number(account.balance ?? 0) < 0 ? 'text-tertiary' : '',
+                  cm.fontFamily('headline'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  Number(account.balance ?? 0) < 0 ? cm.textColor('tertiary') : '',
                 )}
               >
                 {formatBalance(account.balance, account.currency || 'USD')}

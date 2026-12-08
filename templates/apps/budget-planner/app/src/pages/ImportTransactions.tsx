@@ -178,10 +178,22 @@ export function ImportTransactions() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/transactions"
-        className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
       </Link>
@@ -196,7 +208,7 @@ export function ImportTransactions() {
         >
           {t('import.heading', {}, { defaultValue: 'Import transactions' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'import.subheading',
             { formats: SUPPORTED_FORMATS.join(' / '), appName: APP_NAME },
@@ -215,7 +227,11 @@ export function ImportTransactions() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-success/10 text-success border border-success/20',
+            cm.cornerRadius('xl'),
+            cm.bgColor('success', 10),
+            cm.textColor('success'),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 20),
           )}
         >
           {success}
@@ -228,16 +244,25 @@ export function ImportTransactions() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error/10 text-error border border-error/20',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 20),
           )}
         >
           {error}
         </p>
       ) : null}
 
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('import.account', {}, { defaultValue: 'Destination account' })}
         </span>
@@ -248,7 +273,10 @@ export function ImportTransactions() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           <option value="">
@@ -269,7 +297,9 @@ export function ImportTransactions() {
           cm.card(),
           cm.sp('p', 12),
           cm.textCenter,
-          'border-2 border-dashed border-outline',
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline'),
         )}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -278,7 +308,15 @@ export function ImportTransactions() {
           if (f) void handleFileChange(f)
         }}
       >
-        <span className="material-symbols-outlined text-5xl text-primary block" aria-hidden="true">
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('5xl'),
+            cm.textColor('primary'),
+            cm.display('block'),
+          )}
+          aria-hidden="true"
+        >
           upload_file
         </span>
         <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mt', 3))}>
@@ -286,7 +324,7 @@ export function ImportTransactions() {
             ? file.name
             : t('import.dropPrompt', {}, { defaultValue: 'Drop a file here, or click to browse' })}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'import.formats',
             { formats: SUPPORTED_FORMATS.join(', ') },
@@ -299,7 +337,7 @@ export function ImportTransactions() {
           onChange={(e) => {
             void handleFileChange(e.target.files?.[0] ?? null)
           }}
-          className={cm.cn(cm.sp('mt', 4), 'block mx-auto')}
+          className={cm.cn(cm.sp('mt', 4), cm.display('block'), cm.sp('mx', 'auto'))}
         />
       </section>
 
@@ -312,7 +350,10 @@ export function ImportTransactions() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -327,7 +368,10 @@ export function ImportTransactions() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {previewing
@@ -338,7 +382,7 @@ export function ImportTransactions() {
       ) : null}
 
       {preview && preview.detected > 0 ? (
-        <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+        <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t(
@@ -348,45 +392,57 @@ export function ImportTransactions() {
               )}
             </h2>
           </div>
-          <div className="overflow-x-auto">
+          <div className={cm.overflow('auto', 'x')}>
             <table
-              className={cm.cn('w-full', cm.textSize('sm'))}
+              className={cm.cn(cm.w('full'), cm.textSize('sm'))}
               data-testid="import-preview-table"
             >
-              <thead className={cm.cn('text-on-surface-variant uppercase tracking-wide text-xs')}>
+              <thead
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textSize('xs'),
+                )}
+              >
                 <tr>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                     {t('form.date', {}, { defaultValue: 'Date' })}
                   </th>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                     {t('import.col.payee', {}, { defaultValue: 'Payee' })}
                   </th>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                     {t('form.category', {}, { defaultValue: 'Category' })}
                   </th>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                     {t('form.amount', {}, { defaultValue: 'Amount' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {preview.sample.map((r, i) => (
                   <tr key={`${r.date}-${i}`}>
                     <td
-                      className={cm.cn(cm.sp('py', 2), 'whitespace-nowrap text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.sp('py', 2),
+                        cm.whiteSpace('nowrap'),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {r.date}
                     </td>
                     <td className={cm.cn(cm.sp('py', 2), cm.fontWeight('medium'))}>{r.payee}</td>
-                    <td className={cm.cn(cm.sp('py', 2), 'text-on-surface-variant')}>
+                    <td className={cm.cn(cm.sp('py', 2), cm.textColor('on-surface-variant'))}>
                       {r.category_name ?? '—'}
                     </td>
                     <td
                       className={cm.cn(
                         cm.sp('py', 2),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
-                        r.amount_cents < 0 ? 'text-error' : 'text-success',
+                        r.amount_cents < 0 ? cm.textColor('error') : cm.textColor('success'),
                       )}
                     >
                       {fmt(r.amount_cents)}
@@ -396,7 +452,13 @@ export function ImportTransactions() {
               </tbody>
             </table>
             {preview.rows.length > preview.sample.length ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'import.moreRows',
                   { count: preview.rows.length - preview.sample.length },
@@ -413,7 +475,10 @@ export function ImportTransactions() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.back', {}, { defaultValue: 'Back' })}
@@ -428,7 +493,10 @@ export function ImportTransactions() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               data-testid="import-commit"
             >

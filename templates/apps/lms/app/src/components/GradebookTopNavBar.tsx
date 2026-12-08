@@ -29,7 +29,16 @@ function GradebookTopNavBar({
         cm.sp('px', 8),
         cm.h(16),
         cm.w('full'),
-        'sticky top-14 md:top-0 z-30 bg-surface/80 backdrop-blur-md border-b border-border px-4 md:px-8',
+        cm.position('sticky'),
+        cm.offset('top', 14),
+        cm.when({ from: 'md' }).offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
@@ -37,18 +46,40 @@ function GradebookTopNavBar({
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-primary dark:text-primary-container font-headline',
+            cm.letterSpacing('tight'),
+            cm.textColor('primary'),
+            cm.when({ dark: true }).textColor('primary-container'),
+            cm.fontFamily('headline'),
           )}
         >
           {t('gradebookTopNavBar.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </span>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'min-w-0 gap-3 md:gap-6')}>
-        <div className={cm.cn(cm.w(64), 'relative hidden lg:block')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 6 }),
+          cm.minW(0),
+          cm.gap(3),
+          cm.when({ from: 'md' }).gap(6),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.w(64),
+            cm.position('relative'),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+          )}
+        >
           <span
             className={cm.cn(
               cm.textSize('lg'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             search
@@ -61,7 +92,12 @@ function GradebookTopNavBar({
               cm.sp('pr', 4),
               cm.textSize('sm'),
               cm.roundedFull,
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 placeholder:text-foreground-tertiary transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+              cm.transition('all'),
             )}
             placeholder={t(
               'gradebookTopNavBar.searchPlaceholder',
@@ -86,7 +122,10 @@ function GradebookTopNavBar({
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'relative text-foreground-secondary hover:bg-surface-secondary transition-colors',
+              cm.position('relative'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             data-mol-id="gradebook-topnav-notifications"
             onClick={() => navigate('/notifications')}
@@ -101,12 +140,14 @@ function GradebookTopNavBar({
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'text-foreground-secondary hover:bg-surface-secondary transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>settings</span>
           </Link>
-          <div className={cm.cn(cm.sp('mx', 1), cm.h(8), 'w-px', 'bg-border')}></div>
+          <div className={cm.cn(cm.sp('mx', 1), cm.h(8), cm.w('px'), cm.bgColor('border'))}></div>
           <img
             alt={t(
               'gradebookTopNavBar.userAvatarAlt',
@@ -117,7 +158,9 @@ function GradebookTopNavBar({
               cm.roundedFull,
               cm.w(10),
               cm.h(10),
-              'object-cover ring-2 ring-primary/10',
+              cm.objectFit('cover'),
+              cm.ring(2),
+              cm.ringColor('primary', 10),
             )}
             src={`https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(avatarSeed)}`}
           />

@@ -71,7 +71,12 @@ export function MaintenanceDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('maintenanceDetail.loading', {}, { defaultValue: 'Loading window…' })}
       </div>
@@ -79,7 +84,7 @@ export function MaintenanceDetail() {
   }
   if (!item) {
     return (
-      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, 'text-error')}>
+      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>
         {t('maintenanceDetail.notFound', {}, { defaultValue: 'Maintenance window not found.' })}
       </div>
     )
@@ -123,14 +128,24 @@ export function MaintenanceDetail() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-maintenance-detail">
-      <nav className={cm.cn('mb-6')}>
+      <nav className={cm.cn(cm.sp('mb', 6))}>
         <Link
           to="/maintenance"
           className={cm.cn(
-            'inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('maintenanceDetail.back', {}, { defaultValue: 'All maintenance' })}
@@ -139,7 +154,11 @@ export function MaintenanceDetail() {
 
       <header
         className={cm.cn(
-          'rounded-2xl p-8 mb-8 relative overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 8),
+          cm.sp('mb', 8),
+          cm.position('relative'),
+          cm.overflow('hidden'),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{
@@ -150,92 +169,184 @@ export function MaintenanceDetail() {
       >
         <div
           className={cm.cn(
-            'absolute -right-24 -bottom-24 h-72 w-72 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: `${accent}33` }}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <span
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('maintenanceDetail.id', { id: item.id }, { defaultValue: 'MN-{{id}}' })}
             </span>
             <StatusPill status="under_maintenance" emphasis label={statusLabel} />
           </div>
-          <h1 className={cm.cn('mt-2 text-3xl md:text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {item.title}
           </h1>
-          <p className={cm.cn('mt-3 max-w-2xl text-on-surface-variant')}>{item.message}</p>
+          <p className={cm.cn(cm.sp('mt', 3), cm.maxW('2xl'), cm.textColor('on-surface-variant'))}>
+            {item.message}
+          </p>
 
-          <dl className={cm.cn('mt-6 grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-3')}>
+          <dl
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+              cm.columnGap(6),
+              cm.rowGap(3),
+            )}
+          >
             <div>
               <dt
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('maintenanceDetail.window', {}, { defaultValue: 'Window' })}
               </dt>
-              <dd className={cm.cn('mt-1 font-mono text-sm font-extrabold')}>
+              <dd
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                )}
+              >
                 {fmtTimestamp(item.scheduled_for)} → {fmtTimestamp(item.scheduled_until)}
               </dd>
             </div>
             <div>
               <dt
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.duration', {}, { defaultValue: 'Duration' })}
               </dt>
-              <dd className={cm.cn('mt-1 font-mono text-sm font-extrabold')}>
+              <dd
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                )}
+              >
                 {item.duration_minutes} min
               </dd>
             </div>
             <div>
               <dt
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('maintenanceDetail.scheduledBy', {}, { defaultValue: 'Scheduled by' })}
               </dt>
-              <dd className={cm.cn('mt-1 font-mono text-sm font-extrabold')}>
+              <dd
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                )}
+              >
                 {item.scheduled_by}
               </dd>
             </div>
             <div>
               <dt
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.type', {}, { defaultValue: 'Type' })}
               </dt>
-              <dd className={cm.cn('mt-1 font-mono text-sm font-extrabold')}>
+              <dd
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                )}
+              >
                 Planned maintenance
               </dd>
             </div>
           </dl>
 
-          <div className={cm.cn('mt-5')}>
+          <div className={cm.cn(cm.sp('mt', 5))}>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t('maintenanceDetail.affected', {}, { defaultValue: 'Affected components' })}
             </p>
-            <div className={cm.cn('flex flex-wrap gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
               {item.affected_components.map((c) => (
                 <span
                   key={c}
                   className={cm.cn(
-                    'inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-xs',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 1),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-border-card)',
@@ -243,7 +354,7 @@ export function MaintenanceDetail() {
                   }}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[12px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                     aria-hidden="true"
                   >
                     lan
@@ -257,20 +368,42 @@ export function MaintenanceDetail() {
       </header>
 
       <section>
-        <h2 className={cm.cn('text-xl font-extrabold tracking-tight mb-4')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 4),
+          )}
+        >
           {t('maintenanceDetail.timelineHeading', {}, { defaultValue: 'Timeline' })}
         </h2>
         <ol
-          className={cm.cn('relative pl-6')}
+          className={cm.cn(cm.position('relative'), cm.sp('pl', 6))}
           style={{ borderLeft: '2px dotted var(--color-border-card)', marginLeft: 6 }}
         >
           {timelineSteps.map((step, idx) => {
             const reached = idx <= reachedIdx
             const active = idx === reachedIdx
             return (
-              <li key={step.status} className={cm.cn('relative mb-7 last:mb-0')}>
+              <li
+                key={step.status}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.sp('mb', 7),
+                  cm.when({ last: true }).sp('mb', 0),
+                )}
+              >
                 <span
-                  className={`absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full ${active ? 'animate-pulse' : ''}`}
+                  className={[
+                    cm.position('absolute'),
+                    cm.offset('left', { px: -31 }),
+                    cm.offset('top', 1.5),
+                    cm.h(3.5),
+                    cm.w(3.5),
+                    cm.cornerRadius('full'),
+                    active ? cm.animation('pulse') : '',
+                  ].join(' ')}
                   style={{
                     backgroundColor: reached
                       ? STATUS_COLOR[step.status]
@@ -282,7 +415,11 @@ export function MaintenanceDetail() {
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
                     className={cm.cn(
-                      'font-mono text-[10px] font-extrabold uppercase tracking-widest',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       color: reached ? STATUS_COLOR[step.status] : 'var(--color-text-disabled)',
@@ -290,12 +427,18 @@ export function MaintenanceDetail() {
                   >
                     {step.label}
                   </span>
-                  <span className={cm.cn('font-mono text-[11px] text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {fmtTimestamp(step.ts)}
                   </span>
                 </div>
                 <p
-                  className={cm.cn('mt-1.5 text-sm leading-relaxed')}
+                  className={cm.cn(cm.sp('mt', 1.5), cm.textSize('sm'), cm.lineHeight('relaxed'))}
                   style={{
                     color: reached ? 'var(--color-on-surface-high)' : 'var(--color-text-disabled)',
                   }}

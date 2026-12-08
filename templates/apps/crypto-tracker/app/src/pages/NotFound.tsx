@@ -14,7 +14,10 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-surface text-on-surface relative overflow-hidden',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -22,7 +25,11 @@ export function NotFound() {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -top-32 -right-32 bg-primary/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('right', -32),
+          cm.bgColor('primary', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -31,14 +38,22 @@ export function NotFound() {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -bottom-32 -left-32 bg-secondary/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('left', -32),
+          cm.bgColor('secondary', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
-      <div className={cm.cn('relative z-10 max-w-xl', cm.textCenter)}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('xl'), cm.textCenter)}>
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 4),
           )}
         >
@@ -50,7 +65,12 @@ export function NotFound() {
         </p>
         <h1
           className={cm.cn(
-            'text-7xl md:text-8xl font-extrabold tracking-tighter tabular-nums text-primary',
+            cm.textSize('7xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.tabularNumbers,
+            cm.textColor('primary'),
           )}
         >
           404
@@ -58,7 +78,9 @@ export function NotFound() {
         <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mt', 4))}>
           {t('notFound.heading', {}, { defaultValue: 'This signal is out of range' })}
         </p>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'notFound.body',
             {},
@@ -69,7 +91,11 @@ export function NotFound() {
           )}
         </p>
         <div
-          className={cm.cn(cm.flex({ justify: 'center', gap: 'md' }), cm.sp('mt', 8), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ justify: 'center', gap: 'md' }),
+            cm.sp('mt', 8),
+            cm.flexWrap('wrap'),
+          )}
         >
           <Link
             to="/dashboard"
@@ -77,7 +103,11 @@ export function NotFound() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
             {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -88,7 +118,12 @@ export function NotFound() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.browseMarkets', {}, { defaultValue: 'Browse markets' })}

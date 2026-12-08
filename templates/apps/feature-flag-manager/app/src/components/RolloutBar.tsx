@@ -34,18 +34,34 @@ export function RolloutBar({ percent, variants, showLabel = true }: RolloutBarPr
     const total = variants.reduce((s, v) => s + v.weight, 0) || 100
 
     return (
-      <div className={cm.cn('w-full')} data-mol-id="rollout-bar-variants">
+      <div className={cm.cn(cm.w('full'))} data-mol-id="rollout-bar-variants">
         {showLabel ? (
-          <p className={cm.cn('mb-1.5 flex items-baseline justify-between gap-2')}>
+          <p
+            className={cm.cn(
+              cm.sp('mb', 1.5),
+              cm.display('flex'),
+              cm.alignItems('baseline'),
+              cm.justifyContent('between'),
+              cm.gap(2),
+            )}
+          >
             <span
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('rolloutBar.variants', {}, { defaultValue: 'Variants' })}
             </span>
             <span
-              className={cm.cn('font-mono text-xs text-on-surface-variant')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {total}%
@@ -53,7 +69,12 @@ export function RolloutBar({ percent, variants, showLabel = true }: RolloutBarPr
           </p>
         ) : null}
         <div
-          className={cm.cn('flex w-full overflow-hidden rounded-full')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.w('full'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('full'),
+          )}
           style={{ height: 8, backgroundColor: 'rgba(100, 116, 139, 0.20)', gap: 1 }}
         >
           {variants.map((v, i) => {
@@ -61,26 +82,47 @@ export function RolloutBar({ percent, variants, showLabel = true }: RolloutBarPr
             return (
               <span
                 key={v.key}
-                className={cm.cn('h-full')}
+                className={cm.cn(cm.h('full'))}
                 style={{ width: `${v.weight}%`, backgroundColor: color }}
                 aria-label={`${v.label ?? v.key}: ${v.weight}%`}
               />
             )
           })}
         </div>
-        <ul className={cm.cn('mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3')}>
+        <ul
+          className={cm.cn(
+            cm.sp('mt', 2.5),
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.columnGap(4),
+            cm.rowGap(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+          )}
+        >
           {variants.map((v, i) => (
             <li key={`legend-${v.key}`} className={cm.flex({ align: 'center', gap: 'xs' })}>
               <span
-                className={cm.cn('h-2 w-2 rounded-full shrink-0')}
+                className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.flexShrink(0))}
                 style={{ backgroundColor: VARIANT_COLORS[i % VARIANT_COLORS.length] }}
                 aria-hidden="true"
               />
-              <span className={cm.cn('font-mono text-xs text-on-surface truncate')}>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
+                )}
+              >
                 {v.label ?? v.key}
               </span>
               <span
-                className={cm.cn('ml-auto font-mono text-xs text-on-surface-variant')}
+                className={cm.cn(
+                  cm.sp('ml', 'auto'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {v.weight}%
@@ -94,18 +136,35 @@ export function RolloutBar({ percent, variants, showLabel = true }: RolloutBarPr
 
   const pct = Math.max(0, Math.min(100, percent ?? 0))
   return (
-    <div className={cm.cn('w-full')} data-mol-id="rollout-bar">
+    <div className={cm.cn(cm.w('full'))} data-mol-id="rollout-bar">
       {showLabel ? (
-        <p className={cm.cn('mb-1.5 flex items-baseline justify-between gap-2')}>
+        <p
+          className={cm.cn(
+            cm.sp('mb', 1.5),
+            cm.display('flex'),
+            cm.alignItems('baseline'),
+            cm.justifyContent('between'),
+            cm.gap(2),
+          )}
+        >
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('rolloutBar.rollout', {}, { defaultValue: 'Rollout' })}
           </span>
           <span
-            className={cm.cn('font-mono text-xs font-bold text-on-surface')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {pct}%
@@ -113,11 +172,11 @@ export function RolloutBar({ percent, variants, showLabel = true }: RolloutBarPr
         </p>
       ) : null}
       <div
-        className={cm.cn('overflow-hidden rounded-full')}
+        className={cm.cn(cm.overflow('hidden'), cm.cornerRadius('full'))}
         style={{ height: 8, backgroundColor: 'rgba(100, 116, 139, 0.20)' }}
       >
         <span
-          className={cm.cn('block h-full rounded-full')}
+          className={cm.cn(cm.display('block'), cm.h('full'), cm.cornerRadius('full'))}
           style={{
             width: `${pct}%`,
             background:

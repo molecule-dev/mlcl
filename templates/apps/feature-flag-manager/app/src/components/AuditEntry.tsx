@@ -92,14 +92,29 @@ export function AuditEntry({ entry, noBorder = false }: AuditEntryProps) {
 
   return (
     <li
-      className={cm.cn('flex flex-col gap-2 px-4 py-3', !noBorder && 'border-b')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.gap(2),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        !noBorder && cm.borderWidth(undefined, 'bottom'),
+      )}
       style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
       data-mol-id={`audit-entry-${entry.id}`}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
         <span
           className={cm.cn(
-            'inline-flex h-6 w-6 items-center justify-center rounded-full font-bold text-[11px] shrink-0',
+            cm.display('inline-flex'),
+            cm.h(6),
+            cm.w(6),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize({ px: 11 }),
+            cm.flexShrink(0),
           )}
           style={{
             backgroundColor: 'var(--color-accent-chip-bg)',
@@ -112,21 +127,42 @@ export function AuditEntry({ entry, noBorder = false }: AuditEntryProps) {
         {/* min-w-0 lets the truncating spans shrink inside the flex row —
             without it a long actor email / UUID target forces the row (and
             the whole page) wider than a 390px viewport. */}
-        <span className={cm.cn('min-w-0 text-sm font-semibold text-on-surface truncate')}>
+        <span
+          className={cm.cn(
+            cm.minW(0),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+            cm.textTruncate,
+          )}
+        >
           {entry.actor}
         </span>
-        <span className={cm.cn('shrink-0 text-sm text-on-surface-variant')}>
+        <span
+          className={cm.cn(cm.flexShrink(0), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+        >
           {t(`auditEntry.verb.${entry.action}`, {}, { defaultValue: verb.label })}
         </span>
         <span
-          className={cm.cn('min-w-0 font-mono text-sm font-bold truncate')}
+          className={cm.cn(
+            cm.minW(0),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTruncate,
+          )}
           style={{ color: verb.color }}
         >
           {entry.target}
         </span>
         <span
           className={cm.cn(
-            'ml-auto font-mono text-[11px] text-on-surface-variant whitespace-nowrap shrink-0',
+            cm.sp('ml', 'auto'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.textColor('on-surface-variant'),
+            cm.whiteSpace('nowrap'),
+            cm.flexShrink(0),
           )}
           title={entry.created_at}
         >
@@ -134,12 +170,21 @@ export function AuditEntry({ entry, noBorder = false }: AuditEntryProps) {
         </span>
       </div>
       {entry.message ? (
-        <p className={cm.cn('ml-8 text-xs text-on-surface-variant')}>{entry.message}</p>
+        <p className={cm.cn(cm.sp('ml', 8), cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+          {entry.message}
+        </p>
       ) : null}
       {entry.diff && entry.diff.length > 0 ? (
         <pre
           className={cm.cn(
-            'ml-8 mt-1 rounded-md p-2.5 font-mono text-[11px] leading-tight overflow-x-auto',
+            cm.sp('ml', 8),
+            cm.sp('mt', 1),
+            cm.cornerRadius('md'),
+            cm.sp('p', 2.5),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.lineHeight('tight'),
+            cm.overflow('auto', 'x'),
           )}
           style={{
             backgroundColor: 'var(--color-code-block)',
@@ -149,7 +194,7 @@ export function AuditEntry({ entry, noBorder = false }: AuditEntryProps) {
           {entry.diff.map((line, i) => (
             <span
               key={`diff-${i}`}
-              className={cm.cn('block px-1')}
+              className={cm.cn(cm.display('block'), cm.sp('px', 1))}
               style={{ color: diffLineColor(line), backgroundColor: diffLineBg(line) }}
             >
               {line}

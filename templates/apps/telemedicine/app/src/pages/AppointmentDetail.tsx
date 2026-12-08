@@ -28,10 +28,30 @@ interface PatientHistory {
 }
 
 const STATUS_COLOR: Record<Appointment['status'], string> = {
-  scheduled: 'bg-info-container text-on-info-container',
-  in_progress: 'bg-success-container text-on-success-container',
-  completed: 'bg-surface-container text-on-surface',
-  cancelled: 'bg-error-container text-on-error-container',
+  get scheduled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const TYPE_ICON: Record<Appointment['type'], string> = {
@@ -84,25 +104,43 @@ export function AppointmentDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!appointment) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.spaceBetween(6, 'vertical'),
+        )}
       >
         <Link
           to="/appointments"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('appointmentDetail.backLink', {}, { defaultValue: 'All appointments' })}
         </Link>
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('appointmentDetail.notFound', {}, { defaultValue: 'Appointment not found.' })}
         </p>
       </div>
@@ -120,11 +158,23 @@ export function AppointmentDetail() {
   const isLive = appointment.status === 'scheduled' || appointment.status === 'in_progress'
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/appointments"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('appointmentDetail.backLink', {}, { defaultValue: 'All appointments' })}
         </Link>
@@ -134,7 +184,7 @@ export function AppointmentDetail() {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'rounded-full',
+            cm.cornerRadius('full'),
             STATUS_COLOR[appointment.status],
           )}
         >
@@ -153,19 +203,24 @@ export function AppointmentDetail() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.h(14),
               cm.w(14),
-              'rounded bg-primary-container text-on-primary-container shrink-0',
+              cm.cornerRadius('default'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.flexShrink(0),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
               {TYPE_ICON[appointment.type]}
             </span>
           </div>
-          <div className={cm.cn(cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.flex1, cm.minW(0))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t(
@@ -180,12 +235,18 @@ export function AppointmentDetail() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {appointment.patient_name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {appointment.reason}
             </p>
           </div>
@@ -197,7 +258,10 @@ export function AppointmentDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md shrink-0',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.flexShrink(0),
               )}
             >
               {t('appointmentDetail.startConsult', {}, { defaultValue: 'Start consult' })}
@@ -206,12 +270,14 @@ export function AppointmentDetail() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('nav.details', {}, { defaultValue: 'Details' })}
@@ -238,7 +304,10 @@ export function AppointmentDetail() {
             value={
               <Link
                 to={`/patients/${appointment.patient_id}`}
-                className={cm.cn(cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {appointment.patient_name} · {appointment.patient_age}
               </Link>
@@ -258,14 +327,16 @@ export function AppointmentDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('appointmentDetail.historyHeading', {}, { defaultValue: 'Recent history' })}
         </h2>
         {history.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'appointmentDetail.noHistory',
               {},
@@ -273,17 +344,22 @@ export function AppointmentDetail() {
             )}
           </p>
         ) : (
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {history.map((h) => (
               <li key={h.id} className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={'material-symbols-outlined text-base text-primary shrink-0'}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
+                  )}
                   aria-hidden="true"
                 >
                   {HISTORY_ICON[h.type]}
                 </span>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {new Date(h.date).toLocaleDateString(undefined, {
                       month: 'short',
                       day: 'numeric',
@@ -309,9 +385,10 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
       <dt
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}

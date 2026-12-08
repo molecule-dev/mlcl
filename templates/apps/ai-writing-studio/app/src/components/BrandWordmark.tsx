@@ -36,17 +36,22 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-3xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn('inline-flex flex-col min-w-0')}
+      className={cm.cn(cm.display('inline-flex'), cm.flexDirection('col'), cm.minW(0))}
     >
       <span
         className={cm.cn(
-          'font-serif font-bold tracking-tight leading-none truncate',
+          cm.fontFamily('serif'),
+          cm.fontWeight('bold'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          invert ? 'text-surface' : 'text-primary',
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -57,7 +62,9 @@ export function BrandWordmark({
             cm.sp('mt', 1),
             cm.textSize('sm'),
             cm.textMuted,
-            'font-serif italic whitespace-nowrap',
+            cm.fontFamily('serif'),
+            cm.italic,
+            cm.whiteSpace('nowrap'),
           )}
         >
           {t('brand.tagline', {}, { defaultValue: 'Intelligence meets eloquence' })}
@@ -67,7 +74,11 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group inline-block shrink-0')} aria-label={APP_NAME}>
+    <Link
+      to="/"
+      className={cm.cn('group', cm.display('inline-block'), cm.flexShrink(0))}
+      aria-label={APP_NAME}
+    >
       {mark}
     </Link>
   )

@@ -68,19 +68,32 @@ function SettingsSection({ eyebrow, heading, description, children }: SectionPro
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
       )}
     >
-      <div className={cm.cn('mb-6 max-w-xl')}>
+      <div className={cm.cn(cm.sp('mb', 6), cm.maxW('xl'))}>
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
           )}
         >
           {eyebrow}
         </p>
         <h2
-          className={cm.cn('text-2xl font-bold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           style={{
             fontFamily:
               'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -88,7 +101,9 @@ function SettingsSection({ eyebrow, heading, description, children }: SectionPro
         >
           {heading}
         </h2>
-        <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>{description}</p>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          {description}
+        </p>
       </div>
       {children}
     </section>
@@ -232,17 +247,37 @@ export function Settings() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), 'mx-auto w-full max-w-5xl space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('5xl'),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
-            'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
           )}
         >
           {t('settings.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} · Settings' })}
         </p>
         <h1
-          className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           style={{
             fontFamily:
               'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -250,7 +285,14 @@ export function Settings() {
         >
           {t('settings.heading', {}, { defaultValue: 'Make the room your own.' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 2), 'text-base text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'settings.subtitle',
             {},
@@ -274,7 +316,14 @@ export function Settings() {
           },
         )}
       >
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-5')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(5),
+          )}
+        >
           <VersalInput
             label={t('form.displayName', {}, { defaultValue: 'Display name' })}
             value={name}
@@ -291,7 +340,9 @@ export function Settings() {
             autoComplete="email"
           />
         </div>
-        <div className={cm.cn('mt-4 flex items-center gap-3')}>
+        <div
+          className={cm.cn(cm.sp('mt', 4), cm.display('flex'), cm.alignItems('center'), cm.gap(3))}
+        >
           <button
             type="button"
             onClick={() => void handleSaveProfile()}
@@ -300,7 +351,12 @@ export function Settings() {
             className={cm.cn(
               cm.sp('px', 5),
               cm.sp('py', 2),
-              'rounded-xl bg-primary text-on-primary text-sm font-bold disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {profileSaving
@@ -312,8 +368,9 @@ export function Settings() {
               role="status"
               data-testid="settings-profile-msg"
               className={cm.cn(
-                'text-[12px] font-bold',
-                profileMsg.kind === 'ok' ? 'text-success' : 'text-error',
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('bold'),
+                profileMsg.kind === 'ok' ? cm.textColor('success') : cm.textColor('error'),
               )}
             >
               {profileMsg.text}
@@ -338,7 +395,14 @@ export function Settings() {
           },
         )}
       >
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           <VersalInput
             label={t('settings.goals.daily', {}, { defaultValue: 'Daily goal (words)' })}
             type="number"
@@ -351,17 +415,25 @@ export function Settings() {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-primary/5 border border-primary/20 col-span-1 md:col-span-2 flex items-center gap-3',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('primary', 5),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 20),
+              cm.columnSpan(1),
+              cm.when({ from: 'md' }).columnSpan(2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-hidden="true"
             >
               auto_awesome
             </span>
-            <p className={cm.cn('text-sm text-on-surface')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
               {t(
                 'settings.goals.tip',
                 {},
@@ -387,17 +459,35 @@ export function Settings() {
           },
         )}
       >
-        <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+        <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
           {EDITOR_TOGGLES.map((row) => (
             <li
               key={row.id}
-              className={cm.cn(cm.sp('py', 4), 'flex items-start justify-between gap-4')}
+              className={cm.cn(
+                cm.sp('py', 4),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.justifyContent('between'),
+                cm.gap(4),
+              )}
             >
-              <div className={cm.cn('flex-1 min-w-0')}>
-                <p className={cm.cn('text-sm font-bold text-on-surface')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t(`settings.editor.${row.id}.label`, {}, { defaultValue: row.label })}
                 </p>
-                <p className={cm.cn('mt-0.5 text-[13px] text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 0.5),
+                    cm.textSize({ px: 13 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     `settings.editor.${row.id}.description`,
                     {},
@@ -454,7 +544,14 @@ export function Settings() {
           },
         )}
       >
-        <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(3),
+          )}
+        >
           {(
             [
               { id: 'md', label: 'Markdown', icon: 'data_object' },
@@ -477,22 +574,40 @@ export function Settings() {
                     justify: 'center',
                     gap: 'xs',
                   }),
-                  'rounded-xl border transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   isActive
-                    ? 'border-primary/60 bg-primary/5 text-primary'
-                    : 'border-outline-variant/50 hover:border-primary/40 hover:bg-surface-container-low text-on-surface-variant',
+                    ? cm.cn(
+                        cm.borderColor('primary', undefined, 60),
+                        cm.bgColor('primary', 5),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 50),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[28px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}
+                  aria-hidden="true"
+                >
                   {fmt.icon}
                 </span>
-                <span className={cm.cn('text-sm font-bold')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t(`settings.export.${fmt.id}`, {}, { defaultValue: fmt.label })}
                 </span>
                 {isActive ? (
                   <span
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-primary',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('settings.export.default', {}, { defaultValue: 'Default' })}
@@ -506,7 +621,12 @@ export function Settings() {
           <p
             role="status"
             data-testid="settings-prefs-msg"
-            className={cm.cn('mt-4 text-[12px] font-bold text-success')}
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.textSize({ px: 12 }),
+              cm.fontWeight('bold'),
+              cm.textColor('success'),
+            )}
           >
             {prefsMsg}
           </p>

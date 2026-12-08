@@ -195,18 +195,25 @@ export function Settings() {
   ]
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('mb-8')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: 'var(--color-primary)' }}
         >
           {t('settings.eyebrow', {}, { defaultValue: '$ pylon settings --edit' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             {},
@@ -216,16 +223,26 @@ export function Settings() {
       </header>
 
       {error ? (
-        <p className={cm.cn('mb-4 text-sm')} style={{ color: 'var(--color-error)' }}>
+        <p
+          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'))}
+          style={{ color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : null}
 
-      <div className={cm.cn('grid gap-5 grid-cols-1 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(5),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         {sections.map((section) => (
           <section
             key={section.key}
-            className={cm.cn('rounded-2xl overflow-hidden')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
             style={{
               backgroundColor: SURFACE_PANEL,
               border: `1px solid ${PANEL_BORDER}`,
@@ -233,27 +250,48 @@ export function Settings() {
             data-mol-id={`settings-section-${section.key}`}
           >
             <header
-              className={cm.cn('px-6 py-4 border-b flex items-center gap-3')}
+              className={cm.cn(
+                cm.sp('px', 6),
+                cm.sp('py', 4),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+              )}
               style={{ borderColor: PANEL_BORDER }}
             >
               <span
-                className={cm.cn('inline-flex items-center justify-center h-9 w-9 rounded-lg')}
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.h(9),
+                  cm.w(9),
+                  cm.cornerRadius('lg'),
+                )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--color-primary) 15%, transparent)',
                   color: 'var(--color-primary)',
                 }}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>{section.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{section.icon}</span>
               </span>
-              <div className={cm.cn('flex-1 min-w-0')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                 <h2
-                  className={cm.cn('text-lg font-extrabold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {t(`settings.${section.key}.label`, {}, { defaultValue: section.defaultLabel })}
                 </h2>
-                <p className={cm.cn('text-xs')} style={{ color: 'var(--color-text-secondary)' }}>
+                <p
+                  className={cm.cn(cm.textSize('xs'))}
+                  style={{ color: 'var(--color-text-secondary)' }}
+                >
                   {t(
                     `settings.${section.key}.desc`,
                     {},
@@ -267,12 +305,25 @@ export function Settings() {
                 <li
                   key={row.key}
                   className={cm.cn(
-                    'grid grid-cols-[140px_1fr] gap-4 items-center px-6 py-3 border-b last:border-b-0',
+                    cm.display('grid'),
+                    cm.gridTemplate([{ px: 140 }, { fr: 1 }]),
+                    cm.gap(4),
+                    cm.alignItems('center'),
+                    cm.sp('px', 6),
+                    cm.sp('py', 3),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                   style={{ borderColor: PANEL_BORDER }}
                 >
                   <span
-                    className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t(
@@ -282,7 +333,7 @@ export function Settings() {
                     )}
                   </span>
                   <span
-                    className={cm.cn('font-mono text-sm truncate')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.textTruncate)}
                     style={{
                       color: row.secret ? 'var(--color-method-patch)' : 'var(--color-text-primary)',
                     }}
@@ -297,7 +348,7 @@ export function Settings() {
       </div>
 
       <section
-        className={cm.cn('mt-6 rounded-2xl overflow-hidden')}
+        className={cm.cn(cm.sp('mt', 6), cm.cornerRadius('2xl'), cm.overflow('hidden'))}
         style={{
           backgroundColor: SURFACE_PANEL,
           border: `1px solid ${PANEL_BORDER}`,
@@ -305,17 +356,32 @@ export function Settings() {
         data-mol-id="settings-section-ssl"
       >
         <header
-          className={cm.cn('px-6 py-4 border-b flex items-center justify-between gap-4')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(4),
+          )}
           style={{ borderColor: PANEL_BORDER }}
         >
-          <div className={cm.cn('min-w-0')}>
+          <div className={cm.cn(cm.minW(0))}>
             <h2
-              className={cm.cn('text-lg font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {t('settings.ssl.title', {}, { defaultValue: 'SSL/TLS Certificates' })}
             </h2>
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'settings.ssl.desc',
                 {},
@@ -336,17 +402,37 @@ export function Settings() {
             data-mol-id="settings-ssl-toggle"
           />
         </header>
-        <div className={cm.cn('px-6 py-4 flex flex-col gap-4')}>
+        <div
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+          )}
+        >
           <div>
-            <p className={cm.cn('text-xs font-medium mb-2')} style={{ color: 'var(--color-text)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), cm.sp('mb', 2))}
+              style={{ color: 'var(--color-text)' }}
+            >
               {t('settings.ssl.customCa', {}, { defaultValue: 'Custom CA Certificates' })}
             </p>
-            <div className={cm.cn('flex flex-wrap gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
               {caCerts.map((ca) => (
                 <span
                   key={ca}
                   className={cm.cn(
-                    'inline-flex items-center gap-x-1.5 rounded px-2 py-1 text-xs font-mono font-medium border',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.columnGap(1.5),
+                    cm.cornerRadius('default'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('medium'),
+                    cm.borderWidth(),
                   )}
                   style={{
                     backgroundColor: 'var(--color-surface-elevated)',
@@ -364,10 +450,10 @@ export function Settings() {
                       { defaultValue: 'Remove {{name}}' },
                     )}
                     data-mol-id={`settings-ssl-remove-${ca}`}
-                    className={cm.cn('rounded-sm hover:opacity-70')}
+                    className={cm.cn(cm.cornerRadius('sm'), cm.when({ on: 'hover' }).opacity(70))}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[12px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                       style={{ color: 'var(--color-text-secondary)' }}
                       aria-hidden="true"
                     >
@@ -378,14 +464,29 @@ export function Settings() {
               ))}
               <label
                 className={cm.cn(
-                  'inline-flex items-center gap-x-1 rounded px-2 py-1 text-xs font-mono font-medium border border-dashed cursor-pointer transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.columnGap(1),
+                  cm.cornerRadius('default'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('medium'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.cursor('pointer'),
+                  cm.transition('colors'),
                 )}
                 style={{
                   borderColor: 'var(--color-text-secondary)',
                   color: 'var(--color-text-secondary)',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   add
                 </span>
                 {t('settings.ssl.addCa', {}, { defaultValue: 'Add CA' })}
@@ -393,7 +494,7 @@ export function Settings() {
                   type="file"
                   multiple
                   accept=".crt,.pem,.cer"
-                  className={cm.cn('hidden')}
+                  className={cm.cn(cm.display('hidden'))}
                   onChange={(event) => {
                     const added = Array.from(event.target.files ?? []).map((f) => f.name)
                     if (added.length > 0) {
@@ -407,14 +508,17 @@ export function Settings() {
             </div>
           </div>
           <div>
-            <p className={cm.cn('text-xs font-medium mb-2')} style={{ color: 'var(--color-text)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), cm.sp('mb', 2))}
+              style={{ color: 'var(--color-text)' }}
+            >
               {t('settings.ssl.clientCerts', {}, { defaultValue: 'Client Certificates' })}
             </p>
             <div
-              className={cm.cn('rounded-md overflow-hidden border')}
+              className={cm.cn(cm.cornerRadius('md'), cm.overflow('hidden'), cm.borderWidth())}
               style={{ borderColor: PANEL_BORDER }}
             >
-              <table className={cm.cn('min-w-full')}>
+              <table className={cm.cn(cm.minW('full'))}>
                 <thead>
                   <tr style={{ backgroundColor: 'var(--color-surface-elevated)' }}>
                     {(['host', 'certificate', 'key'] as const).map((col) => (
@@ -422,7 +526,13 @@ export function Settings() {
                         key={col}
                         scope="col"
                         className={cm.cn(
-                          'py-2 px-3 text-left text-[10px] font-mono uppercase tracking-wider',
+                          cm.sp('py', 2),
+                          cm.sp('px', 3),
+                          cm.textAlign('left'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
@@ -435,7 +545,12 @@ export function Settings() {
                   <tr>
                     <td
                       colSpan={3}
-                      className={cm.cn('py-3 px-3 text-xs font-mono')}
+                      className={cm.cn(
+                        cm.sp('py', 3),
+                        cm.sp('px', 3),
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                      )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {t(
@@ -456,7 +571,7 @@ export function Settings() {
       </section>
 
       <section
-        className={cm.cn('mt-6 rounded-2xl overflow-hidden')}
+        className={cm.cn(cm.sp('mt', 6), cm.cornerRadius('2xl'), cm.overflow('hidden'))}
         style={{
           backgroundColor: SURFACE_PANEL,
           border: `1px solid ${PANEL_BORDER}`,
@@ -464,27 +579,48 @@ export function Settings() {
         data-mol-id="settings-section-account-management"
       >
         <header
-          className={cm.cn('px-6 py-4 border-b flex items-center gap-3')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
           style={{ borderColor: PANEL_BORDER }}
         >
           <span
-            className={cm.cn('inline-flex items-center justify-center h-9 w-9 rounded-lg')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.h(9),
+              cm.w(9),
+              cm.cornerRadius('lg'),
+            )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-primary) 15%, transparent)',
               color: 'var(--color-primary)',
             }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-xl')}>manage_accounts</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>manage_accounts</span>
           </span>
-          <div className={cm.cn('flex-1 min-w-0')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             <h2
-              className={cm.cn('text-lg font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {t('settings.accountManagement.title', {}, { defaultValue: 'Account & security' })}
             </h2>
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'settings.accountManagement.desc',
                 {},
@@ -507,7 +643,7 @@ export function Settings() {
       </section>
 
       <section
-        className={cm.cn('mt-6 rounded-2xl overflow-hidden')}
+        className={cm.cn(cm.sp('mt', 6), cm.cornerRadius('2xl'), cm.overflow('hidden'))}
         style={{
           backgroundColor: SURFACE_PANEL,
           border: `1px solid ${PANEL_BORDER}`,
@@ -515,27 +651,48 @@ export function Settings() {
         data-mol-id="settings-section-language"
       >
         <header
-          className={cm.cn('px-6 py-4 border-b flex items-center gap-3')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
           style={{ borderColor: PANEL_BORDER }}
         >
           <span
-            className={cm.cn('inline-flex items-center justify-center h-9 w-9 rounded-lg')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.h(9),
+              cm.w(9),
+              cm.cornerRadius('lg'),
+            )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-primary) 15%, transparent)',
               color: 'var(--color-primary)',
             }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-xl')}>language</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>language</span>
           </span>
-          <div className={cm.cn('flex-1 min-w-0')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             <h2
-              className={cm.cn('text-lg font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {t('settings.language.title', {}, { defaultValue: 'Language' })}
             </h2>
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'common.chooseTheLanguage',
                 {},
@@ -544,13 +701,13 @@ export function Settings() {
             </p>
           </div>
         </header>
-        <div className={cm.cn('px-6 py-4')}>
+        <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
           <LanguagePicker />
         </div>
       </section>
 
       <section
-        className={cm.cn('mt-6 rounded-2xl overflow-hidden')}
+        className={cm.cn(cm.sp('mt', 6), cm.cornerRadius('2xl'), cm.overflow('hidden'))}
         style={{
           backgroundColor: SURFACE_PANEL,
           border: `1px solid ${PANEL_BORDER}`,
@@ -558,27 +715,48 @@ export function Settings() {
         data-mol-id="settings-section-appearance"
       >
         <header
-          className={cm.cn('px-6 py-4 border-b flex items-center gap-3')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
           style={{ borderColor: PANEL_BORDER }}
         >
           <span
-            className={cm.cn('inline-flex items-center justify-center h-9 w-9 rounded-lg')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.h(9),
+              cm.w(9),
+              cm.cornerRadius('lg'),
+            )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-primary) 15%, transparent)',
               color: 'var(--color-primary)',
             }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-xl')}>dark_mode</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>dark_mode</span>
           </span>
-          <div className={cm.cn('flex-1 min-w-0')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             <h2
-              className={cm.cn('text-lg font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h2>
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'common.toggleLightDark',
                 {},
@@ -587,17 +765,30 @@ export function Settings() {
             </p>
           </div>
         </header>
-        <div className={cm.cn('px-6 py-4')}>
+        <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
           <ThemeToggle />
         </div>
       </section>
-      <div className={cm.cn('mt-6')}>
+      <div className={cm.cn(cm.sp('mt', 6))}>
         <button
           type="button"
           onClick={handleSeed}
           disabled={busy}
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-60',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -606,7 +797,7 @@ export function Settings() {
           }}
           data-mol-id="settings-seed"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             auto_awesome
           </span>
           {busy

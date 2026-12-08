@@ -160,7 +160,7 @@ export function DealDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -169,7 +169,7 @@ export function DealDetail() {
       <div
         className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col', align: 'center', gap: 'md' }))}
       >
-        <p role="alert" className={cm.cn('text-error')}>
+        <p role="alert" className={cm.cn(cm.textColor('error'))}>
           {error ??
             t('dealDetail.unavailable', {}, { defaultValue: 'This deal is no longer available.' })}
         </p>
@@ -180,7 +180,12 @@ export function DealDetail() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
           {t('dealDetail.browseAll', {}, { defaultValue: 'Browse all deals' })}
@@ -192,7 +197,7 @@ export function DealDetail() {
   const glyph = CATEGORY_GLYPH[deal.category] ?? 'local_offer'
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <Link
         to="/deals"
         className={cm.cn(
@@ -200,37 +205,70 @@ export function DealDetail() {
           cm.sp('py', 1),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-primary transition-colors w-fit',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.w('fit'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('dealDetail.back', {}, { defaultValue: 'All deals' })}
       </Link>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
-        <article className={cm.cn('lg:col-span-7 space-y-6')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
+        <article
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(6, 'vertical'))}
+        >
           <section
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'relative h-72 overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary-container/40 to-secondary-container/30',
+              cm.position('relative'),
+              cm.h(72),
+              cm.overflow('hidden'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary-container', 40),
+              cm.gradientTo('secondary-container', 30),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-[10rem] text-primary/70')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ rem: 10 }),
+                cm.textColor('primary', 70),
+              )}
               style={{ fontVariationSettings: "'FILL' 1, 'wght' 200" }}
             >
               {glyph}
             </span>
-            <div className={cm.cn(cm.flex({ gap: 'xs' }), 'absolute top-5 left-5')}>
+            <div
+              className={cm.cn(
+                cm.flex({ gap: 'xs' }),
+                cm.position('absolute'),
+                cm.offset('top', 5),
+                cm.offset('left', 5),
+              )}
+            >
               <span
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-full bg-secondary text-on-secondary font-black uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t(
@@ -245,7 +283,13 @@ export function DealDetail() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-full bg-primary text-on-primary font-black uppercase tracking-widest urgent-pulse',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    'urgent-pulse',
                   )}
                 >
                   {t('dealDetail.hotBadge', {}, { defaultValue: '🔥 Hot' })}
@@ -254,25 +298,37 @@ export function DealDetail() {
             </div>
           </section>
 
-          <header className={cm.cn('space-y-3')}>
+          <header className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <p
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'text-[10px] font-black uppercase tracking-widest text-primary',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               <Link
                 to={`/merchants/${deal.merchant_id}`}
-                className={cm.cn('hover:underline', cm.sp('py', 2))}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.sp('py', 2),
+                )}
               >
                 {deal.merchant}
               </Link>
               <span aria-hidden="true">·</span>
-              <span className={cm.cn('text-on-surface-variant')}>{deal.category}</span>
+              <span className={cm.cn(cm.textColor('on-surface-variant'))}>{deal.category}</span>
             </p>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight leading-tight text-on-surface',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {deal.title}
@@ -280,14 +336,23 @@ export function DealDetail() {
             <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }))}>
               <span
                 className={cm.cn(
-                  'text-5xl font-extrabold tabular-nums tracking-tight text-primary',
+                  cm.textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
+                  cm.textColor('primary'),
                 )}
               >
                 {fmtUsd(deal.deal_price_cents)}
               </span>
               {deal.original_price_cents > deal.deal_price_cents && (
                 <span
-                  className={cm.cn('text-xl tabular-nums line-through text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.tabularNumbers,
+                    cm.textDecoration('line-through'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {fmtUsd(deal.original_price_cents)}
                 </span>
@@ -300,21 +365,28 @@ export function DealDetail() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl uppercase tracking-widest w-fit',
+                cm.cornerRadius('xl'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.w('fit'),
                 expiry.tone === 'urgent'
-                  ? 'bg-primary/15 text-primary'
+                  ? cm.cn(cm.bgColor('primary', 15), cm.textColor('primary'))
                   : expiry.tone === 'warning'
-                    ? 'bg-tertiary/15 text-tertiary'
-                    : 'bg-surface-container text-on-surface-variant',
+                    ? cm.cn(cm.bgColor('tertiary', 15), cm.textColor('tertiary'))
+                    : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 schedule
               </span>
               {expiry.label}
               <span
                 className={cm.cn(
-                  'text-on-surface-variant font-medium normal-case ml-1 tracking-normal',
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('medium'),
+                  cm.textTransform('normal'),
+                  cm.sp('ml', 1),
+                  cm.letterSpacing('normal'),
                 )}
               >
                 · {fmtDate(deal.expires_at)}
@@ -325,19 +397,31 @@ export function DealDetail() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 space-y-3',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dealDetail.aboutHeading', {}, { defaultValue: 'About this deal' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {deal.description}
             </p>
           </section>
@@ -345,7 +429,11 @@ export function DealDetail() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <h3
@@ -353,18 +441,30 @@ export function DealDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dealDetail.finePrintHeading', {}, { defaultValue: 'Fine print' })}
             </h3>
-            <ul className={cm.cn('space-y-2', cm.textSize('sm'), 'text-on-surface-variant')}>
+            <ul
+              className={cm.cn(
+                cm.spaceBetween(2, 'vertical'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {deal.fine_print.map((line, i) => (
                 <li key={i} className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }))}>
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'material-symbols-outlined text-base text-on-surface-variant/60 shrink-0 pt-0.5',
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('on-surface-variant', 60),
+                      cm.flexShrink(0),
+                      cm.sp('pt', 0.5),
                     )}
                   >
                     chevron_right
@@ -376,15 +476,36 @@ export function DealDetail() {
           </section>
         </article>
 
-        <aside className={cm.cn('lg:col-span-5 space-y-4 lg:sticky lg:top-24 self-start')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.spaceBetween(4, 'vertical'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 24),
+            cm.alignSelf('start'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 space-y-5',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.spaceBetween(5, 'vertical'),
             )}
           >
             <header className={cm.cn(cm.textCenter)}>
-              <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {t('dealDetail.redemptionEyebrow', {}, { defaultValue: 'Redeem in store' })}
               </p>
               <h2
@@ -392,7 +513,7 @@ export function DealDetail() {
                   cm.sp('mt', 1),
                   cm.textSize('xl'),
                   cm.fontWeight('extrabold'),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('dealDetail.redemptionHeading', {}, { defaultValue: 'Your coupon code' })}
@@ -414,10 +535,17 @@ export function DealDetail() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'w-full rounded-full border-2 border-primary bg-primary/10 text-primary uppercase tracking-wider',
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('primary'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   bookmark_added
                 </span>
                 {t('dealDetail.savedCta', {}, { defaultValue: 'Saved — view in My Coupons' })}
@@ -433,10 +561,20 @@ export function DealDetail() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'w-full rounded-full border-2 border-outline-variant/40 hover:border-primary hover:bg-primary/5 text-on-surface transition-colors uppercase tracking-wider disabled:opacity-50',
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 5),
+                  cm.textColor('on-surface'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   bookmark
                 </span>
                 {savingCoupon
@@ -448,13 +586,23 @@ export function DealDetail() {
             {saveMessage ? (
               <p
                 role="status"
-                className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textCenter,
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {saveMessage}
               </p>
             ) : null}
 
-            <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textCenter,
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'dealDetail.peopleSaved',
                 { count: deal.saved_count },
@@ -468,13 +616,23 @@ export function DealDetail() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ align: 'center', gap: 'md' }),
-              'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 hover:border-primary/40 transition-colors',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+              cm.transition('colors'),
             )}
           >
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-12 w-12 rounded-full bg-primary/15 text-primary',
+                cm.h(12),
+                cm.w(12),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 15),
+                cm.textColor('primary'),
               )}
               aria-hidden="true"
             >
@@ -482,23 +640,27 @@ export function DealDetail() {
                 storefront
               </span>
             </span>
-            <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('dealDetail.merchantEyebrow', {}, { defaultValue: 'Merchant' })}
               </p>
-              <p className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'), 'truncate')}>
+              <p
+                className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'), cm.textTruncate)}
+              >
                 {deal.merchant}
               </p>
             </div>
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             >
               chevron_right
             </span>

@@ -72,22 +72,30 @@ export function Notifications() {
   }))
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'lg:px-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.when({ from: 'lg' }).sp('px', 10),
+      )}
+    >
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
       </h1>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.noNewNotifications', {}, { defaultValue: 'No new notifications.' })}
         </p>
       ) : (
-        <div className="max-w-3xl">
+        <div className={cm.maxW('3xl')}>
           <NotificationFeed
             items={items}
             ariaLabel={t('settings.notifications', {}, { defaultValue: 'Notifications' })}

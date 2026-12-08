@@ -15,7 +15,10 @@ export default function SearchPageFooter() {
       <footer
         className={cm.cn(
           cm.sp('py', 12),
-          'mt-20 border-t border-outline-variant/20 bg-surface-secondary',
+          cm.sp('mt', 20),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.bgColor('surface-secondary'),
         )}
         data-mol-id="footer"
       >
@@ -24,8 +27,8 @@ export default function SearchPageFooter() {
             cm.flex({ direction: 'col', align: 'start', justify: 'between', gap: 'xl' }),
             cm.mxAuto,
             cm.sp('px', 8),
-            'max-w-7xl',
-            'md:flex-row',
+            cm.maxW('7xl'),
+            cm.when({ from: 'md' }).flexDirection('row'),
           )}
         >
           <div className={cm.maxW('xs')}>
@@ -34,12 +37,20 @@ export default function SearchPageFooter() {
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
                 cm.sp('mb', 4),
-                'font-manrope text-success block',
+                'font-manrope',
+                cm.textColor('success'),
+                cm.display('block'),
               )}
             >
               {t('footer.brandTitle', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
             </span>
-            <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('foreground-secondary'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'footer.description',
                 {},
@@ -54,7 +65,8 @@ export default function SearchPageFooter() {
             className={cm.cn(
               cm.grid({ cols: 2, gap: 'xl' }),
               cm.w('full'),
-              'md:grid-cols-3 md:w-auto',
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.when({ from: 'md' }).w('auto'),
             )}
           >
             <div className={cm.flex({ direction: 'col', gap: 'md' })}>
@@ -62,14 +74,20 @@ export default function SearchPageFooter() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'text-on-surface uppercase tracking-widest',
+                  cm.textColor('on-surface'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('form.company', {}, { defaultValue: 'Company' })}
               </span>
               <Link
                 className={cm.cn(
-                  'font-inter text-foreground-secondary hover:text-success transition-colors text-sm',
+                  'font-inter',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('success'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 to="/about"
               >
@@ -78,7 +96,10 @@ export default function SearchPageFooter() {
               <Link
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'font-inter text-foreground-secondary hover:text-success transition-colors',
+                  'font-inter',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('success'),
+                  cm.transition('colors'),
                 )}
                 to="/about"
               >
@@ -90,14 +111,20 @@ export default function SearchPageFooter() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'text-on-surface uppercase tracking-widest',
+                  cm.textColor('on-surface'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('footer.legalLabel', {}, { defaultValue: 'Legal' })}
               </span>
               <LegalModalLinks
                 linkClassName={cm.cn(
-                  'font-inter text-foreground-secondary hover:text-success transition-colors text-sm',
+                  'font-inter',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('success'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 appName={APP_NAME}
                 loadContent={loadContent}
@@ -110,7 +137,9 @@ export default function SearchPageFooter() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'text-on-surface uppercase tracking-widest',
+                  cm.textColor('on-surface'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('footer.supportLabel', {}, { defaultValue: 'Support' })}
@@ -118,7 +147,10 @@ export default function SearchPageFooter() {
               <Link
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'font-inter text-foreground-secondary hover:text-success transition-colors',
+                  'font-inter',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('success'),
+                  cm.transition('colors'),
                 )}
                 to="/help"
               >
@@ -126,7 +158,11 @@ export default function SearchPageFooter() {
               </Link>
               <Link
                 className={cm.cn(
-                  'font-inter text-foreground-secondary hover:text-success transition-colors text-sm',
+                  'font-inter',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('success'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 to="/help"
               >
@@ -141,7 +177,10 @@ export default function SearchPageFooter() {
             cm.textCenter,
             cm.textSize('sm'),
             cm.sp('pt', 8),
-            'text-foreground-tertiary font-inter border-t border-border',
+            cm.textColor('foreground-tertiary'),
+            'font-inter',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('border'),
           )}
         >
           {t(

@@ -13,7 +13,12 @@ const FEATURES = [
     defaultBody:
       'Curated trending feeds, channel recommendations, and rabbit-hole rails that learn what you love.',
     icon: 'movie',
-    tone: 'text-[var(--spool-cta-from)] bg-[color-mix(in_srgb,var(--spool-cta-from)_12%,transparent)]',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().textColor({ var: '--spool-cta-from' }),
+        getClassMap().bgColor({ var: '--spool-cta-from' }, 12),
+      )
+    },
   },
   {
     key: 'create',
@@ -21,7 +26,12 @@ const FEATURES = [
     defaultBody:
       'Upload, generate captions, mark chapters, and publish — everything a channel needs in one studio.',
     icon: 'videocam',
-    tone: 'text-[var(--spool-cta-to)] bg-[color-mix(in_srgb,var(--spool-cta-to)_12%,transparent)]',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().textColor({ var: '--spool-cta-to' }),
+        getClassMap().bgColor({ var: '--spool-cta-to' }, 12),
+      )
+    },
   },
   {
     key: 'live',
@@ -29,7 +39,12 @@ const FEATURES = [
     defaultBody:
       'Tune in to live streams with chat, schedule premieres, and rewatch anything on demand.',
     icon: 'sensors',
-    tone: 'text-[var(--mol-color-warning)] bg-[color-mix(in_srgb,var(--mol-color-warning)_12%,transparent)]',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().textColor({ var: '--mol-color-warning' }),
+        getClassMap().bgColor({ var: '--mol-color-warning' }, 12),
+      )
+    },
   },
   {
     key: 'social',
@@ -37,7 +52,12 @@ const FEATURES = [
     defaultBody:
       'Comments, reactions, and shared playlists keep the conversation alive long after the credits.',
     icon: 'forum',
-    tone: 'text-[var(--mol-color-info)] bg-[color-mix(in_srgb,var(--mol-color-info)_12%,transparent)]',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().textColor({ var: '--mol-color-info' }),
+        getClassMap().bgColor({ var: '--mol-color-info' }, 12),
+      )
+    },
   },
 ] as const
 
@@ -66,8 +86,13 @@ const TRENDING = [
   {
     key: 'film',
     icon: 'movie_filter',
-    gradient:
-      'from-[var(--spool-cta-from)]/50 via-[var(--spool-cta-to)]/30 to-[var(--mol-color-info)]/40',
+    get gradient() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom({ var: '--spool-cta-from' }, 50),
+        getClassMap().gradientVia({ var: '--spool-cta-to' }, 30),
+        getClassMap().gradientTo({ var: '--mol-color-info' }, 40),
+      )
+    },
     titleKey: 'landing.sampleTitle',
     defaultTitle: 'How a film label fell in love with reels again',
     channelKey: 'landing.sampleChannel',
@@ -82,7 +107,12 @@ const TRENDING = [
   {
     key: 'esports',
     icon: 'sports_esports',
-    gradient: 'from-[var(--mol-color-info)]/40 to-[var(--spool-cta-from)]/50',
+    get gradient() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom({ var: '--mol-color-info' }, 40),
+        getClassMap().gradientTo({ var: '--spool-cta-from' }, 50),
+      )
+    },
     titleKey: 'landing.trending.esports.title',
     defaultTitle: 'The Ultimate Championship Finals — Live',
     channelKey: 'landing.trending.esports.channel',
@@ -97,7 +127,12 @@ const TRENDING = [
   {
     key: 'dance',
     icon: 'music_note',
-    gradient: 'from-[var(--spool-cta-to)]/50 to-[var(--mol-color-warning)]/40',
+    get gradient() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom({ var: '--spool-cta-to' }, 50),
+        getClassMap().gradientTo({ var: '--mol-color-warning' }, 40),
+      )
+    },
     titleKey: 'landing.trending.dance.title',
     defaultTitle: 'Neon Nights Choreography | Official Video',
     channelKey: 'landing.trending.dance.channel',
@@ -112,7 +147,12 @@ const TRENDING = [
   {
     key: 'tokyo',
     icon: 'ramen_dining',
-    gradient: 'from-[var(--mol-color-success)]/40 to-[var(--spool-cta-to)]/40',
+    get gradient() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom({ var: '--mol-color-success' }, 40),
+        getClassMap().gradientTo({ var: '--spool-cta-to' }, 40),
+      )
+    },
     titleKey: 'landing.trending.tokyo.title',
     defaultTitle: 'Finding the Best Late Night Street Food in Tokyo',
     channelKey: 'landing.trending.tokyo.channel',
@@ -130,6 +170,7 @@ const TRENDING = [
  *  the violet→rose gradient — matching the Stitch hero ("Unwind. / Watch. /
  *  Create.") while staying fully translatable. */
 function StackedHeadline({ text }: { text: string }) {
+  const cm = getClassMap()
   const words = text.trim().split(/\s+/)
   return (
     <>
@@ -137,12 +178,19 @@ function StackedHeadline({ text }: { text: string }) {
         i === words.length - 1 ? (
           <span
             key={i}
-            className="block bg-clip-text text-transparent bg-gradient-to-r from-[var(--spool-cta-to)] to-[var(--spool-cta-from)]"
+            className={cm.cn(
+              cm.display('block'),
+              cm.bgClip('text'),
+              cm.textColor('transparent'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--spool-cta-to' }),
+              cm.gradientTo({ var: '--spool-cta-from' }),
+            )}
           >
             {w}
           </span>
         ) : (
-          <span key={i} className="block">
+          <span key={i} className={cm.display('block')}>
             {w}
           </span>
         ),
@@ -156,19 +204,35 @@ export function Landing() {
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
 
-  const ctaGradient =
-    'bg-gradient-to-r from-[var(--spool-cta-from)] to-[var(--spool-cta-to)] text-white rounded-full hover:opacity-90 transition-opacity'
+  const ctaGradient = cm.cn(
+    cm.gradientDirection('r'),
+    cm.gradientFrom({ var: '--spool-cta-from' }),
+    cm.gradientTo({ var: '--spool-cta-to' }),
+    cm.textColor('white'),
+    cm.cornerRadius('full'),
+    cm.when({ on: 'hover' }).opacity(90),
+    cm.transition('opacity'),
+  )
 
   return (
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased selection:bg-[var(--spool-cta-from)]',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor({ var: '--spool-cta-from' }),
       )}
     >
       <nav
         className={cm.cn(
-          'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(50),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <div
@@ -203,7 +267,9 @@ export function Landing() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant hover:text-[var(--spool-cta-from)] transition-colors',
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor({ var: '--spool-cta-from' }),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -229,12 +295,33 @@ export function Landing() {
 
       <main>
         {/* Hero — text left, rotated thumbnail mosaic right (Stitch layout) */}
-        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-16 lg:py-24')}>
-          <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center')}>
+        <section
+          className={cm.cn(
+            cm.maxW('7xl'),
+            cm.mxAuto,
+            cm.sp('px', 6),
+            cm.sp('py', 16),
+            cm.when({ from: 'lg' }).sp('py', 24),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(2),
+              cm.gap(12),
+              cm.when({ from: 'lg' }).gap(16),
+              cm.alignItems('center'),
+            )}
+          >
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
               <h1
                 className={cm.cn(
-                  'text-5xl lg:text-7xl font-black tracking-tighter leading-[1.05]',
+                  cm.textSize('5xl'),
+                  cm.when({ from: 'lg' }).textSize('7xl'),
+                  cm.fontWeight('black'),
+                  cm.letterSpacing('tighter'),
+                  cm.lineHeight({ ratio: 1.05 }),
                   '[font-family:var(--font-headline)]',
                 )}
               >
@@ -249,7 +336,9 @@ export function Landing() {
               <p
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'text-on-surface-variant max-w-md leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('md'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(
@@ -267,10 +356,16 @@ export function Landing() {
                   data-mol-id="landing-hero-cta"
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 2 }),
-                    'px-7',
+                    cm.sp('px', 7),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'shadow-[0_0_20px_color-mix(in_srgb,var(--spool-cta-from)_40%,transparent)]',
+                    cm.shadow({
+                      x: 0,
+                      y: 0,
+                      blur: 20,
+                      color: { var: '--spool-cta-from' },
+                      alpha: 40,
+                    }),
                     ctaGradient,
                   )}
                 >
@@ -279,17 +374,22 @@ export function Landing() {
                     { appName: APP_NAME },
                     { defaultValue: 'Get a free {{appName}} account' },
                   )}
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     arrow_forward
                   </span>
                 </Link>
                 <Link
                   to="/login"
                   className={cm.cn(
-                    'px-7',
+                    cm.sp('px', 7),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'rounded-full bg-surface-container-high border border-outline-variant hover:bg-surface-container-highest transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-high'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -299,12 +399,19 @@ export function Landing() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
-                  'text-xs text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn('inline-flex items-center gap-1.5')}>
+                <span
+                  className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1.5))}
+                >
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-success')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('success'),
+                    )}
                     aria-hidden="true"
                   >
                     verified
@@ -312,9 +419,15 @@ export function Landing() {
                   {t('landing.proofAdFree', {}, { defaultValue: 'No ads on every plan' })}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className={cm.cn('inline-flex items-center gap-1.5')}>
+                <span
+                  className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1.5))}
+                >
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-success')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('success'),
+                    )}
                     aria-hidden="true"
                   >
                     cancel
@@ -325,35 +438,80 @@ export function Landing() {
             </div>
 
             {/* Rotated 2×2 thumbnail collage */}
-            <div className={cm.cn('relative w-full max-w-[520px] mx-auto lg:mx-0')}>
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.w('full'),
+                cm.maxW({ px: 520 }),
+                cm.sp('mx', 'auto'),
+                cm.when({ from: 'lg' }).sp('mx', 0),
+              )}
+            >
               <div
                 className={cm.cn(
-                  'grid grid-cols-2 gap-4 -rotate-3 hover:rotate-0 transition-transform duration-700 ease-out',
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(4),
+                  cm.rotate(-3),
+                  cm.when({ on: 'hover' }).rotate(0),
+                  cm.transition('transform'),
+                  cm.duration(700),
+                  cm.ease('out'),
                 )}
               >
                 {MOSAIC.map((tile, i) => (
                   <div
                     key={tile.icon}
                     className={cm.cn(
-                      'relative rounded-xl overflow-hidden bg-surface border border-outline-variant aspect-square',
-                      i === 1 && 'mt-8',
-                      i === 2 && '-mt-4',
-                      i === 3 && 'mt-4',
+                      cm.position('relative'),
+                      cm.cornerRadius('xl'),
+                      cm.overflow('hidden'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.aspectRatio('square'),
+                      i === 1 && cm.sp('mt', 8),
+                      i === 2 && cm.sp('mt', -4),
+                      i === 3 && cm.sp('mt', 4),
                     )}
                     aria-hidden="true"
                   >
                     <div
                       className={cm.cn(
-                        'flex h-full w-full items-center justify-center bg-gradient-to-br',
-                        i === 0 && 'from-[var(--spool-cta-from)]/50 to-[var(--spool-cta-to)]/40',
-                        i === 1 && 'from-[var(--mol-color-info)]/40 to-[var(--spool-cta-from)]/40',
-                        i === 2 && 'from-[var(--spool-cta-to)]/40 to-[var(--mol-color-warning)]/40',
+                        cm.display('flex'),
+                        cm.h('full'),
+                        cm.w('full'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.gradientDirection('br'),
+                        i === 0 &&
+                          cm.cn(
+                            cm.gradientFrom({ var: '--spool-cta-from' }, 50),
+                            cm.gradientTo({ var: '--spool-cta-to' }, 40),
+                          ),
+                        i === 1 &&
+                          cm.cn(
+                            cm.gradientFrom({ var: '--mol-color-info' }, 40),
+                            cm.gradientTo({ var: '--spool-cta-from' }, 40),
+                          ),
+                        i === 2 &&
+                          cm.cn(
+                            cm.gradientFrom({ var: '--spool-cta-to' }, 40),
+                            cm.gradientTo({ var: '--mol-color-warning' }, 40),
+                          ),
                         i === 3 &&
-                          'from-[var(--mol-color-success)]/40 to-[var(--spool-cta-from)]/40',
+                          cm.cn(
+                            cm.gradientFrom({ var: '--mol-color-success' }, 40),
+                            cm.gradientTo({ var: '--spool-cta-from' }, 40),
+                          ),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-5xl text-white/80')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('5xl'),
+                          cm.textColor('white', 80),
+                        )}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
                         {tile.icon}
@@ -362,11 +520,30 @@ export function Landing() {
                     {tile.live && (
                       <div
                         className={cm.cn(
-                          'absolute top-2 left-2 flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase text-white bg-[var(--spool-live-badge)]',
+                          cm.position('absolute'),
+                          cm.offset('top', 2),
+                          cm.offset('left', 2),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                          cm.cornerRadius('default'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.textColor('white'),
+                          cm.bgColor({ var: '--spool-live-badge' }),
                         )}
                       >
                         <span
-                          className={cm.cn('h-1.5 w-1.5 rounded-full bg-white animate-pulse')}
+                          className={cm.cn(
+                            cm.h(1.5),
+                            cm.w(1.5),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('white'),
+                            cm.animation('pulse'),
+                          )}
                         />
                         {t('landing.mosaic.live', {}, { defaultValue: 'Live' })}
                       </div>
@@ -374,16 +551,35 @@ export function Landing() {
                     {tile.duration && (
                       <div
                         className={cm.cn(
-                          'absolute bottom-2 right-2 rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-white bg-black/80',
+                          cm.position('absolute'),
+                          cm.offset('bottom', 2),
+                          cm.offset('right', 2),
+                          cm.cornerRadius('default'),
+                          cm.sp('px', 1.5),
+                          cm.sp('py', 0.5),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('medium'),
+                          cm.tabularNumbers,
+                          cm.textColor('white'),
+                          cm.bgColor('black', 80),
                         )}
                       >
                         {tile.duration}
                       </div>
                     )}
                     {typeof tile.progress === 'number' && (
-                      <div className={cm.cn('absolute bottom-0 left-0 h-[3px] w-full bg-white/20')}>
+                      <div
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.offset('bottom', 0),
+                          cm.offset('left', 0),
+                          cm.h({ px: 3 }),
+                          cm.w('full'),
+                          cm.bgColor('white', 20),
+                        )}
+                      >
                         <div
-                          className={cm.cn('h-full bg-[var(--spool-cta-from)]')}
+                          className={cm.cn(cm.h('full'), cm.bgColor({ var: '--spool-cta-from' }))}
                           style={{ width: `${tile.progress}%` }}
                         />
                       </div>
@@ -396,40 +592,68 @@ export function Landing() {
         </section>
 
         {/* Trending row (Stitch section) */}
-        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-12')}>
+        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12))}>
           <h2
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.flex({ gap: 2, align: 'center' }),
-              'mb-8',
+              cm.sp('mb', 8),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[var(--spool-cta-to)]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor({ var: '--spool-cta-to' }))}
               aria-hidden="true"
             >
               local_fire_department
             </span>
             {t('landing.trending.heading', {}, { defaultValue: 'Trending this week' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.columnGap(4),
+              cm.rowGap(10),
+            )}
+          >
             {TRENDING.map((card) => (
               <div key={card.key} className={cm.cn('group')}>
                 <div
                   className={cm.cn(
-                    'relative aspect-video rounded-xl overflow-hidden bg-surface border border-outline-variant mb-3',
+                    cm.position('relative'),
+                    cm.aspectRatio('video'),
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.sp('mb', 3),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'flex h-full w-full items-center justify-center bg-gradient-to-br transition-transform duration-500 group-hover:scale-105',
+                      cm.display('flex'),
+                      cm.h('full'),
+                      cm.w('full'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.gradientDirection('br'),
+                      cm.transition('transform'),
+                      cm.duration(500),
+                      cm.when({ group: 'hover' }).scale(105),
                       card.gradient,
                     )}
                     aria-hidden="true"
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-5xl text-white/80')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('5xl'),
+                        cm.textColor('white', 80),
+                      )}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       {card.icon}
@@ -438,25 +662,65 @@ export function Landing() {
                   {card.live ? (
                     <div
                       className={cm.cn(
-                        'absolute top-2 left-2 flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase text-white bg-[var(--spool-live-badge)]',
+                        cm.position('absolute'),
+                        cm.offset('top', 2),
+                        cm.offset('left', 2),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.cornerRadius('default'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('white'),
+                        cm.bgColor({ var: '--spool-live-badge' }),
                       )}
                     >
-                      <span className={cm.cn('h-1.5 w-1.5 rounded-full bg-white animate-pulse')} />
+                      <span
+                        className={cm.cn(
+                          cm.h(1.5),
+                          cm.w(1.5),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('white'),
+                          cm.animation('pulse'),
+                        )}
+                      />
                       {t('landing.mosaic.live', {}, { defaultValue: 'Live' })}
                     </div>
                   ) : (
                     <div
                       className={cm.cn(
-                        'absolute bottom-2 right-2 rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-white bg-black/80',
+                        cm.position('absolute'),
+                        cm.offset('bottom', 2),
+                        cm.offset('right', 2),
+                        cm.cornerRadius('default'),
+                        cm.sp('px', 1.5),
+                        cm.sp('py', 0.5),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('medium'),
+                        cm.tabularNumbers,
+                        cm.textColor('white'),
+                        cm.bgColor('black', 80),
                       )}
                     >
                       {card.duration}
                     </div>
                   )}
                   {typeof card.progress === 'number' && (
-                    <div className={cm.cn('absolute bottom-0 left-0 h-[3px] w-full bg-white/20')}>
+                    <div
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.offset('bottom', 0),
+                        cm.offset('left', 0),
+                        cm.h({ px: 3 }),
+                        cm.w('full'),
+                        cm.bgColor('white', 20),
+                      )}
+                    >
                       <div
-                        className={cm.cn('h-full bg-[var(--spool-cta-from)]')}
+                        className={cm.cn(cm.h('full'), cm.bgColor({ var: '--spool-cta-from' }))}
                         style={{ width: `${card.progress}%` }}
                       />
                     </div>
@@ -465,7 +729,19 @@ export function Landing() {
                 <div className={cm.cn(cm.flex({ gap: 'sm' }))}>
                   <span
                     className={cm.cn(
-                      'h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-[var(--spool-cta-from)] to-[var(--spool-cta-to)] text-white text-xs font-bold flex items-center justify-center',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.flexShrink(0),
+                      cm.cornerRadius('full'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom({ var: '--spool-cta-from' }),
+                      cm.gradientTo({ var: '--spool-cta-to' }),
+                      cm.textColor('white'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                     aria-hidden="true"
                   >
@@ -479,18 +755,31 @@ export function Landing() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'leading-tight line-clamp-2 group-hover:text-[var(--spool-cta-from)] transition-colors',
+                        cm.lineHeight('tight'),
+                        cm.lineClamp(2),
+                        cm.when({ group: 'hover' }).textColor({ var: '--spool-cta-from' }),
+                        cm.transition('colors'),
                       )}
                     >
                       {t(card.titleKey, {}, { defaultValue: card.defaultTitle })}
                     </h3>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mt', 1),
+                      )}
+                    >
                       {t(card.channelKey, {}, { defaultValue: card.defaultChannel })}
                     </p>
                     <p
                       className={cm.cn(
-                        'text-[11px] text-on-surface-variant/80 tabular-nums mt-0.5',
-                        card.live && 'font-medium text-[var(--spool-live)]',
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant', 80),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 0.5),
+                        card.live &&
+                          cm.cn(cm.fontWeight('medium'), cm.textColor({ var: '--spool-live' })),
                       )}
                     >
                       {t(card.viewsKey, card.viewsValues, { defaultValue: card.defaultViews })}
@@ -502,22 +791,38 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-12')}>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 md:grid-cols-4')}>
+        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12))}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
+          >
             {STATS.map((s) => (
               // stat accent, NOT --spool-cta-from: the 11px eyebrow label reads it as text and
               // #7c3aed on the black tile is 3.68:1 (axe fail); this token is 4.96:1 dark / 7.1:1 light
               <div
                 key={s.key}
                 className={cm.cn(
-                  'bg-surface-container-lowest rounded-2xl p-6 text-center hover:shadow-lg transition-shadow',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('p', 6),
+                  cm.textAlign('center'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('shadow'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{ ['--mol-accent' as string]: 'var(--spool-stat-accent)' }}
               >
                 <p
                   className={cm.cn(
-                    'text-3xl md:text-4xl font-extrabold tracking-tight tabular-nums text-[var(--spool-stat-accent)]',
+                    cm.textSize('3xl'),
+                    cm.when({ from: 'md' }).textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.tabularNumbers,
+                    cm.textColor({ var: '--spool-stat-accent' }),
                   )}
                 >
                   {s.value}
@@ -530,10 +835,15 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-20')}>
+        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 20))}>
           <h2
             className={cm.cn(
-              'mb-12 text-center text-3xl md:text-4xl font-extrabold tracking-tight',
+              cm.sp('mb', 12),
+              cm.textAlign('center'),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(
@@ -543,29 +853,57 @@ export function Landing() {
             )}
           </h2>
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {FEATURES.map((f) => (
               <div
                 key={f.key}
                 className={cm.cn(
-                  'bg-surface-container-lowest rounded-2xl p-6 hover:shadow-2xl hover:shadow-on-surface/5 transition-all group',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('p', 6),
+                  cm.when({ on: 'hover' }).shadow('2xl'),
+                  cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+                  cm.transition('all'),
+                  'group',
                 )}
               >
                 <div
                   className={cm.cn(
-                    'inline-flex p-3 rounded-xl group-hover:scale-110 transition-transform',
+                    cm.display('inline-flex'),
+                    cm.sp('p', 3),
+                    cm.cornerRadius('xl'),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
                     f.tone,
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-3xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
                     {f.icon}
                   </span>
                 </div>
-                <h3 className={cm.cn('text-lg font-bold mt-5 mb-2')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.sp('mt', 5),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   {t(`landing.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
                 </h3>
-                <p className={cm.cn('text-sm text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(`landing.feature.${f.key}.body`, {}, { defaultValue: f.defaultBody })}
                 </p>
               </div>
@@ -573,12 +911,40 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={cm.cn('border-t border-outline-variant/40')}>
-          <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-16 text-center')}>
-            <h3 className={cm.cn('text-3xl font-extrabold tracking-tight mb-4')}>
+        <section
+          className={cm.cn(
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.maxW('7xl'),
+              cm.mxAuto,
+              cm.sp('px', 6),
+              cm.sp('py', 16),
+              cm.textAlign('center'),
+            )}
+          >
+            <h3
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
+            >
               {t('landing.ctaHeading', {}, { defaultValue: 'Press play on something better' })}
             </h3>
-            <p className={cm.cn('text-base text-on-surface-variant max-w-xl mx-auto mb-8')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('xl'),
+                cm.sp('mx', 'auto'),
+                cm.sp('mb', 8),
+              )}
+            >
               {t(
                 'landing.ctaBody',
                 {},
@@ -596,12 +962,13 @@ export function Landing() {
                 cm.sp('px', 8),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'inline-flex shadow-lg',
+                cm.display('inline-flex'),
+                cm.shadow('lg'),
                 ctaGradient,
               )}
             >
               {t('landing.ctaCta', {}, { defaultValue: 'Get started — it\u2019s free' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -611,7 +978,12 @@ export function Landing() {
 
       <footer
         className={cm.cn(
-          'py-10 text-sm bg-background text-on-surface-variant border-t border-outline-variant',
+          cm.sp('py', 10),
+          cm.textSize('sm'),
+          cm.bgColor('background'),
+          cm.textColor('on-surface-variant'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <div
@@ -624,16 +996,40 @@ export function Landing() {
         >
           <BrandWordmark as="span" footer />
           <div className={cm.cn(cm.flex({ gap: 'lg', wrap: 'wrap' }), cm.textSize('sm'))}>
-            <Link to="/about" className="hover:text-[var(--spool-cta-to)] transition-colors">
+            <Link
+              to="/about"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--spool-cta-to' }),
+                cm.transition('colors'),
+              )}
+            >
               {t('footer.about', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
             </Link>
-            <Link to="/pricing" className="hover:text-[var(--spool-cta-to)] transition-colors">
+            <Link
+              to="/pricing"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--spool-cta-to' }),
+                cm.transition('colors'),
+              )}
+            >
               {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
             </Link>
-            <Link to="/privacy" className="hover:text-[var(--spool-cta-to)] transition-colors">
+            <Link
+              to="/privacy"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--spool-cta-to' }),
+                cm.transition('colors'),
+              )}
+            >
               {t('landing.footer.privacy', {}, { defaultValue: 'Privacy' })}
             </Link>
-            <Link to="/terms" className="hover:text-[var(--spool-cta-to)] transition-colors">
+            <Link
+              to="/terms"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--spool-cta-to' }),
+                cm.transition('colors'),
+              )}
+            >
               {t('landing.footer.terms', {}, { defaultValue: 'Terms' })}
             </Link>
           </div>
@@ -648,7 +1044,10 @@ export function Landing() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('medium'),
+              )}
             >
               Molecule.dev
             </a>

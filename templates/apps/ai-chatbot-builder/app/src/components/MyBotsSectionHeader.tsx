@@ -14,7 +14,13 @@ function MyBotsSectionHeader() {
       <Link
         to="/bots"
         className={cm.cn(
-          'text-sm font-semibold text-primary flex items-center gap-1 hover:underline',
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.textColor('primary'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
         {t('common.viewAll', {}, { defaultValue: 'View All' })}

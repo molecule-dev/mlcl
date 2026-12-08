@@ -120,7 +120,7 @@ export function TemplateDetail() {
         <div
           role="alert"
           data-mol-id="templatedetail-error"
-          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -134,7 +134,7 @@ export function TemplateDetail() {
             cm.sp('mt', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'inline-block',
+            cm.display('inline-block'),
           )}
           style={{ color: 'var(--color-accent-violet)' }}
         >
@@ -182,7 +182,11 @@ export function TemplateDetail() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full text-white shadow-md transition-all hover:-translate-y-0.5',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
           )}
           style={{
             background:
@@ -204,7 +208,7 @@ export function TemplateDetail() {
         <div
           role="status"
           data-mol-id="templatedetail-install-message"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-surface-hover)',
             color: 'var(--color-feedback-success-text)',
@@ -214,17 +218,28 @@ export function TemplateDetail() {
         </div>
       )}
 
-      <div className={'grid gap-6 grid-cols-1 lg:grid-cols-[2fr_1fr]'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 2 }, { fr: 1 }]),
+        )}
+      >
         {/* Mini canvas */}
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface shadow-sm relative overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.shadow('sm'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
           style={{ border: '1px solid var(--color-border)', minHeight: 480 }}
         >
           <div
-            className="absolute inset-0 pointer-events-none"
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
             style={{
               backgroundImage: 'radial-gradient(var(--color-canvas-dot) 1px, transparent 1px)',
               backgroundSize: '20px 20px',
@@ -232,14 +247,23 @@ export function TemplateDetail() {
             }}
             aria-hidden
           />
-          <div className={'relative z-10 flex flex-wrap gap-6 items-start'}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.display('flex'),
+              cm.flexWrap('wrap'),
+              cm.gap(6),
+              cm.alignItems('start'),
+            )}
+          >
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
               {tpl.nodes.map((n, i) => (
                 <div key={i} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <WorkflowNode kind={n.kind} icon={n.icon} title={n.title} subtitle={n.subtitle} />
                   {i < tpl.nodes.length - 1 && (
                     <span
-                      className={cm.cn('material-symbols-outlined text-2xl')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                       style={{ color: 'var(--color-accent-violet-light)' }}
                     >
                       arrow_downward
@@ -254,7 +278,12 @@ export function TemplateDetail() {
         {/* Sidebar */}
         <aside className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <div
-            className={cm.cn(cm.sp('p', 5), 'rounded-xl bg-surface shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
+            )}
             style={{ border: '1px solid var(--color-border)' }}
           >
             <div
@@ -264,7 +293,8 @@ export function TemplateDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{ color: 'var(--color-node-condition)' }}
               >
@@ -278,7 +308,7 @@ export function TemplateDetail() {
                 )}
               >
                 <span
-                  className={'material-symbols-outlined text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   style={{ color: 'var(--color-primary)' }}
                 >
                   star
@@ -303,7 +333,12 @@ export function TemplateDetail() {
           </div>
 
           <div
-            className={cm.cn(cm.sp('p', 5), 'rounded-xl bg-surface shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
+            )}
             style={{ border: '1px solid var(--color-border)' }}
           >
             <h3
@@ -311,7 +346,8 @@ export function TemplateDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{ color: 'var(--color-node-condition)' }}
             >
@@ -328,7 +364,7 @@ export function TemplateDetail() {
                 >
                   <span className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-lg')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
                       style={{ color: 'var(--color-accent-violet)' }}
                     >
                       {c.icon}
@@ -340,7 +376,9 @@ export function TemplateDetail() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest rounded-full',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
                       )}
                       style={{
                         background: 'var(--color-primary-light)',
@@ -360,7 +398,7 @@ export function TemplateDetail() {
                 cm.sp('mt', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'inline-block',
+                cm.display('inline-block'),
               )}
               style={{ color: 'var(--color-accent-violet)' }}
             >
@@ -369,7 +407,12 @@ export function TemplateDetail() {
           </div>
 
           <div
-            className={cm.cn(cm.sp('p', 5), 'rounded-xl bg-surface shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
+            )}
             style={{ border: '1px solid var(--color-border)' }}
           >
             <h3
@@ -377,7 +420,8 @@ export function TemplateDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{ color: 'var(--color-node-condition)' }}
             >
@@ -387,7 +431,7 @@ export function TemplateDetail() {
               {tpl.highlights.map((h) => (
                 <li key={h} className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className={cm.cn('material-symbols-outlined text-lg shrink-0')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.flexShrink(0))}
                     style={{ color: 'var(--color-node-action)' }}
                   >
                     check_circle

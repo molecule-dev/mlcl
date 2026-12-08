@@ -137,15 +137,33 @@ export function VaultDetail() {
 
   return (
     <SecretsManagerLayout>
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
         <Link
           to="/vaults"
           data-mol-id="vault-detail-back"
           className={cm.cn(
-            'inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-muted transition-colors hover:text-primary',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            'text-muted',
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             arrow_back
           </span>
           {t('vaultDetail.back', {}, { defaultValue: 'All vaults' })}
@@ -155,7 +173,14 @@ export function VaultDetail() {
           <div
             data-mol-id="vault-detail-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('vaultDetail.loading', {}, { defaultValue: 'Loading vault…' })}
@@ -164,7 +189,14 @@ export function VaultDetail() {
           <div
             data-mol-id="vault-detail-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error ?? t('vaultDetail.notFound', {}, { defaultValue: 'Vault not found' })}
@@ -173,38 +205,76 @@ export function VaultDetail() {
           <>
             <header
               className={cm.cn(
-                'relative overflow-hidden rounded-2xl border border-border bg-surface p-6',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 6),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
-                  'absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-70',
+                  cm.position('absolute'),
+                  cm.inset(0, 'x'),
+                  cm.offset('top', 0),
+                  cm.h(1),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientVia('secondary'),
+                  cm.gradientTo('primary'),
+                  cm.opacity(70),
                 )}
               />
               <div
                 className={cm.cn(
-                  'flex flex-col gap-3 md:flex-row md:items-start md:justify-between',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
+                  cm.when({ from: 'md' }).flexDirection('row'),
+                  cm.when({ from: 'md' }).alignItems('start'),
+                  cm.when({ from: 'md' }).justifyContent('between'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                   <span
-                    className={cm.cn('font-mono text-[10px] uppercase tracking-widest text-muted')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      'text-muted',
+                    )}
                   >
                     {t('vaultDetail.kicker', {}, { defaultValue: 'Vault' })}
                   </span>
                   <h1
                     data-mol-id="vault-detail-name"
-                    className={cm.cn('font-mono text-3xl font-extrabold text-text tracking-tight')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      'text-text',
+                      cm.letterSpacing('tight'),
+                    )}
                   >
                     {vault.name}
                   </h1>
-                  <p className={cm.cn('font-mono text-xs text-muted')}>
+                  <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), 'text-muted')}>
                     {vault.slug ?? vault.name} · {counts.all} secrets · environment:{' '}
                     {vault.environment}
                   </p>
                   {vault.description ? (
-                    <p className={cm.cn('mt-1 font-body text-sm text-muted')}>
+                    <p
+                      className={cm.cn(
+                        cm.sp('mt', 1),
+                        cm.fontFamily('body'),
+                        cm.textSize('sm'),
+                        'text-muted',
+                      )}
+                    >
                       {vault.description}
                     </p>
                   ) : null}
@@ -216,10 +286,25 @@ export function VaultDetail() {
                     onClick={() => setShowNew(true)}
                     data-mol-id="vault-add-secret"
                     className={cm.cn(
-                      'inline-flex h-9 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90',
+                      cm.display('inline-flex'),
+                      cm.h(9),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('primary'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('headline'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-primary'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
                     )}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                    <span
+                      aria-hidden="true"
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                    >
                       add
                     </span>
                     {t('vaultDetail.addSecret', {}, { defaultValue: 'Add secret' })}
@@ -243,7 +328,14 @@ export function VaultDetail() {
               </div>
             </header>
 
-            <div className={cm.cn('grid gap-3 sm:grid-cols-2 md:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(3),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'md' }).gridColumns(4),
+              )}
+            >
               {[
                 {
                   kicker: t('vaultDetail.kpi.secrets', {}, { defaultValue: 'Secrets' }),
@@ -273,27 +365,54 @@ export function VaultDetail() {
                 <article
                   key={kpi.kicker}
                   className={cm.cn(
-                    'flex flex-col gap-1 rounded-lg border border-border bg-surface p-4 transition-transform hover:-translate-y-0.5',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(1),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.bgColor('surface'),
+                    cm.sp('p', 4),
+                    cm.transition('transform'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
                     cm.accentCard({ tone: 'custom' }),
                   )}
                   style={{ ['--mol-accent' as string]: kpi.tone }}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                    <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>
+                    <span
+                      className={cm.cn(
+                        cm.accentCardLabel({ tone: 'custom' }),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {kpi.kicker}
                     </span>
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'inline-flex h-7 w-7 items-center justify-center rounded-md',
+                        cm.display('inline-flex'),
+                        cm.h(7),
+                        cm.w(7),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.cornerRadius('md'),
                       )}
                       style={{ backgroundColor: `${kpi.tone}1f`, color: kpi.tone }}
                     >
-                      <span className="material-symbols-outlined text-[18px]">{kpi.icon}</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                        {kpi.icon}
+                      </span>
                     </span>
                   </div>
                   <span
-                    className={cm.cn('font-mono text-3xl font-extrabold tabular-nums text-text')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      'text-text',
+                    )}
                   >
                     {kpi.value}
                   </span>
@@ -303,7 +422,14 @@ export function VaultDetail() {
 
             <div
               className={cm.cn(
-                'flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest',
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {(['all', 'expiring', 'revoked', 'inherited'] as const).map((key) => {
@@ -323,10 +449,23 @@ export function VaultDetail() {
                     data-mol-id={`vault-detail-filter-${key}`}
                     aria-pressed={active}
                     className={cm.cn(
-                      'rounded border px-3 py-1 transition-colors',
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.transition('colors'),
                       active
-                        ? 'border-primary/30 bg-primary/10 text-primary'
-                        : 'border-border text-muted hover:border-primary/30 hover:text-text',
+                        ? cm.cn(
+                            cm.borderColor('primary', undefined, 30),
+                            cm.bgColor('primary', 10),
+                            cm.textColor('primary'),
+                          )
+                        : cm.cn(
+                            cm.borderColor('border'),
+                            'text-muted',
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                            'hover:text-text',
+                          ),
                     )}
                   >
                     {label}
@@ -336,39 +475,75 @@ export function VaultDetail() {
             </div>
 
             <section
-              className={cm.cn('overflow-hidden rounded-xl border border-border bg-surface')}
+              className={cm.cn(
+                cm.overflow('hidden'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+              )}
             >
               <header
                 className={cm.cn(
-                  'flex h-9 items-center gap-3 border-b border-border bg-surface-secondary px-4 font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                  cm.display('flex'),
+                  cm.h(9),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface-secondary'),
+                  cm.sp('px', 4),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  'text-muted',
                 )}
               >
-                <span className={cm.cn('w-2')} />
-                <span className={cm.cn('flex-1')}>
+                <span className={cm.cn(cm.w(2))} />
+                <span className={cm.cn(cm.flexFactor(1))}>
                   {t('vaultDetail.col.key', {}, { defaultValue: 'Key' })}
                 </span>
-                <span className={cm.cn('w-44 text-right md:w-64')}>
+                <span
+                  className={cm.cn(cm.w(44), cm.textAlign('right'), cm.when({ from: 'md' }).w(64))}
+                >
                   {t('vaultDetail.col.value', {}, { defaultValue: 'Value' })}
                 </span>
-                <span className={cm.cn('w-20 text-right')}>
+                <span className={cm.cn(cm.w(20), cm.textAlign('right'))}>
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </span>
-                <span className={cm.cn('hidden w-28 text-right md:inline')}>
+                <span
+                  className={cm.cn(
+                    cm.display('hidden'),
+                    cm.w(28),
+                    cm.textAlign('right'),
+                    cm.when({ from: 'md' }).display('inline'),
+                  )}
+                >
                   {t('vaultDetail.col.rotated', {}, { defaultValue: 'Rotated' })}
                 </span>
               </header>
               {filtered.length === 0 ? (
                 <div
                   data-mol-id="vault-secrets-empty"
-                  className={cm.cn('flex flex-col items-center gap-2 px-4 py-10 text-center')}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 4),
+                    cm.sp('py', 10),
+                    cm.textAlign('center'),
+                  )}
                 >
                   <span
                     aria-hidden="true"
-                    className="material-symbols-outlined text-[28px] text-muted"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
                   >
                     key
                   </span>
-                  <p className={cm.cn('font-body text-sm text-muted')}>
+                  <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                     {t(
                       'vaultDetail.emptySecrets',
                       {},
@@ -380,10 +555,25 @@ export function VaultDetail() {
                     onClick={() => setShowNew(true)}
                     data-mol-id="vault-secrets-empty-add"
                     className={cm.cn(
-                      'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90',
+                      cm.display('inline-flex'),
+                      cm.h(8),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('primary'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('headline'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-primary'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
                     )}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                    <span
+                      aria-hidden="true"
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                    >
                       add
                     </span>
                     {t('vaultDetail.addSecret', {}, { defaultValue: 'Add secret' })}
@@ -391,7 +581,7 @@ export function VaultDetail() {
                 </div>
               ) : (
                 <div
-                  className={cm.cn('divide-y divide-border/60')}
+                  className={cm.cn(cm.divider('y'), cm.dividerColor('border', 60))}
                   data-mol-id="vault-secrets-list"
                 >
                   {filtered.map((secret) => (

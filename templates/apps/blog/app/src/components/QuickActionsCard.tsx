@@ -8,11 +8,21 @@ function QuickActionsCard() {
   const { t } = useTranslation()
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), 'bg-surface-container-lowest rounded-xl editorial-shadow')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        'editorial-shadow',
+      )}
       data-mol-id="dashboard-quick-actions"
     >
       <h3
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'font-headline')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.fontFamily('headline'),
+        )}
       >
         {t('quickActionsCard.title', {}, { defaultValue: 'Quick Actions' })}
       </h3>
@@ -23,7 +33,16 @@ function QuickActionsCard() {
             cm.sp('py', 3),
             cm.sp('px', 6),
             cm.fontWeight('bold'),
-            'w-full bg-gradient-to-r from-primary to-primary-container text-on-primary rounded-lg hover:scale-[0.98] transition-transform shadow-lg shadow-primary/20',
+            cm.w('full'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).scale({ ratio: 0.98 }),
+            cm.transition('transform'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
           )}
           data-mol-id="btn-new-post"
           to="/posts/new"
@@ -39,7 +58,12 @@ function QuickActionsCard() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.fontWeight('medium'),
-            'w-full bg-surface-container-low hover:bg-surface-container rounded-lg text-on-background transition-colors',
+            cm.w('full'),
+            cm.bgColor('surface-container-low'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-background'),
+            cm.transition('colors'),
           )}
           data-mol-id="btn-view-drafts"
           to="/posts?status=draft"
@@ -55,7 +79,12 @@ function QuickActionsCard() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.fontWeight('medium'),
-            'w-full bg-surface-container-low hover:bg-surface-container rounded-lg text-on-background transition-colors',
+            cm.w('full'),
+            cm.bgColor('surface-container-low'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-background'),
+            cm.transition('colors'),
           )}
           data-mol-id="btn-view-analytics"
           to="/analytics"

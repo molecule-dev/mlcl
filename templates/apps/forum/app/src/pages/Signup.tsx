@@ -60,20 +60,36 @@ export function Signup() {
       footer={
         <span>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
-          <Link to="/login" className={cm.cn('font-semibold text-primary hover:underline')}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </span>
       }
     >
       <form onSubmit={handleSubmit} className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-        <div className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <span
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -88,7 +104,15 @@ export function Signup() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('base'),
-                'rounded-lg border border-outline-variant/60 bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </label>
@@ -97,7 +121,9 @@ export function Signup() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.lastName', {}, { defaultValue: 'Last name' })}
@@ -112,7 +138,15 @@ export function Signup() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('base'),
-                'rounded-lg border border-outline-variant/60 bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </label>
@@ -123,7 +157,9 @@ export function Signup() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -143,7 +179,16 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('base'),
-              'rounded-lg border border-outline-variant/60 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
@@ -153,7 +198,9 @@ export function Signup() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -174,7 +221,16 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('base'),
-              'rounded-lg border border-outline-variant/60 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
@@ -184,7 +240,9 @@ export function Signup() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
@@ -200,12 +258,24 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('base'),
-              'rounded-lg border bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30',
-              passwordsMatch ? 'border-outline-variant/60 focus:border-primary' : 'border-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              passwordsMatch
+                ? cm.cn(
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                  )
+                : cm.borderColor('error'),
             )}
           />
           {!passwordsMatch && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-error')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
               {t(
                 'auth.signup.passwordsDoNotMatchPeriod',
                 {},
@@ -221,7 +291,11 @@ export function Signup() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
             )}
             role="alert"
           >
@@ -237,7 +311,12 @@ export function Signup() {
             cm.textSize('sm'),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'rounded-full bg-primary text-on-primary disabled:opacity-60 hover:bg-primary-active transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'hover' }).bgColor('primary-active'),
+            cm.transition('colors'),
           )}
         >
           {isSigningUp

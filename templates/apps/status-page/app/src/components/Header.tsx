@@ -29,7 +29,16 @@ function HeaderUserArea() {
         className={cm.cn(
           // Inline padding gives the text link a ~40px tall tap target on
           // touch screens without changing its visual size.
-          'inline-flex items-center px-2 py-2 -my-2 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.sp('px', 2),
+          cm.sp('py', 2),
+          cm.sp('my', -2),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
       >
         {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -37,7 +46,13 @@ function HeaderUserArea() {
       <Link
         to="/signup"
         className={cm.cn(
-          'px-4 py-2 rounded-md text-sm font-semibold transition-all hover:opacity-90',
+          cm.sp('px', 4),
+          cm.sp('py', 2),
+          cm.cornerRadius('md'),
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).opacity(90),
         )}
         style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary, #ffffff)' }}
       >

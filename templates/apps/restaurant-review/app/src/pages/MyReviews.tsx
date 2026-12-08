@@ -145,13 +145,15 @@ export function MyReviews() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.3em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {t('myReviews.eyebrow', {}, { defaultValue: 'Your shelf' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), 'leading-tight')}
+          className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), cm.lineHeight('tight'))}
           style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
         >
           {t('myReviews.heading', {}, { defaultValue: 'My reviews' })}
@@ -162,7 +164,13 @@ export function MyReviews() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.sp('mb', 8),
-          'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-2xl relative overflow-hidden',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('2xl'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
@@ -170,17 +178,32 @@ export function MyReviews() {
             cm.w(40),
             cm.h(40),
             cm.roundedFull,
-            'absolute -right-10 -top-10 bg-accent/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -10),
+            cm.offset('top', -10),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-6 relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(6),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <div>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-accent-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('accent-on-surface'),
               )}
             >
               {t('myReviews.stat.total', {}, { defaultValue: 'Reviews written' })}
@@ -191,7 +214,8 @@ export function MyReviews() {
                 cm.textSize('5xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {total.toLocaleString()}
@@ -202,7 +226,9 @@ export function MyReviews() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-accent-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('accent-on-surface'),
               )}
             >
               {t('myReviews.stat.avg', {}, { defaultValue: 'Average rating you give' })}
@@ -212,12 +238,13 @@ export function MyReviews() {
                 className={cm.cn(
                   cm.textSize('5xl'),
                   cm.fontWeight('bold'),
-                  'tabular-nums leading-none',
+                  cm.tabularNumbers,
+                  cm.lineHeight('none'),
                 )}
               >
                 {avg.toFixed(1)}
               </span>
-              <span className={cm.cn(cm.textSize('lg'), 'text-white/70')}>/ 5</span>
+              <span className={cm.cn(cm.textSize('lg'), cm.textColor('white', 70))}>/ 5</span>
             </p>
             <span className={cm.sp('mt', 1)}>
               <StarRating value={avg} size="sm" showScore={false} />
@@ -228,7 +255,9 @@ export function MyReviews() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-accent-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('accent-on-surface'),
               )}
             >
               {t('myReviews.stat.helpful', {}, { defaultValue: 'People you’ve helped' })}
@@ -238,7 +267,8 @@ export function MyReviews() {
                 cm.textSize('5xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {helpfulTotal.toLocaleString()}
@@ -249,7 +279,9 @@ export function MyReviews() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-accent-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('accent-on-surface'),
               )}
             >
               {t('myReviews.stat.photos', {}, { defaultValue: 'Photos shared' })}
@@ -259,7 +291,8 @@ export function MyReviews() {
                 cm.textSize('5xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {photoTotal.toLocaleString()}
@@ -270,11 +303,11 @@ export function MyReviews() {
 
       <section className={cm.flex({ direction: 'col', gap: 'md' })}>
         {loading ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('myReviews.loading', {}, { defaultValue: 'Loading your reviews…' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : excerpts.length === 0 ? (
           <div
             data-testid="my-reviews-empty"
@@ -282,11 +315,18 @@ export function MyReviews() {
               cm.sp('p', 10),
               cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
               cm.textCenter,
-              'rounded-2xl border border-dashed border-outline-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-5xl text-on-surface-variant"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               edit_note
@@ -294,7 +334,7 @@ export function MyReviews() {
             <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
               {t('myReviews.empty.heading', {}, { defaultValue: 'No reviews yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'myReviews.empty.body',
                 {},
@@ -310,7 +350,11 @@ export function MyReviews() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('myReviews.empty.cta', {}, { defaultValue: 'Browse spots' })}
@@ -321,14 +365,17 @@ export function MyReviews() {
             {excerpts.map((rv) => (
               <div key={rv.id} className={cm.flex({ direction: 'col', gap: 'sm' })}>
                 <ReviewExcerptCard review={rv} />
-                <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), 'pr-2')}>
+                <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pr', 2))}>
                   <Link
                     to={`/reviews/${rv.id}/edit`}
                     data-testid={`my-reviews-edit-${rv.id}`}
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'text-primary hover:underline uppercase tracking-widest',
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('common.edit', {}, { defaultValue: 'Edit' })}

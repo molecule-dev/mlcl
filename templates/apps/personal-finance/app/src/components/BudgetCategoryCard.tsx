@@ -29,11 +29,23 @@ function BudgetCategoryCard({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl group hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        'group',
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 6))}>
-        <div className={cm.cn(cm.sp('p', 3), 'bg-success-light text-success rounded-xl')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.bgColor('success-light'),
+            cm.textColor('success'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <span className={cm.cn('material-symbols-outlined')}>{icon}</span>
         </div>
         <span
@@ -42,8 +54,12 @@ function BudgetCategoryCard({
             cm.sp('py', 1),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'text-[10px] uppercase tracking-wider',
-            spent > amount ? 'text-error bg-error-light' : 'text-success bg-success-light',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            spent > amount
+              ? cm.cn(cm.textColor('error'), cm.bgColor('error-light'))
+              : cm.cn(cm.textColor('success'), cm.bgColor('success-light')),
           )}
         >
           {spent > amount
@@ -56,12 +72,15 @@ function BudgetCategoryCard({
           cm.textSize('lg'),
           cm.fontWeight('bold'),
           cm.sp('mb', 1),
-          'font-headline text-on-surface-variant group-hover:text-primary transition-colors',
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ group: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {name}
       </h3>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), 'text-foreground-tertiary')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), cm.textColor('foreground-tertiary'))}>
         {description}
       </p>
       <div
@@ -72,9 +91,9 @@ function BudgetCategoryCard({
           cm.sp('mb', 2),
         )}
       >
-        <span className={cm.cn('text-on-surface')}>
+        <span className={cm.cn(cm.textColor('on-surface'))}>
           {formatCurrency(spent)}
-          <span className={cm.cn(cm.fontWeight('normal'), 'text-foreground-tertiary')}>
+          <span className={cm.cn(cm.fontWeight('normal'), cm.textColor('foreground-tertiary'))}>
             {t(
               'budgetCategoryCard.ofTotal',
               { total: formatCurrency(amount) },
@@ -82,7 +101,7 @@ function BudgetCategoryCard({
             )}
           </span>
         </span>
-        <span className={pct > 100 ? 'text-error' : cm.textPrimary}>
+        <span className={pct > 100 ? cm.textColor('error') : cm.textPrimary}>
           {t('budgetCategoryCard.percentage', { pct }, { defaultValue: '{{pct}}%' })}
         </span>
       </div>
@@ -90,11 +109,17 @@ function BudgetCategoryCard({
         className={cm.cn(
           cm.roundedFull,
           cm.w('full'),
-          'h-1.5 bg-surface-container-highest overflow-hidden',
+          cm.h(1.5),
+          cm.bgColor('surface-container-highest'),
+          cm.overflow('hidden'),
         )}
       >
         <div
-          className={cm.cn(cm.roundedFull, cm.h('full'), pct > 100 ? 'bg-red-500' : 'bg-primary')}
+          className={cm.cn(
+            cm.roundedFull,
+            cm.h('full'),
+            pct > 100 ? cm.bgColor('red-500') : cm.bgColor('primary'),
+          )}
           style={{ width: `${Math.min(pct, 100)}%` }}
         ></div>
       </div>

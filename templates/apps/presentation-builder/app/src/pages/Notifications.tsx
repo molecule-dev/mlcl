@@ -178,10 +178,15 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'bg-surface-container text-on-surface rounded-xl shadow-sm hover:bg-surface-container-high disabled:opacity-50',
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')}>done_all</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>done_all</span>
           {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })} ({unreadCount})
         </button>
       }
@@ -195,7 +200,7 @@ export function Notifications() {
             retryLabel={t('common.retry', {}, { defaultValue: 'Retry' })}
           />
         )}
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -208,10 +213,22 @@ export function Notifications() {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest transition-colors',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 filter === f
-                  ? 'bg-primary text-on-primary shadow-md shadow-primary/30'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`notifications.filter.${f}`, {}, { defaultValue: f })}
@@ -221,7 +238,11 @@ export function Notifications() {
         {loading ? (
           <div
             data-testid="notif-loading"
-            className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant text-center')}
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
+            )}
           >
             {t('notifications.loading', {}, { defaultValue: 'Loading…' })}
           </div>
@@ -232,18 +253,30 @@ export function Notifications() {
               cm.flex({ direction: 'col', align: 'center' }),
               cm.sp('p', 12),
               cm.stack(2),
-              'bg-surface-container-low rounded-2xl text-center',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.textAlign('center'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[32px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 32 }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               notifications_none
             </span>
-            <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {t('notifications.empty.title', {}, { defaultValue: 'No notifications yet' })}
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'notifications.empty.body',
                 {},
@@ -262,7 +295,7 @@ export function Notifications() {
                 type="button"
                 data-testid={`notif-${item.id}`}
                 onClick={() => setReadIds((s) => new Set([...s, item.id]))}
-                className="text-left"
+                className={cm.textAlign('left')}
               >
                 <ActivityFeedItem item={item} />
               </button>

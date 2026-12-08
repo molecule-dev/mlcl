@@ -83,7 +83,7 @@ interface LayoutProps {
 }
 
 /** Pennant's sidebar rail — one step lighter than the page canvas. */
-const RAIL_BG = 'bg-[var(--color-background-secondary)]'
+const RAIL_BG = () => getClassMap().bgColor({ var: '--color-background-secondary' })
 
 export function FeatureFlagManagerLayout({ children }: LayoutProps) {
   const cm = getClassMap()
@@ -165,7 +165,9 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
   // instantiates. The drawer closes itself on navigation (shell-owned), so
   // links carry no onClick close.
   const nav = (
-    <div className={cm.cn('flex flex-col gap-0.5 py-4')}>
+    <div
+      className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(0.5), cm.sp('py', 4))}
+    >
       {NAV_ITEMS.map((item) => {
         const active = item.match(pathname)
         return (
@@ -173,10 +175,26 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
             key={item.to}
             to={item.to}
             className={cm.cn(
-              'mx-3 flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors',
+              cm.sp('mx', 3),
+              cm.display('flex'),
+              cm.minH({ px: 44 }),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.cornerRadius('md'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               active
-                ? 'font-bold'
-                : 'text-on-surface-variant hover:bg-surface/5 hover:text-on-surface',
+                ? cm.fontWeight('bold')
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
             style={
               active
@@ -189,7 +207,7 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
             aria-current={active ? 'page' : undefined}
             data-mol-id={`nav-${item.to.slice(1).replace(/\//g, '-')}`}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {item.icon}
             </span>
             {t(`layout.${item.labelKey}`, {}, { defaultValue: item.defaultLabel })}
@@ -205,7 +223,14 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
   const sidebarBrand = (
     <Link
       to="/dashboard"
-      className={cm.cn('flex items-center gap-2 px-5 py-5 border-b')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.sp('px', 5),
+        cm.sp('py', 5),
+        cm.borderWidth(undefined, 'bottom'),
+      )}
       style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
     >
       <BrandWordmark as="span" size="md" pulse />
@@ -213,7 +238,7 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
   )
 
   const mobileBrand = (
-    <Link to="/dashboard" className={cm.cn('flex items-center')}>
+    <Link to="/dashboard" className={cm.cn(cm.display('flex'), cm.alignItems('center'))}>
       <BrandWordmark as="span" size="sm" />
     </Link>
   )
@@ -222,10 +247,16 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
   // it); the drawer renders its own drawer-only form, so exactly one search
   // input is visible per width and the ref never has two owners.
   const searchField = (
-    <div className={cm.cn('relative w-full')}>
+    <div className={cm.cn(cm.position('relative'), cm.w('full'))}>
       <span
         className={cm.cn(
-          'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base',
+          cm.iconGlyphFont,
+          cm.position('absolute'),
+          cm.offset('left', 3),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.textColor('on-surface-variant'),
+          cm.textSize('base'),
         )}
         aria-hidden="true"
       >
@@ -239,7 +270,16 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
           {},
           { defaultValue: 'Search flags by key or name...' },
         )}
-        className={cm.cn('h-8 w-full rounded-md pl-9 pr-12 font-mono text-sm transition-colors')}
+        className={cm.cn(
+          cm.h(8),
+          cm.w('full'),
+          cm.cornerRadius('md'),
+          cm.sp('pl', 9),
+          cm.sp('pr', 12),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          cm.transition('colors'),
+        )}
         style={{
           backgroundColor: 'var(--color-background-tertiary)',
           border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -261,7 +301,19 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
       />
       <span
         className={cm.cn(
-          'absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold',
+          cm.position('absolute'),
+          cm.offset('right', 3),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('default'),
+          cm.sp('px', 1.5),
+          cm.sp('py', 0.5),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
         )}
         style={{
           backgroundColor: 'rgba(30, 41, 59, 0.9)',
@@ -283,14 +335,22 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
         e.preventDefault()
         submitSearch(searchQuery)
       }}
-      className={cm.cn('mx-3 mb-3 flex items-center gap-2 rounded-md px-3')}
+      className={cm.cn(
+        cm.sp('mx', 3),
+        cm.sp('mb', 3),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.cornerRadius('md'),
+        cm.sp('px', 3),
+      )}
       style={{
         backgroundColor: 'var(--color-background-tertiary)',
         border: '1px solid rgba(30, 41, 59, 0.8)',
       }}
     >
       <span
-        className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('on-surface-variant'))}
         aria-hidden="true"
       >
         search
@@ -302,7 +362,14 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
           {},
           { defaultValue: 'Search flags by key or name...' },
         )}
-        className={cm.cn('h-10 w-full bg-transparent font-mono text-sm outline-none')}
+        className={cm.cn(
+          cm.h(10),
+          cm.w('full'),
+          cm.bgColor('transparent'),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          cm.outline('none'),
+        )}
         aria-label={t('layout.searchAria', {}, { defaultValue: 'Search flags' })}
         data-mol-id="drawer-search"
         value={searchQuery}
@@ -315,7 +382,17 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
     <Link
       to="/flags/new"
       className={cm.cn(
-        'hidden items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-bold transition-colors sm:inline-flex',
+        cm.display('hidden'),
+        cm.alignItems('center'),
+        cm.gap(1.5),
+        cm.cornerRadius('md'),
+        cm.sp('px', 3),
+        cm.sp('py', 1.5),
+        cm.fontFamily('mono'),
+        cm.textSize('xs'),
+        cm.fontWeight('bold'),
+        cm.transition('colors'),
+        cm.when({ from: 'sm' }).display('inline-flex'),
       )}
       style={{
         backgroundColor: 'var(--color-primary)',
@@ -323,7 +400,7 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
       }}
       data-mol-id="layout-new-flag"
     >
-      <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
         add
       </span>
       {t('layout.newFlag', {}, { defaultValue: 'New flag' })}
@@ -335,32 +412,46 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
   // carried it either.
   const pinnedSection =
     pinnedFlags.length > 0 ? (
-      <div className={cm.cn('mb-2')}>
+      <div className={cm.cn(cm.sp('mb', 2))}>
         <p
           className={cm.cn(
-            'mb-2 text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.sp('mb', 2),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('layout.pinned', {}, { defaultValue: 'Pinned' })}
         </p>
-        <ul className={cm.cn('space-y-1.5')}>
+        <ul className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
           {pinnedFlags.map((flag) => (
             <li key={flag}>
               <Link
                 to={`/flags/${flag}`}
                 className={cm.cn(
-                  'flex min-h-[28px] items-center gap-2 font-mono text-xs text-on-surface hover:text-primary transition-colors min-w-0',
+                  cm.display('flex'),
+                  cm.minH({ px: 28 }),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.minW(0),
                 )}
               >
                 <span
-                  className={cm.cn('h-1.5 w-1.5 rounded-full shrink-0')}
+                  className={cm.cn(cm.h(1.5), cm.w(1.5), cm.cornerRadius('full'), cm.flexShrink(0))}
                   style={{
                     backgroundColor: 'var(--color-primary)',
                     boxShadow: '0 0 8px rgba(16, 185, 129, 0.6)',
                   }}
                   aria-hidden="true"
                 />
-                <span className={cm.cn('truncate')}>{flag}</span>
+                <span className={cm.cn(cm.textTruncate)}>{flag}</span>
               </Link>
             </li>
           ))}
@@ -369,10 +460,19 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
     ) : null
 
   const userCard = (
-    <div className={cm.cn('flex items-center gap-3')}>
+    <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
       <span
         className={cm.cn(
-          'inline-flex h-8 w-8 items-center justify-center rounded-full font-mono text-sm font-bold shrink-0',
+          cm.display('inline-flex'),
+          cm.h(8),
+          cm.w(8),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('full'),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.flexShrink(0),
         )}
         style={{
           backgroundColor: 'var(--color-env-filter-active-bg)',
@@ -382,13 +482,34 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
       >
         {userEmail.charAt(0).toUpperCase()}
       </span>
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <span className={cm.cn('block truncate text-sm font-medium')}>{userEmail}</span>
-        <span className={cm.cn('font-mono text-[10px] text-on-surface-variant')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <span
+          className={cm.cn(
+            cm.display('block'),
+            cm.textTruncate,
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+          )}
+        >
+          {userEmail}
+        </span>
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('layout.adminRole', {}, { defaultValue: 'Admin · acme' })}
         </span>
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu side="left" />
       </div>
     </div>
@@ -398,7 +519,7 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
     <ResponsiveAppShell
       sidebarWidth={260}
       dataMolId="feature-flag-manager-layout"
-      className={cm.cn('antialiased font-body')}
+      className={cm.cn(cm.antialiased, cm.fontFamily('body'))}
     >
       {/*
         Mobile top bar (<768px): the shell renders the 44px menu trigger
@@ -407,7 +528,7 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
       */}
       <ResponsiveAppShell.TopBar
         mobileOnly
-        className={cm.cn(RAIL_BG)}
+        className={cm.cn(RAIL_BG())}
         brand={mobileBrand}
         actions={newFlagLink}
       />
@@ -419,7 +540,7 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
       */}
       <ResponsiveAppShell.Sidebar
         navLabel={navLabel}
-        className={cm.cn(RAIL_BG)}
+        className={cm.cn(RAIL_BG())}
         footer={
           <>
             {pinnedSection}
@@ -438,15 +559,21 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
-        className={cm.cn(RAIL_BG)}
+        className={cm.cn(RAIL_BG())}
         header={mobileBrand}
         footer={
-          <span className={cm.cn('inline-flex [&_button]:min-h-[44px] [&_button]:min-w-[44px]')}>
+          <span
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.when({ descendants: 'button' }).minH({ px: 44 }),
+              cm.when({ descendants: 'button' }).minW({ px: 44 }),
+            )}
+          >
             {userCard}
           </span>
         }
       >
-        <div className={cm.cn('pt-3')}>{drawerSearch}</div>
+        <div className={cm.cn(cm.sp('pt', 3))}>{drawerSearch}</div>
         {nav}
       </ResponsiveAppShell.Drawer>
 
@@ -458,19 +585,37 @@ export function FeatureFlagManagerLayout({ children }: LayoutProps) {
         */}
         <header
           className={cm.cn(
-            'sticky top-0 z-10 hidden h-12 items-center gap-3 px-5 backdrop-blur-md md:flex',
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(10),
+            cm.display('hidden'),
+            cm.h(12),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.sp('px', 5),
+            cm.backdropBlur('md'),
+            cm.when({ from: 'md' }).display('flex'),
           )}
           style={{
             backgroundColor: 'rgba(17, 24, 39, 0.85)',
             borderBottom: '1px solid rgba(30, 41, 59, 0.7)',
           }}
         >
-          <div className={cm.cn('max-w-xl flex-1')}>{searchField}</div>
+          <div className={cm.cn(cm.maxW('xl'), cm.flexFactor(1))}>{searchField}</div>
           {newFlagLink}
         </header>
 
         {/* Page padding wraps the routed content — `.Content` stays a bare <main>. */}
-        <div className={cm.cn('px-5 py-6 md:px-8 md:py-8')}>{children ?? <Outlet />}</div>
+        <div
+          className={cm.cn(
+            cm.sp('px', 5),
+            cm.sp('py', 6),
+            cm.when({ from: 'md' }).sp('px', 8),
+            cm.when({ from: 'md' }).sp('py', 8),
+          )}
+        >
+          {children ?? <Outlet />}
+        </div>
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>
   )

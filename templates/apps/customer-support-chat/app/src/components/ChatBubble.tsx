@@ -26,24 +26,85 @@ interface ChatBubbleProps {
 }
 
 const BUBBLE_BG: Record<BubbleSpeaker, string> = {
-  agent: 'bg-surface-hover text-text',
-  customer: 'bg-[var(--color-border-secondary)] text-text',
-  bot: 'bg-[var(--color-bot-bubble-bg)] text-[var(--color-bot-bubble-text)]',
-  note: 'bg-[var(--color-note-bg)] text-[var(--color-note-text)] border border-dashed border-[var(--color-note-border)] italic',
+  get agent() {
+    return getClassMap().cn(getClassMap().bgColor('surface-hover'), getClassMap().textColor('text'))
+  },
+  get customer() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-border-secondary' }),
+      getClassMap().textColor('text'),
+    )
+  },
+  get bot() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-bot-bubble-bg' }),
+      getClassMap().textColor({ var: '--color-bot-bubble-text' }),
+    )
+  },
+  get note() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-note-bg' }),
+      getClassMap().textColor({ var: '--color-note-text' }),
+      getClassMap().borderWidth(),
+      getClassMap().borderStyle('dashed'),
+      getClassMap().borderColor({ var: '--color-note-border' }),
+      getClassMap().italic,
+    )
+  },
 }
 
 const BUBBLE_RADIUS: Record<BubbleSpeaker, string> = {
-  agent: 'rounded-[4px_16px_16px_16px]',
-  customer: 'rounded-[16px_4px_16px_16px]',
-  bot: 'rounded-[4px_16px_16px_16px]',
-  note: 'rounded-md',
+  get agent() {
+    return getClassMap().cornerRadii({
+      'top-left': { px: 4 },
+      'top-right': { px: 16 },
+      'bottom-right': { px: 16 },
+      'bottom-left': { px: 16 },
+    })
+  },
+  get customer() {
+    return getClassMap().cornerRadii({
+      'top-left': { px: 16 },
+      'top-right': { px: 4 },
+      'bottom-right': { px: 16 },
+      'bottom-left': { px: 16 },
+    })
+  },
+  get bot() {
+    return getClassMap().cornerRadii({
+      'top-left': { px: 4 },
+      'top-right': { px: 16 },
+      'bottom-right': { px: 16 },
+      'bottom-left': { px: 16 },
+    })
+  },
+  get note() {
+    return getClassMap().cornerRadius('md')
+  },
 }
 
 const AVATAR_BG: Record<BubbleSpeaker, string> = {
-  agent: 'bg-primary text-white',
-  customer: 'bg-[var(--color-border-secondary)] text-text',
-  bot: 'bg-[var(--color-bot-accent)] text-white',
-  note: 'bg-[var(--color-note-avatar-bg)] text-[var(--color-note-text)]',
+  get agent() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('white'))
+  },
+  get customer() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-border-secondary' }),
+      getClassMap().textColor('text'),
+    )
+  },
+  get bot() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-bot-accent' }),
+      getClassMap().textColor('white'),
+    )
+  },
+  get note() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-note-avatar-bg' }),
+      getClassMap().textColor({ var: '--color-note-text' }),
+    )
+  },
 }
 
 function ChatBubble({ speaker, name, timestamp, initials, children }: ChatBubbleProps) {
@@ -90,7 +151,9 @@ function ChatBubble({ speaker, name, timestamp, initials, children }: ChatBubble
       className={cm.cn(
         cm.flex({ gap: 3 }),
         cm.maxW('[75%]'),
-        isCustomer ? 'self-end flex-row-reverse' : 'self-start',
+        isCustomer
+          ? cm.cn(cm.alignSelf('end'), cm.flexDirection('row-reverse'))
+          : cm.alignSelf('start'),
       )}
     >
       <div
@@ -101,24 +164,26 @@ function ChatBubble({ speaker, name, timestamp, initials, children }: ChatBubble
           cm.roundedFull,
           cm.fontWeight('bold'),
           cm.textSize('xs'),
-          'shrink-0',
+          cm.flexShrink(0),
           AVATAR_BG[speaker],
         )}
       >
         {initialsFallback}
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0))}>
         {(name || timestamp) && (
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 2 }),
               cm.textSize('xs'),
-              'text-on-surface-variant',
-              isCustomer ? 'justify-end' : 'justify-start',
+              cm.textColor('on-surface-variant'),
+              isCustomer ? cm.justifyContent('end') : cm.justifyContent('start'),
             )}
           >
             {name && (
-              <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{name}</span>
+              <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                {name}
+              </span>
             )}
             {timestamp && <span>· {timestamp}</span>}
           </div>
@@ -128,7 +193,7 @@ function ChatBubble({ speaker, name, timestamp, initials, children }: ChatBubble
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'leading-relaxed',
+            cm.lineHeight('relaxed'),
             BUBBLE_BG[speaker],
             BUBBLE_RADIUS[speaker],
           )}

@@ -30,24 +30,37 @@ function PropertyAgentCard({ agent }: AgentCardProps) {
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl shadow-sm border border-border',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
       )}
       data-mol-id="property_agent_card"
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mb', 6))}>
         <div
-          className={cm.cn(cm.w(16), cm.h(16), 'rounded-2xl overflow-hidden ring-4 ring-primary/5')}
+          className={cm.cn(
+            cm.w(16),
+            cm.h(16),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.ring(4),
+            cm.ringColor('primary', 5),
+          )}
         >
           <img
             alt={name}
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             data-alt="professional portrait of a male real estate agent in a navy suit with confident expression and blurred office background"
             src={photo}
           />
         </div>
         <div>
           <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>{name}</h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{agentTitle}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {agentTitle}
+          </p>
           <p className={cm.cn(cm.textPrimary, cm.fontWeight('semibold'), cm.textSize('sm'))}>
             {phone}
           </p>
@@ -62,7 +75,15 @@ function PropertyAgentCard({ agent }: AgentCardProps) {
             cm.sp('py', 4),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl font-headline shadow-lg hover:brightness-110 transition-all',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.fontFamily('headline'),
+            cm.shadow('lg'),
+            cm.when({ on: 'hover' }).brightness(110),
+            cm.transition('all'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')}>calendar_month</span>
@@ -76,7 +97,12 @@ function PropertyAgentCard({ agent }: AgentCardProps) {
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'rounded-xl border-none bg-surface-container-highest text-on-surface hover:bg-surface-container-high transition-colors',
+            cm.cornerRadius('xl'),
+            cm.borderStyle('none'),
+            cm.bgColor('surface-container-highest'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')}>

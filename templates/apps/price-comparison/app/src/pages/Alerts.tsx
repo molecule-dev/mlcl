@@ -28,15 +28,45 @@ interface ApiAlert {
 
 /** Per-status card tint plus the accent bar color (read by `cm.accentCard({ tone: 'custom' })`). */
 const STATUS_TONE: Record<ApiAlert['status'], { tint: string; accent: string }> = {
-  active: { tint: 'bg-tertiary/5', accent: 'var(--color-tertiary)' },
-  triggered: { tint: 'bg-secondary/10', accent: 'var(--color-secondary)' },
-  paused: { tint: 'bg-surface-container/30', accent: 'var(--color-outline-variant)' },
+  active: {
+    get tint() {
+      return getClassMap().bgColor('tertiary', 5)
+    },
+    accent: 'var(--color-tertiary)',
+  },
+  triggered: {
+    get tint() {
+      return getClassMap().bgColor('secondary', 10)
+    },
+    accent: 'var(--color-secondary)',
+  },
+  paused: {
+    get tint() {
+      return getClassMap().bgColor('surface-container', 30)
+    },
+    accent: 'var(--color-outline-variant)',
+  },
 }
 
 const STATUS_GLYPH: Record<ApiAlert['status'], { glyph: string; tint: string }> = {
-  active: { glyph: 'visibility', tint: 'text-tertiary' },
-  triggered: { glyph: 'notifications_active', tint: 'text-secondary' },
-  paused: { glyph: 'pause_circle', tint: 'text-on-surface-variant' },
+  active: {
+    glyph: 'visibility',
+    get tint() {
+      return getClassMap().textColor('tertiary')
+    },
+  },
+  triggered: {
+    glyph: 'notifications_active',
+    get tint() {
+      return getClassMap().textColor('secondary')
+    },
+  },
+  paused: {
+    glyph: 'pause_circle',
+    get tint() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
 }
 
 export function Alerts() {
@@ -100,19 +130,35 @@ export function Alerts() {
   const watchingCount = alerts.filter((a) => a.status === 'active').length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')} data-test="alerts-page">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
+      data-test="alerts-page"
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' }),
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('alerts.eyebrow', {}, { defaultValue: 'Watching for you' })}
           </p>
           <h1
             className={cm.cn(
-              'mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.sp('mt', 1),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('alerts.heading', {}, { defaultValue: 'Price alerts' })}
@@ -122,7 +168,8 @@ export function Alerts() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 2),
-              'text-on-surface-variant max-w-3xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('3xl'),
             )}
           >
             {t(
@@ -142,7 +189,15 @@ export function Alerts() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-on-primary uppercase tracking-wider hover:opacity-95 transition-all shadow-md shadow-primary/20',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('all'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           {t('alerts.addCta', {}, { defaultValue: 'Add an alert' })}
@@ -162,12 +217,20 @@ export function Alerts() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/40')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
           >
             notifications_off
           </span>
@@ -184,7 +247,11 @@ export function Alerts() {
       ) : (
         <ul
           data-test="alerts-list"
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-2')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
         >
           {alerts.map((a) => {
             const tone = STATUS_TONE[a.status]
@@ -198,9 +265,16 @@ export function Alerts() {
                   className={cm.cn(
                     cm.sp('p', 5),
                     cm.accentCard({ tone: 'custom' }),
-                    'block rounded-2xl bg-surface-container-lowest shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md',
+                    cm.display('block'),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
                     tone.tint,
-                    'border border-outline-variant/30',
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                   style={{ ['--mol-accent' as string]: tone.accent }}
                 >
@@ -213,12 +287,13 @@ export function Alerts() {
                         cm.flex({ align: 'center', gap: 'xs' }),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-wider',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                         status.tint,
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         {status.glyph}
@@ -232,7 +307,11 @@ export function Alerts() {
                       cm.sp('mt', 1),
                       cm.textSize('lg'),
                       cm.fontWeight('extrabold'),
-                      'leading-snug text-on-surface block hover:text-primary transition-colors',
+                      cm.lineHeight('snug'),
+                      cm.textColor('on-surface'),
+                      cm.display('block'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {productName}
@@ -246,14 +325,23 @@ export function Alerts() {
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('alerts.target', {}, { defaultValue: 'Target' })}
                       </p>
                       <p
                         className={cm.cn(
-                          'mt-1 text-2xl font-extrabold tabular-nums tracking-tight text-primary',
+                          cm.sp('mt', 1),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.tabularNumbers,
+                          cm.letterSpacing('tight'),
+                          cm.textColor('primary'),
                         )}
                       >
                         {fmtUsd(a.target_price)}
@@ -262,14 +350,23 @@ export function Alerts() {
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('alerts.current', {}, { defaultValue: 'Current best' })}
                       </p>
                       <p
                         className={cm.cn(
-                          'mt-1 text-2xl font-extrabold tabular-nums tracking-tight text-on-surface',
+                          cm.sp('mt', 1),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.tabularNumbers,
+                          cm.letterSpacing('tight'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {fmtUsd(bestPrice)}
@@ -278,14 +375,23 @@ export function Alerts() {
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('alerts.channel', {}, { defaultValue: 'Channel' })}
                       </p>
                       <p
                         className={cm.cn(
-                          'mt-1 text-sm font-bold tracking-tight text-on-surface uppercase',
+                          cm.sp('mt', 1),
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.letterSpacing('tight'),
+                          cm.textColor('on-surface'),
+                          cm.textTransform('uppercase'),
                         )}
                       >
                         {t(`common.channel.${a.channel}`, {}, { defaultValue: a.channel })}
@@ -305,7 +411,14 @@ export function Alerts() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'rounded-full uppercase tracking-wider bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors disabled:opacity-50',
+                        cm.cornerRadius('full'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.bgColor('surface-container'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        cm.textColor('on-surface'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {a.status === 'paused'
@@ -327,7 +440,14 @@ export function Alerts() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'rounded-full uppercase tracking-wider bg-error/10 hover:bg-error/20 text-error transition-colors disabled:opacity-50',
+                        cm.cornerRadius('full'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.bgColor('error', 10),
+                        cm.when({ on: 'hover' }).bgColor('error', 20),
+                        cm.textColor('error'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     />
                   </footer>

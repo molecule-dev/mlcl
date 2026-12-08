@@ -28,7 +28,10 @@ function Login() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 6),
-        'bg-background text-on-background selection:bg-primary-fixed selection:text-primary',
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('primary'),
       )}
     >
       <main

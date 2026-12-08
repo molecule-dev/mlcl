@@ -29,31 +29,41 @@ const TYPE_META: Record<
 > = {
   high_usage: {
     icon: 'warning',
-    tint: 'text-error',
+    get tint() {
+      return getClassMap().textColor('error')
+    },
     accent: 'var(--color-error)',
     severity: 'critical',
   },
   cost_threshold: {
     icon: 'payments',
-    tint: 'text-error',
+    get tint() {
+      return getClassMap().textColor('error')
+    },
     accent: 'var(--color-error)',
     severity: 'critical',
   },
   peak_demand: {
     icon: 'bolt',
-    tint: 'text-warning',
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
     accent: 'var(--color-warning)',
     severity: 'warn',
   },
   low_production: {
     icon: 'wb_sunny',
-    tint: 'text-warning',
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
     accent: 'var(--color-warning)',
     severity: 'warn',
   },
   unusual_pattern: {
     icon: 'insights',
-    tint: 'text-info',
+    get tint() {
+      return getClassMap().textColor('info')
+    },
     accent: 'var(--color-info)',
     severity: 'info',
   },
@@ -96,8 +106,11 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface-container-lowest rounded-2xl transition-all hover:bg-surface-container-low',
-        isActive ? '' : 'opacity-70',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        isActive ? '' : cm.opacity(70),
       )}
       style={{ ['--mol-accent' as string]: meta.accent }}
     >
@@ -107,21 +120,27 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
           cm.h(10),
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-surface-container shrink-0',
+          cm.bgColor('surface-container'),
+          cm.flexShrink(0),
           meta.tint,
         )}
         aria-hidden="true"
       >
         <span className="material-symbols-outlined">{meta.icon}</span>
       </div>
-      <div className={cm.cn('flex-1 min-w-0', cm.stack(2))}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0), cm.stack(2))}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
           <span
             className={cm.cn(
               cm.sp('px', 2),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'text-[10px] py-0.5 uppercase tracking-widest bg-surface-container text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.sp('py', 0.5),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(`alertCard.type.${alert.type}`, {}, { defaultValue: alert.type.replace(/_/g, ' ') })}
@@ -132,14 +151,17 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
                 cm.sp('px', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] py-0.5 uppercase tracking-widest',
+                cm.textSize({ px: 10 }),
+                cm.sp('py', 0.5),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 isActive
                   ? meta.severity === 'critical'
-                    ? 'bg-error-container text-on-error-container'
+                    ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
                     : meta.severity === 'warn'
-                      ? 'bg-warning-container text-on-warning-container'
-                      : 'bg-info-container text-on-info-container'
-                  : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('warning-container'), cm.textColor('on-warning-container'))
+                      : cm.cn(cm.bgColor('info-container'), cm.textColor('on-info-container'))
+                  : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
               )}
             >
               {t(`alertCard.status.${alert.status}`, {}, { defaultValue: alert.status })}
@@ -150,7 +172,12 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
           {alert.value != null && alert.threshold != null ? (
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono tabular-nums')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+              )}
             >
               {t(
                 'alertCard.threshold',
@@ -163,14 +190,20 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
             </span>
           ) : null}
           {alert.createdAt ? (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {fmtAbsoluteAndRelative(alert.createdAt)}
             </span>
           ) : null}
         </div>
       </div>
       {isActive && (onAcknowledge || onDismiss) ? (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
           {onAcknowledge ? (
             <button
               type="button"
@@ -181,7 +214,13 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
               )}
             >
               {t('alertCard.acknowledge', {}, { defaultValue: 'Ack' })}
@@ -197,7 +236,13 @@ export function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
               )}
             >
               {t('alertCard.dismiss', {}, { defaultValue: 'Dismiss' })}

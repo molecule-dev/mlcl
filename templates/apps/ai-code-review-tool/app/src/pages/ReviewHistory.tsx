@@ -103,7 +103,10 @@ export function ReviewHistory() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t(
@@ -117,13 +120,13 @@ export function ReviewHistory() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('reviewHistory.heading', {}, { defaultValue: 'Review history' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
           aria-live="polite"
         >
           {t(
@@ -152,10 +155,18 @@ export function ReviewHistory() {
                 cm.sp('py', 3),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest font-mono transition-colors',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontFamily('mono'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`reviewHistory.filter.${f}`, {}, { defaultValue: f })}
@@ -165,7 +176,7 @@ export function ReviewHistory() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
         <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
           {t('reviewHistory.loading', {}, { defaultValue: 'Loading…' })}
@@ -177,7 +188,14 @@ export function ReviewHistory() {
       ) : (
         <ul
           className={cm.cn(
-            'divide-y divide-outline-variant/40 bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/30',
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           {visible.map((pr) => (

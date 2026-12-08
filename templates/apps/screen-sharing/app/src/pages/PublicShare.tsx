@@ -113,7 +113,9 @@ export function PublicShare() {
       data-mol-id="public-share-page"
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'min-h-screen bg-[var(--color-bg-player)] text-white',
+        cm.minH('screen'),
+        cm.bgColor({ var: '--color-bg-player' }),
+        cm.textColor('white'),
       )}
     >
       <header
@@ -121,7 +123,10 @@ export function PublicShare() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'border-b border-surface/10 backdrop-blur-md bg-foreground/20',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface', undefined, 10),
+          cm.backdropBlur('md'),
+          cm.bgColor('foreground', 20),
         )}
       >
         <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
@@ -140,7 +145,12 @@ export function PublicShare() {
             cm.textSize('xs'),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-full bg-surface text-[var(--color-brand-gradient-from)] hover:bg-surface-secondary uppercase tracking-widest',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.textColor({ var: '--color-brand-gradient-from' }),
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t(
@@ -157,13 +167,14 @@ export function PublicShare() {
           cm.sp('px', 6),
           cm.sp('py', 10),
           cm.maxW('2xl'),
-          'mx-auto w-full',
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
         )}
       >
         {loading ? (
           <p
             data-mol-id="public-share-loading"
-            className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-white/60')}
+            className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('white', 60))}
           >
             {t('publicShare.loading', {}, { defaultValue: 'Loading recording…' })}
           </p>
@@ -174,10 +185,13 @@ export function PublicShare() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl bg-surface/5 border border-surface/10',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 5),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 10),
             )}
           >
-            <p className={cm.cn(cm.textSize('sm'), 'text-white/70')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 70))}>
               {error ?? t('publicShare.notFound', {}, { defaultValue: 'Recording not found.' })}
             </p>
             <Link
@@ -186,7 +200,8 @@ export function PublicShare() {
               className={cm.cn(
                 cm.sp('mt', 4),
                 cm.fontWeight('semibold'),
-                'inline-block text-white',
+                cm.display('inline-block'),
+                cm.textColor('white'),
               )}
             >
               {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
@@ -198,14 +213,17 @@ export function PublicShare() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 3 }),
                 cm.sp('mb', 4),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               <RecordingIndicator state="ready" size="sm" />
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-white/60 uppercase tracking-widest font-semibold',
+                  cm.textColor('white', 60),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('semibold'),
                 )}
               >
                 {t(
@@ -218,13 +236,24 @@ export function PublicShare() {
 
             <section
               className={cm.cn(
-                'relative aspect-video rounded-[2rem] overflow-hidden shadow-2xl shadow-black/60',
-                'bg-gradient-to-br from-[var(--color-brand-deep-a)] via-[var(--color-brand-deep-b)] to-[var(--color-brand-gradient-from)]',
+                cm.position('relative'),
+                cm.aspectRatio('video'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.overflow('hidden'),
+                cm.shadow('2xl'),
+                cm.shadowColor('black', 60),
+                cm.gradientDirection('br'),
+                cm.gradientFrom({ var: '--color-brand-deep-a' }),
+                cm.gradientVia({ var: '--color-brand-deep-b' }),
+                cm.gradientTo({ var: '--color-brand-gradient-from' }),
               )}
             >
               <div
                 className={cm.cn(
-                  'pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(124,58,237,0.5),transparent_55%),radial-gradient(circle_at_75%_60%,rgba(6,182,212,0.45),transparent_60%)]',
+                  cm.pointerEvents('none'),
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.appStyle('share-stage-glow'),
                 )}
               />
               {recording.video_url ? (
@@ -234,7 +263,14 @@ export function PublicShare() {
                   src={recording.video_url}
                   controls
                   preload="metadata"
-                  className={cm.cn('absolute inset-0 w-full h-full object-cover bg-foreground')}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.inset(0),
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.objectFit('cover'),
+                    cm.bgColor('foreground'),
+                  )}
                 >
                   <track
                     kind="captions"
@@ -247,7 +283,10 @@ export function PublicShare() {
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'absolute inset-0 text-white/70 text-sm',
+                    cm.position('absolute'),
+                    cm.inset(0),
+                    cm.textColor('white', 70),
+                    cm.textSize('sm'),
                   )}
                 >
                   {t('publicShare.noVideo', {}, { defaultValue: 'Recording is still uploading.' })}
@@ -256,7 +295,9 @@ export function PublicShare() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'absolute inset-0 pointer-events-none',
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.pointerEvents('none'),
                 )}
               >
                 <button
@@ -267,16 +308,34 @@ export function PublicShare() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(24),
                     cm.h(24),
-                    'pointer-events-auto rounded-full bg-surface/95 text-[var(--color-brand-gradient-from)] shadow-2xl hover:scale-105 transition-transform opacity-80 hover:opacity-100',
+                    cm.pointerEvents('auto'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 95),
+                    cm.textColor({ var: '--color-brand-gradient-from' }),
+                    cm.shadow('2xl'),
+                    cm.when({ on: 'hover' }).scale(105),
+                    cm.transition('transform'),
+                    cm.opacity(80),
+                    cm.when({ on: 'hover' }).opacity(100),
                   )}
                   aria-label={t('publicShare.play', {}, { defaultValue: 'Play recording' })}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-6xl')}>play_arrow</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('6xl'))}>play_arrow</span>
                 </button>
               </div>
               <span
                 className={cm.cn(
-                  'absolute bottom-4 right-4 rounded-md bg-foreground/75 text-white text-xs font-mono font-semibold px-3 py-1',
+                  cm.position('absolute'),
+                  cm.offset('bottom', 4),
+                  cm.offset('right', 4),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('foreground', 75),
+                  cm.textColor('white'),
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
                 )}
               >
                 {formatTime(recording.duration_ms ?? 0)}
@@ -288,13 +347,24 @@ export function PublicShare() {
                 data-mol-id="public-share-title"
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-3xl md:text-5xl tracking-tight leading-[1.05] font-extrabold',
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight({ ratio: 1.05 }),
+                  cm.fontWeight('extrabold'),
                 )}
               >
                 {recording.title}
               </h1>
               {recording.description ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-white/80 leading-relaxed max-w-2xl')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('white', 80),
+                    cm.lineHeight('relaxed'),
+                    cm.maxW('2xl'),
+                  )}
+                >
                   {recording.description}
                 </p>
               ) : null}
@@ -304,19 +374,38 @@ export function PublicShare() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.sp('mt', 10),
-                'relative overflow-hidden rounded-[2rem] text-center shadow-2xl shadow-[var(--color-brand-gradient-from)]/30',
-                'bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)]',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.textAlign('center'),
+                cm.shadow('2xl'),
+                cm.shadowColor({ var: '--color-brand-gradient-from' }, 30),
+                cm.gradientDirection('br'),
+                cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                cm.gradientTo({ var: '--color-brand-gradient-to' }),
               )}
             >
               <div
                 className={cm.cn(
-                  'pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+                  cm.pointerEvents('none'),
+                  cm.position('absolute'),
+                  cm.offset('top', -20),
+                  cm.offset('right', -20),
+                  cm.w(72),
+                  cm.h(72),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 15),
+                  cm.blur('3xl'),
                 )}
               />
               <h2
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-3xl md:text-4xl tracking-tight relative font-extrabold',
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.letterSpacing('tight'),
+                  cm.position('relative'),
+                  cm.fontWeight('extrabold'),
                 )}
               >
                 {t(
@@ -329,7 +418,10 @@ export function PublicShare() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 3),
-                  'opacity-90 relative max-w-md mx-auto',
+                  cm.opacity(90),
+                  cm.position('relative'),
+                  cm.maxW('md'),
+                  cm.sp('mx', 'auto'),
                 )}
               >
                 {t(
@@ -349,7 +441,16 @@ export function PublicShare() {
                   cm.sp('py', 3),
                   cm.sp('mt', 6),
                   cm.fontWeight('bold'),
-                  'inline-block relative rounded-full bg-surface text-[var(--color-brand-gradient-from)] hover:bg-surface-secondary uppercase tracking-widest text-sm shadow-lg',
+                  cm.display('inline-block'),
+                  cm.position('relative'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.textColor({ var: '--color-brand-gradient-from' }),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize('sm'),
+                  cm.shadow('lg'),
                 )}
               >
                 {t('publicShare.cta.button', {}, { defaultValue: 'Start recording free' })}
@@ -365,7 +466,9 @@ export function PublicShare() {
           cm.sp('px', 8),
           cm.sp('py', 5),
           cm.textSize('xs'),
-          'border-t border-surface/10 text-white/60',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface', undefined, 10),
+          cm.textColor('white', 60),
         )}
       >
         <span>
@@ -375,7 +478,10 @@ export function PublicShare() {
             { defaultValue: '© {{year}} {{appName}}. Async, made luminous.' },
           )}
         </span>
-        <Link to="/login" className={cm.cn('hover:text-white transition-colors')}>
+        <Link
+          to="/login"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('white'), cm.transition('colors'))}
+        >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
         </Link>
       </footer>

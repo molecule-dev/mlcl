@@ -62,8 +62,16 @@ export function EnvironmentBadge({ tone, label, compact = false }: EnvironmentBa
     <span
       data-mol-id={`environment-badge-${tone}`}
       className={cm.cn(
-        'inline-flex items-center font-mono font-black uppercase tracking-widest rounded-full',
-        compact ? 'px-1.5 py-0 text-[9px]' : 'px-2.5 py-0.5 text-[10px]',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.fontFamily('mono'),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
+        compact
+          ? cm.cn(cm.sp('px', 1.5), cm.sp('py', 0), cm.textSize({ px: 9 }))
+          : cm.cn(cm.sp('px', 2.5), cm.sp('py', 0.5), cm.textSize({ px: 10 })),
       )}
       style={{
         backgroundColor: palette.bg,

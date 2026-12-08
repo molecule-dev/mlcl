@@ -28,21 +28,64 @@ const PRIORITY_STYLES: Record<
 > = {
   high: {
     accent: 'var(--color-red-500)',
-    pill: 'bg-error-light text-error',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+      )
+    },
     icon: 'priority_high',
   },
-  medium: { accent: 'var(--color-amber-500)', pill: 'bg-warning-light text-warning', icon: 'flag' },
+  medium: {
+    accent: 'var(--color-amber-500)',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+    icon: 'flag',
+  },
   low: {
     accent: 'var(--color-slate-400)',
-    pill: 'bg-surface-secondary text-foreground',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().textColor('foreground'),
+      )
+    },
     icon: 'low_priority',
   },
 }
 
 const STATUS_STYLES: Record<MaintenanceTicket['status'], { label: string; pill: string }> = {
-  open: { label: 'Open', pill: 'bg-warning-container text-on-warning-container' },
-  in_progress: { label: 'In Progress', pill: 'bg-info-container text-on-info-container' },
-  completed: { label: 'Completed', pill: 'bg-success-light text-success' },
+  open: {
+    label: 'Open',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container'),
+        getClassMap().textColor('on-warning-container'),
+      )
+    },
+  },
+  in_progress: {
+    label: 'In Progress',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('info-container'),
+        getClassMap().textColor('on-info-container'),
+      )
+    },
+  },
+  completed: {
+    label: 'Completed',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
 }
 
 function fmtDate(iso: string): string {
@@ -63,15 +106,21 @@ export function MaintenanceQueueList({
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 8), 'bg-surface-container-lowest rounded-[2rem]')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 2 }),
+      )}
       data-mol-id="maintenance-queue-list"
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
         <div>
-          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('maintenanceQueueList.title', {}, { defaultValue: 'Maintenance Queue' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'maintenanceQueueList.subtitle',
               { count: tickets.length },
@@ -81,7 +130,12 @@ export function MaintenanceQueueList({
         </div>
         <Link
           to={viewAllHref}
-          className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
         </Link>
@@ -93,7 +147,7 @@ export function MaintenanceQueueList({
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {emptyHint ??
@@ -112,36 +166,42 @@ export function MaintenanceQueueList({
                     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                     cm.sp('p', 4),
                     cm.accentCard({ tone: 'custom' }),
-                    'bg-surface-container-low rounded-xl hover:-translate-y-0.5 hover:shadow-md transition-all',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
                   )}
                   style={{ ['--mol-accent' as string]: p.accent }}
                 >
                   <div
-                    className={cm.cn(cm.flex({ align: 'start', gap: 'md' }), cm.flex1, 'min-w-0')}
+                    className={cm.cn(cm.flex({ align: 'start', gap: 'md' }), cm.flex1, cm.minW(0))}
                   >
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.w(10),
                         cm.h(10),
-                        'rounded-lg shrink-0',
+                        cm.cornerRadius('lg'),
+                        cm.flexShrink(0),
                         p.pill,
                       )}
                       aria-hidden="true"
                     >
                       <span className="material-symbols-outlined">{p.icon}</span>
                     </span>
-                    <div className={cm.cn('min-w-0', cm.flex1)}>
+                    <div className={cm.cn(cm.minW(0), cm.flex1)}>
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-on-surface line-clamp-1',
+                          cm.textColor('on-surface'),
+                          cm.lineClamp(1),
                         )}
                       >
                         {ticket.title}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'maintenanceQueueList.meta',
                           {
@@ -159,7 +219,11 @@ export function MaintenanceQueueList({
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.roundedFull,
-                      'text-[10px] font-black uppercase tracking-widest shrink-0',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.flexShrink(0),
                       s.pill,
                     )}
                   >

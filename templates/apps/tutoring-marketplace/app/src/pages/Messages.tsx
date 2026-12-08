@@ -258,7 +258,9 @@ export function Messages() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('messages.eyebrow', {}, { defaultValue: 'Direct messages' })}
@@ -266,7 +268,10 @@ export function Messages() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'font-display text-4xl md:text-5xl tracking-tight',
+            cm.fontFamily('display'),
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('messages.title', {}, { defaultValue: 'Threads with your tutors.' })}
@@ -279,7 +284,11 @@ export function Messages() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-2xl bg-warning-light text-warning border border-amber-200',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('warning-light'),
+            cm.textColor('warning'),
+            cm.borderWidth(),
+            cm.borderColor('amber-200'),
           )}
         >
           {errorMessage}
@@ -289,18 +298,32 @@ export function Messages() {
       <div
         className={cm.cn(
           cm.grid({ cols: 1, gap: 'md' }),
-          'lg:grid-cols-[320px_1fr] rounded-2xl border border-outline-variant/10 bg-surface-container-lowest shadow-sm overflow-hidden',
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 320 }, { fr: 1 }]),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
         style={{ minHeight: 520 }}
       >
         <aside
           className={cm.cn(
             cm.stack(0),
-            'border-r border-outline-variant/20 bg-surface-container-low',
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-low'),
           )}
         >
           {loading ? (
-            <p className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('messages.loading', {}, { defaultValue: 'Loading threads…' })}
             </p>
           ) : threads.length === 0 ? (
@@ -308,7 +331,7 @@ export function Messages() {
               <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('messages.empty.title', {}, { defaultValue: 'No threads yet.' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'messages.empty.body',
                   {},
@@ -330,36 +353,57 @@ export function Messages() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'text-left transition-colors border-l-4',
+                    cm.textAlign('left'),
+                    cm.transition('colors'),
+                    cm.borderWidth(4, 'left'),
                     active
-                      ? 'bg-surface-container-lowest border-primary'
-                      : 'border-transparent hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('surface-container-lowest'), cm.borderColor('primary'))
+                      : cm.cn(
+                          cm.borderColor('transparent'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'relative rounded-full overflow-hidden ring-2 ring-surface-container-lowest shadow-sm shrink-0',
+                      cm.position('relative'),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
+                      cm.ring(2),
+                      cm.ringColor('surface-container-lowest'),
+                      cm.shadow('sm'),
+                      cm.flexShrink(0),
                     )}
                     style={{ width: 44, height: 44 }}
                   >
                     <img
                       src={`https://i.pravatar.cc/96?u=${encodeURIComponent(th.peer_id ?? th.id)}`}
                       alt=""
-                      className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                      className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                     />
                   </div>
-                  <div className={cm.cn(cm.flex1, cm.stack(1), 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.stack(1), cm.minW(0))}>
                     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                         {th.peer_name ?? 'Tutor'}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant shrink-0')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.flexShrink(0),
+                        )}
                       >
                         {relativeTime(th.last_message_at)}
                       </span>
                     </div>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {th.last_message_body ??
                         t('messages.noMessages', {}, { defaultValue: 'No messages yet.' })}
                     </p>
@@ -377,19 +421,25 @@ export function Messages() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 4),
-                  'border-b border-outline-variant/20',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
                 <div
                   className={cm.cn(
-                    'rounded-full overflow-hidden ring-2 ring-surface-container-lowest shadow-sm shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.overflow('hidden'),
+                    cm.ring(2),
+                    cm.ringColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                    cm.flexShrink(0),
                   )}
                   style={{ width: 40, height: 40 }}
                 >
                   <img
                     src={`https://i.pravatar.cc/96?u=${encodeURIComponent(activeThread.peer_id ?? activeThread.id)}`}
                     alt=""
-                    className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                    className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   />
                 </div>
                 <div className={cm.flex1}>
@@ -399,12 +449,16 @@ export function Messages() {
                 </div>
               </header>
 
-              <div className={cm.cn(cm.flex1, cm.sp('p', 6), cm.stack(3), 'overflow-y-auto')}>
+              <div
+                className={cm.cn(cm.flex1, cm.sp('p', 6), cm.stack(3), cm.overflow('auto', 'y'))}
+              >
                 {messagesReady && messages.length === 0 ? (
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant text-center my-12',
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('center'),
+                      cm.sp('my', 12),
                     )}
                   >
                     {t(
@@ -421,7 +475,7 @@ export function Messages() {
                         key={m.id}
                         className={cm.cn(
                           cm.flex({ direction: 'col' }),
-                          isMe ? 'items-end' : 'items-start',
+                          isMe ? cm.alignItems('end') : cm.alignItems('start'),
                         )}
                       >
                         <div
@@ -429,10 +483,19 @@ export function Messages() {
                             cm.sp('px', 4),
                             cm.sp('py', 3),
                             cm.textSize('sm'),
-                            'max-w-[80%] rounded-2xl shadow-sm',
+                            cm.maxW({ percent: 80 }),
+                            cm.cornerRadius('2xl'),
+                            cm.shadow('sm'),
                             isMe
-                              ? 'rounded-tr-sm text-on-primary'
-                              : 'rounded-tl-sm bg-surface-container-low text-on-surface',
+                              ? cm.cn(
+                                  cm.cornerRadius('sm', 'top-right'),
+                                  cm.textColor('on-primary'),
+                                )
+                              : cm.cn(
+                                  cm.cornerRadius('sm', 'top-left'),
+                                  cm.bgColor('surface-container-low'),
+                                  cm.textColor('on-surface'),
+                                ),
                           )}
                           style={isMe ? { backgroundColor: 'var(--mol-color-primary)' } : undefined}
                         >
@@ -442,7 +505,7 @@ export function Messages() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.sp('mt', 1),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {formatMessageTime(m.created_at)}
@@ -458,7 +521,8 @@ export function Messages() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 4),
-                  'border-t border-outline-variant/20',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
                 <input
@@ -473,7 +537,13 @@ export function Messages() {
                   className={cm.cn(
                     cm.flex1,
                     cm.textSize('sm'),
-                    'rounded-full bg-surface-container-low px-5 py-3 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                 />
                 <button
@@ -481,7 +551,12 @@ export function Messages() {
                   disabled={!draft.trim() || sending || !activeId}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-full text-on-primary shrink-0 transition-transform hover:scale-105 disabled:opacity-40',
+                    cm.cornerRadius('full'),
+                    cm.textColor('on-primary'),
+                    cm.flexShrink(0),
+                    cm.transition('transform'),
+                    cm.when({ on: 'hover' }).scale(105),
+                    cm.when({ on: 'disabled' }).opacity(40),
                   )}
                   style={{ width: 44, height: 44, backgroundColor: 'var(--mol-color-primary)' }}
                   aria-label={t('messages.send', {}, { defaultValue: 'Send message' })}
@@ -498,7 +573,8 @@ export function Messages() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.flex1,
                 cm.sp('p', 12),
-                'text-on-surface-variant text-center',
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
               <p className={cm.cn(cm.textSize('sm'))}>

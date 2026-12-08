@@ -77,12 +77,14 @@ export function AuditLog() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('audit.eyebrow', {}, { defaultValue: 'Security & access' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
         </h1>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 1))}>
@@ -105,7 +107,10 @@ export function AuditLog() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light text-success uppercase tracking-wider',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -122,7 +127,10 @@ export function AuditLog() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-error-light text-error uppercase tracking-wider',
+                  cm.bgColor('error-light'),
+                  cm.textColor('error'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -139,7 +147,10 @@ export function AuditLog() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-surface-container text-on-surface-variant uppercase tracking-wider',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('audit.totalCount', { count: events.length }, { defaultValue: '{{count}} total' })}
@@ -159,7 +170,7 @@ export function AuditLog() {
           {t('audit.empty', {}, { defaultValue: 'No events yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn(cm.card(), 'divide-y divide-outline-variant')}>
+        <ul className={cm.cn(cm.card(), cm.divider('y'), cm.dividerColor('outline-variant'))}>
           {events.map((e) => (
             <li
               key={e.id}
@@ -170,8 +181,11 @@ export function AuditLog() {
                   cm.shrink0,
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'h-9 w-9',
-                  e.status === 'success' ? 'bg-success/10 text-success' : 'bg-error/10 text-error',
+                  cm.h(9),
+                  cm.w(9),
+                  e.status === 'success'
+                    ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
+                    : cm.cn(cm.bgColor('error', 10), cm.textColor('error')),
                 )}
               >
                 <span className="material-symbols-outlined" aria-hidden="true">
@@ -180,7 +194,7 @@ export function AuditLog() {
               </div>
               <div className={cm.flex1}>
                 <p className={cm.fontWeight('medium')}>{e.description}</p>
-                <p className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.fontFamily('mono'))}>
                   {e.ip_address} · {e.user_agent_brief} · {fmtDateTime(e.occurred_at)}
                 </p>
               </div>
@@ -191,7 +205,10 @@ export function AuditLog() {
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
                     cm.roundedFull,
-                    'bg-error/10 text-error font-mono uppercase',
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
                   )}
                 >
                   {t('status.failed', {}, { defaultValue: 'Failed' })}

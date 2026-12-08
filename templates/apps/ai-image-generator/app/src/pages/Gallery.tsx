@@ -83,7 +83,13 @@ export function Gallery() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={exportAll}
           >
@@ -101,7 +107,7 @@ export function Gallery() {
 
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 8))}>
         <nav
-          className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}
           aria-label={t('gallery.filters', {}, { defaultValue: 'Status filters' })}
         >
           {FILTERS.map((option) => {
@@ -118,10 +124,19 @@ export function Gallery() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   // 36px touch floor for the filter chips on mobile.
-                  'min-h-9 rounded-full uppercase tracking-widest transition-colors',
+                  cm.minH(9),
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-primary/10 hover:text-primary',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 10),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      ),
                 )}
               >
                 {t(`gallery.filter.${option.id}`, {}, { defaultValue: option.label })}
@@ -131,11 +146,13 @@ export function Gallery() {
         </nav>
 
         {generationsState.loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('gallery.loading', {}, { defaultValue: 'Loading gallery…' })}
           </p>
         ) : generationsState.error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{generationsState.error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
+            {generationsState.error}
+          </p>
         ) : filtered.length === 0 ? (
           <EmptyState
             icon="filter_list"
@@ -147,7 +164,15 @@ export function Gallery() {
             )}
           />
         ) : (
-          <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.when({ from: 'xl' }).gridColumns(4),
+            )}
+          >
             {filtered.map((generation) => (
               <GenerationCard key={generation.id} generation={generation} />
             ))}

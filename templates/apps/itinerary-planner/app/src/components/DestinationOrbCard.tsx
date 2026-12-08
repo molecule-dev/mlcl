@@ -33,7 +33,15 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
     <Link
       to={`/trips/new?destination=${encodeURIComponent(destination.name)}&country=${encodeURIComponent(destination.region.split(/[·•]/)[0]?.trim() ?? '')}&from=${encodeURIComponent(destination.id)}`}
       className={cm.cn(
-        'group relative aspect-[4/3] block overflow-hidden rounded-2xl shadow-sm hover:shadow-2xl transition-all',
+        'group',
+        cm.position('relative'),
+        cm.aspectRatio([4, 3]),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.transition('all'),
       )}
       data-testid={`destination-orb-card-${destination.id}`}
     >
@@ -47,12 +55,22 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
         className={cm.cn(
           cm.w('full'),
           cm.h('full'),
-          'absolute inset-0 object-cover transition-transform duration-700 group-hover:scale-110',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.objectFit('cover'),
+          cm.transition('transform'),
+          cm.duration(700),
+          cm.when({ group: 'hover' }).scale(110),
         )}
       />
       <div
         className={cm.cn(
-          'absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('t'),
+          cm.gradientFrom('black', 75),
+          cm.gradientVia('black', 20),
+          cm.gradientTo('transparent'),
         )}
         aria-hidden="true"
       />
@@ -61,7 +79,14 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
           cm.w(40),
           cm.h(40),
           cm.roundedFull,
-          'absolute -right-12 -top-12 bg-accent/30 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity',
+          cm.position('absolute'),
+          cm.offset('right', -12),
+          cm.offset('top', -12),
+          cm.bgColor('accent', 30),
+          cm.blur('3xl'),
+          cm.opacity(0),
+          cm.when({ group: 'hover' }).opacity(100),
+          cm.transition('opacity'),
         )}
         aria-hidden="true"
       />
@@ -72,7 +97,15 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-4 left-4 uppercase tracking-widest rounded-full bg-accent/95 text-on-primary backdrop-blur-md',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('accent', 95),
+            cm.textColor('on-primary'),
+            cm.backdropBlur('md'),
           )}
         >
           {destination.pill}
@@ -86,10 +119,18 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'absolute top-4 right-4 uppercase tracking-widest rounded-full bg-surface/95 text-on-surface backdrop-blur-md',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('right', 4),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 95),
+            cm.textColor('on-surface'),
+            cm.backdropBlur('md'),
           )}
         >
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             luggage
           </span>
           {t(
@@ -99,12 +140,21 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
           )}
         </span>
       ) : null}
-      <div className={cm.cn('absolute inset-x-0 bottom-0', cm.sp('p', 6))}>
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 0),
+          cm.sp('p', 6),
+        )}
+      >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-white/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('white', 80),
           )}
         >
           {destination.region}
@@ -114,13 +164,22 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
             cm.textSize('2xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 1),
-            'text-white leading-tight tracking-tight',
+            cm.textColor('white'),
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
           {destination.name}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-white/85 line-clamp-2')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('white', 85),
+            cm.lineClamp(2),
+          )}
+        >
           {destination.blurb}
         </p>
         <span
@@ -129,11 +188,16 @@ export function DestinationOrbCard({ destination }: { destination: Destination }
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-accent opacity-0 group-hover:opacity-100 transition-opacity',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('accent'),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
           {t('destinationOrbCard.exploreCta', {}, { defaultValue: 'Add to a trip' })}
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_circle
           </span>
         </span>

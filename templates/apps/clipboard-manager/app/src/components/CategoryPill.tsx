@@ -31,9 +31,16 @@ export function CategoryPill({ category, label, compact = false, className }: Ca
   return (
     <span
       className={cm.cn(
-        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-xs',
+        compact
+          ? cm.cn(cm.sp('px', 1.5), cm.sp('py', 0.5), cm.textSize({ px: 10 }))
+          : cm.cn(cm.sp('px', 2.5), cm.sp('py', 0.5), cm.textSize('xs')),
         cm.fontWeight('semibold'),
-        'inline-flex items-center rounded-full uppercase tracking-wider font-mono',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
+        cm.fontFamily('mono'),
         className,
       )}
       style={{ backgroundColor: tint.bg, color: tint.fg }}

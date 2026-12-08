@@ -9,16 +9,33 @@ function HeroCopy({ modelCount }: HeroCopyProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.w('full'), cm.flex({ direction: 'col', gap: 8 }), 'lg:w-5/12')}>
+    <div
+      className={cm.cn(
+        cm.w('full'),
+        cm.flex({ direction: 'col', gap: 8 }),
+        cm.when({ from: 'lg' }).w('5/12'),
+      )}
+    >
       <h1
         className={cm.cn(
           cm.textSize('5xl'),
-          'md:text-[3.5rem] leading-tight font-headline font-extrabold tracking-[-0.02em] text-on-surface',
+          cm.when({ from: 'md' }).textSize({ rem: 3.5 }),
+          cm.lineHeight('tight'),
+          cm.fontFamily('headline'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing({ em: -0.02 }),
+          cm.textColor('on-surface'),
         )}
       >
         {t('heroCopy.headline', {}, { defaultValue: 'Every surface tells a story' })}
       </h1>
-      <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant font-body')}>
+      <p
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('body'),
+        )}
+      >
         {t(
           'heroCopy.description',
           {},
@@ -31,7 +48,18 @@ function HeroCopy({ modelCount }: HeroCopyProps) {
       <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 4 }), cm.sp('mt', 2))}>
         <Link
           className={cm.cn(
-            'primary-gradient text-on-primary px-8 py-3 rounded-xl text-base font-semibold shadow-ambient hover:shadow-lg transform hover:scale-[0.98] transition-all',
+            'primary-gradient',
+            cm.textColor('on-primary'),
+            cm.sp('px', 8),
+            cm.sp('py', 3),
+            cm.cornerRadius('xl'),
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            'shadow-ambient',
+            cm.when({ on: 'hover' }).shadow('lg'),
+            '',
+            cm.when({ on: 'hover' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
           )}
           to="/signup"
         >
@@ -44,7 +72,12 @@ function HeroCopy({ modelCount }: HeroCopyProps) {
             cm.sp('py', 3),
             cm.textSize('base'),
             cm.fontWeight('medium'),
-            'ghost-border bg-surface-container-low text-on-surface hover:bg-surface-container rounded-xl transition-all',
+            'ghost-border',
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.cornerRadius('xl'),
+            cm.transition('all'),
           )}
           to="/models"
         >
@@ -59,17 +92,19 @@ function HeroCopy({ modelCount }: HeroCopyProps) {
           cm.flex({ align: 'center', gap: 4 }),
           cm.sp('mt', 4),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <span className={cm.cn(cm.flex(), '-space-x-2')}>
+        <span className={cm.cn(cm.flex(), cm.spaceBetween(-2, 'horizontal'))}>
           <img
             alt=""
             className={cm.cn(
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'border-2 border-surface object-cover',
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
+              cm.objectFit('cover'),
             )}
             data-alt="Close up portrait of a young woman with natural makeup looking at camera"
             src="https://picsum.photos/seed/HeroCopy-1/1200/800"
@@ -80,7 +115,9 @@ function HeroCopy({ modelCount }: HeroCopyProps) {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'border-2 border-surface object-cover',
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
+              cm.objectFit('cover'),
             )}
             data-alt="Close up portrait of a young man with a slight smile looking at camera"
             src="https://picsum.photos/seed/HeroCopy-2/1200/800"
@@ -91,7 +128,9 @@ function HeroCopy({ modelCount }: HeroCopyProps) {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'border-2 border-surface object-cover',
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
+              cm.objectFit('cover'),
             )}
             data-alt="Close up portrait of a smiling woman looking at camera"
             src="https://picsum.photos/seed/HeroCopy-3/1200/800"

@@ -105,25 +105,48 @@ export function PlanUpdated() {
       )}
       bare
     >
-      <div className={cm.cn('max-w-5xl mx-auto px-4 py-10 space-y-6')}>
+      <div
+        className={cm.cn(
+          cm.maxW('5xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 4),
+          cm.sp('py', 10),
+          cm.spaceBetween(6, 'vertical'),
+        )}
+      >
         <PlanUpdatedShared />
 
         {/* Plan & billing receipt (design: receipt card) */}
         <section
-          className={cm.cn('rounded-2xl p-6')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
           style={card}
           data-mol-id="plan-updated-receipt"
         >
-          <div className={cm.cn('flex items-center gap-2 flex-wrap mb-4')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+              cm.sp('mb', 4),
+            )}
+          >
             <h2
-              className={cm.cn('text-lg font-bold tracking-tight')}
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
               style={{ color: 'var(--color-text)' }}
             >
               {t('planUpdated.receiptHeading', {}, { defaultValue: 'Plan & Billing Receipt' })}
             </h2>
             <span
               className={cm.cn(
-                'px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-severity-resolved-light)',
@@ -133,7 +156,7 @@ export function PlanUpdated() {
               {t('planUpdated.receiptPaid', {}, { defaultValue: 'Paid & settled' })}
             </span>
           </div>
-          <dl className={cm.cn('space-y-3')}>
+          <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {[
               {
                 label: t('planUpdated.receiptTier', {}, { defaultValue: 'Tier subscription' }),
@@ -168,16 +191,30 @@ export function PlanUpdated() {
                 ),
               },
             ].map((row) => (
-              <div key={row.label} className={cm.cn('flex items-baseline gap-3 flex-wrap')}>
+              <div
+                key={row.label}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('baseline'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
+                )}
+              >
                 <dt
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest w-44 shrink-0',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.w(44),
+                    cm.flexShrink(0),
                   )}
                   style={{ color: 'var(--color-text-tertiary)' }}
                 >
                   {row.label}
                 </dt>
-                <dd className={cm.cn('text-sm')} style={{ color: 'var(--color-text)' }}>
+                <dd className={cm.cn(cm.textSize('sm'))} style={{ color: 'var(--color-text)' }}>
                   {row.value}
                 </dd>
               </div>
@@ -187,13 +224,21 @@ export function PlanUpdated() {
 
         {/* Hardware & telecom activation telemetry (design: subsystem card) */}
         <section
-          className={cm.cn('rounded-2xl p-6')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
           style={card}
           data-mol-id="plan-updated-telemetry"
         >
-          <div className={cm.cn('flex items-center gap-2 flex-wrap mb-4')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+              cm.sp('mb', 4),
+            )}
+          >
             <h2
-              className={cm.cn('text-lg font-bold tracking-tight')}
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
               style={{ color: 'var(--color-text)' }}
             >
               {t(
@@ -204,7 +249,14 @@ export function PlanUpdated() {
             </h2>
             <span
               className={cm.cn(
-                'px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-severity-resolved-light)',
@@ -218,12 +270,18 @@ export function PlanUpdated() {
               )}
             </span>
           </div>
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {ACTIVATION_SUBSYSTEMS.map((sub) => (
               <li
                 key={sub.key}
                 data-mol-id={`plan-updated-subsystem-${sub.key}`}
-                className={cm.cn('rounded-lg p-3.5 flex items-start gap-3')}
+                className={cm.cn(
+                  cm.cornerRadius('lg'),
+                  cm.sp('p', 3.5),
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.gap(3),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background-tertiary)',
                   border: '1px solid var(--color-border-subtle)',
@@ -231,7 +289,13 @@ export function PlanUpdated() {
               >
                 <span
                   className={cm.cn(
-                    'inline-flex h-9 w-9 items-center justify-center rounded-lg shrink-0',
+                    cm.display('inline-flex'),
+                    cm.h(9),
+                    cm.w(9),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('lg'),
+                    cm.flexShrink(0),
                   )}
                   style={{
                     backgroundColor: `color-mix(in srgb, ${BRAND_COLOR} 12%, transparent)`,
@@ -239,10 +303,15 @@ export function PlanUpdated() {
                   }}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[20px]')}>{sub.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                    {sub.icon}
+                  </span>
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
-                  <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                    style={{ color: 'var(--color-text)' }}
+                  >
                     {t(
                       `planUpdated.subsystem.${sub.key}.name` as 'planUpdated.subsystem.trunk.name',
                       {},
@@ -250,7 +319,7 @@ export function PlanUpdated() {
                     )}
                   </p>
                   <p
-                    className={cm.cn('text-xs mt-0.5')}
+                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 0.5))}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t(
@@ -262,7 +331,15 @@ export function PlanUpdated() {
                 </div>
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest shrink-0',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.flexShrink(0),
                   )}
                   style={{
                     backgroundColor: 'var(--color-severity-info-light)',
@@ -278,12 +355,12 @@ export function PlanUpdated() {
 
         {/* Immediate activation checklist (design: checklist card) */}
         <section
-          className={cm.cn('rounded-2xl p-6')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
           style={card}
           data-mol-id="plan-updated-checklist"
         >
           <h2
-            className={cm.cn('text-lg font-bold tracking-tight')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {t(
@@ -293,7 +370,7 @@ export function PlanUpdated() {
             )}
           </h2>
           <p
-            className={cm.cn('text-sm mt-1 mb-4')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.sp('mb', 4))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t(
@@ -305,12 +382,24 @@ export function PlanUpdated() {
               },
             )}
           </p>
-          <ul className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-3')}>
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {ACTIVATION_CHECKLIST.map((step) => (
               <li
                 key={step.key}
                 data-mol-id={`plan-updated-check-${step.key}`}
-                className={cm.cn('rounded-lg p-4 flex flex-col')}
+                className={cm.cn(
+                  cm.cornerRadius('lg'),
+                  cm.sp('p', 4),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background-tertiary)',
                   border: '1px solid var(--color-border-subtle)',
@@ -318,7 +407,16 @@ export function PlanUpdated() {
               >
                 <span
                   className={cm.cn(
-                    'self-start px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest mb-2',
+                    cm.alignSelf('start'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
                   )}
                   style={{
                     backgroundColor: 'var(--color-severity-warning-light)',
@@ -327,7 +425,10 @@ export function PlanUpdated() {
                 >
                   {step.tag}
                 </span>
-                <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                  style={{ color: 'var(--color-text)' }}
+                >
                   {t(
                     `planUpdated.check.${step.key}.title` as 'planUpdated.check.pager.title',
                     {},
@@ -335,7 +436,12 @@ export function PlanUpdated() {
                   )}
                 </p>
                 <p
-                  className={cm.cn('text-xs mt-1 mb-3 flex-1')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.sp('mb', 3),
+                    cm.flexFactor(1),
+                  )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {t(
@@ -348,7 +454,20 @@ export function PlanUpdated() {
                   to={step.href}
                   data-mol-id={`plan-updated-check-cta-${step.key}`}
                   className={cm.cn(
-                    'inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border hover:opacity-80',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.alignSelf('start'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.borderWidth(),
+                    cm.when({ on: 'hover' }).opacity(80),
                   )}
                   style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
                 >
@@ -357,7 +476,7 @@ export function PlanUpdated() {
                     {},
                     { defaultValue: step.cta },
                   )}
-                  <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     arrow_forward
                   </span>
                 </Link>

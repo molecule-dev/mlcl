@@ -20,17 +20,54 @@ interface ClinicalNotesEditorialProps {
 }
 
 const FLAG_PILL: Record<Patient['flag'], { bg: string; label: string }> = {
-  none: { bg: 'bg-surface-container text-on-surface-variant', label: 'Active' },
-  urgent: { bg: 'bg-error/10 text-error', label: 'Urgent' },
-  new: { bg: 'bg-info/10 text-info', label: 'New' },
-  overdue: { bg: 'bg-warning/10 text-warning', label: 'Overdue' },
+  none: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+    label: 'Active',
+  },
+  urgent: {
+    get bg() {
+      return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+    },
+    label: 'Urgent',
+  },
+  new: {
+    get bg() {
+      return getClassMap().cn(getClassMap().bgColor('info', 10), getClassMap().textColor('info'))
+    },
+    label: 'New',
+  },
+  overdue: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning', 10),
+        getClassMap().textColor('warning'),
+      )
+    },
+    label: 'Overdue',
+  },
 }
 
 const FLAG_DOT: Record<Patient['flag'], string> = {
-  none: 'bg-on-surface-variant text-surface',
-  urgent: 'bg-error text-on-error',
-  new: 'bg-primary text-on-primary',
-  overdue: 'bg-warning text-on-surface',
+  get none() {
+    return getClassMap().cn(
+      getClassMap().bgColor('on-surface-variant'),
+      getClassMap().textColor('surface'),
+    )
+  },
+  get urgent() {
+    return getClassMap().cn(getClassMap().bgColor('error'), getClassMap().textColor('on-error'))
+  },
+  get new() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+  },
+  get overdue() {
+    return getClassMap().cn(getClassMap().bgColor('warning'), getClassMap().textColor('on-surface'))
+  },
 }
 
 function fmtDate(iso: string | null): string {
@@ -50,14 +87,21 @@ export function ClinicalNotesEditorial({ patients }: ClinicalNotesEditorialProps
 
   if (patients.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 8),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('clinicalNotesEditorial.empty', {}, { defaultValue: 'No patients to show.' })}
       </p>
     )
   }
 
   return (
-    <ul className={'space-y-1'}>
+    <ul className={cm.spaceBetween(1, 'vertical')}>
       {patients.map((p) => {
         const initial = p.name.charAt(0).toUpperCase()
         const flag = FLAG_PILL[p.flag]
@@ -69,22 +113,55 @@ export function ClinicalNotesEditorial({ patients }: ClinicalNotesEditorialProps
                 cm.flex({ align: 'start', gap: 'md' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <div
                 className={cm.cn(
-                  'w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold shrink-0',
+                  cm.w(11),
+                  cm.h(11),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.flexShrink(0),
                   FLAG_DOT[p.flag],
                 )}
                 aria-hidden="true"
               >
                 {initial}
               </div>
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                <div className={'flex items-baseline gap-2 flex-wrap'}>
-                  <p className={'text-sm font-extrabold text-on-surface truncate'}>{p.name}</p>
-                  <span className="text-[11px] font-mono text-on-surface-variant tabular-nums">
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('baseline'),
+                    cm.gap(2),
+                    cm.flexWrap('wrap'),
+                  )}
+                >
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
+                    {p.name}
+                  </p>
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 11 }),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {t(
                       'clinicalNotesEditorial.demo',
                       { age: p.age, sex: p.sex },
@@ -93,14 +170,27 @@ export function ClinicalNotesEditorial({ patients }: ClinicalNotesEditorialProps
                   </span>
                 </div>
                 <p
-                  className={'text-sm text-on-surface-variant line-clamp-1 mt-0.5 leading-relaxed'}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineClamp(1),
+                    cm.sp('mt', 0.5),
+                    cm.lineHeight('relaxed'),
+                  )}
                 >
                   {p.primary_concern}
                 </p>
                 <div
-                  className={
-                    'flex items-center gap-2 mt-1.5 text-[10px] font-mono text-on-surface-variant tabular-nums'
-                  }
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('mt', 1.5),
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
                 >
                   <span>
                     {t(
@@ -121,7 +211,14 @@ export function ClinicalNotesEditorial({ patients }: ClinicalNotesEditorialProps
               </div>
               <span
                 className={cm.cn(
-                  'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.flexShrink(0),
                   flag.bg,
                 )}
               >

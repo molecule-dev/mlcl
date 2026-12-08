@@ -217,7 +217,7 @@ export function JobDetail() {
 
   if (loading && !job) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('jobs.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -225,8 +225,15 @@ export function JobDetail() {
   if (error && !job) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
-        <Link to="/jobs" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.textColor('error')}>{error}</p>
+        <Link
+          to="/jobs"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('jobs.backToList', {}, { defaultValue: 'Back to jobs' })}
         </Link>
       </div>
@@ -268,9 +275,24 @@ export function JobDetail() {
     .reduce((sum, i) => sum + i.total_cents, 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <nav>
-        <Link to="/jobs" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/jobs"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('jobs.backToList', {}, { defaultValue: 'Back to jobs' })}
         </Link>
       </nav>
@@ -278,14 +300,22 @@ export function JobDetail() {
       <header className={cm.flex({ align: 'start', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{job.title}</h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
-            <Link to={`/customers/${job.customer_id}`} className={'hover:underline'}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
+            <Link
+              to={`/customers/${job.customer_id}`}
+              className={cm.when({ on: 'hover' }).textDecoration('underline')}
+            >
               {job.customer}
             </Link>
             {job.quote_id ? (
               <>
                 {' · '}
-                <Link to={`/quotes/${job.quote_id}`} className={'hover:underline'}>
+                <Link
+                  to={`/quotes/${job.quote_id}`}
+                  className={cm.when({ on: 'hover' }).textDecoration('underline')}
+                >
                   {t('jobs.detail.fromQuote', {}, { defaultValue: 'from quote' })}
                 </Link>
               </>
@@ -305,7 +335,9 @@ export function JobDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('jobs.detail.window', {}, { defaultValue: 'Schedule window' })}
@@ -314,7 +346,7 @@ export function JobDetail() {
             {formatDateTime(job.scheduled_start) ||
               t('jobs.unscheduled', {}, { defaultValue: 'Unscheduled' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {job.scheduled_end
               ? t(
                   'jobs.detail.until',
@@ -329,7 +361,9 @@ export function JobDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('jobs.detail.technician', {}, { defaultValue: 'Technician' })}
@@ -341,7 +375,9 @@ export function JobDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('jobs.detail.address', {}, { defaultValue: 'Service address' })}
@@ -355,7 +391,9 @@ export function JobDetail() {
           <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 2))}>
             {t('jobs.detail.description', {}, { defaultValue: 'Description' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{job.description}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {job.description}
+          </p>
         </section>
       ) : null}
 
@@ -366,11 +404,19 @@ export function JobDetail() {
             cm.sp('py', 4),
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
-            'border-b border-outline-variant font-display',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
+            cm.fontFamily('display'),
           )}
         >
           <span
-            className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.verticalAlign('middle'),
+              cm.sp('mr', 2),
+              cm.textColor('primary'),
+            )}
             aria-hidden="true"
           >
             cottage
@@ -387,14 +433,16 @@ export function JobDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('jobs.detail.environmentSite', {}, { defaultValue: 'Jobsite environment' })}
             </h3>
             <p className={cm.cn(cm.textSize('sm'))}>{job.address || '—'}</p>
             {job.description ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {job.description}
               </p>
             ) : null}
@@ -403,10 +451,13 @@ export function JobDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className="material-symbols-outlined text-sm text-primary" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.textColor('primary'))}
+                  aria-hidden="true"
+                >
                   engineering
                 </span>
                 {t(
@@ -422,25 +473,31 @@ export function JobDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('jobs.detail.environmentLedger', {}, { defaultValue: 'Customer ledger' })}
             </h3>
             <Link
               to={`/customers/${job.customer_id}`}
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'hover:underline')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {job.customer}
             </Link>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'jobs.detail.environmentBilled',
                 { amount: formatMoney(customerBilled) },
                 { defaultValue: 'Billed to date: {{amount}}' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'jobs.detail.environmentOutstanding',
                 { amount: formatMoney(customerOutstanding) },
@@ -458,7 +515,7 @@ export function JobDetail() {
           </h2>
           <div className={cm.grid({ cols: 4, gap: 'md' })}>
             <label className={cm.stack(1)}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('jobs.detail.technician', {}, { defaultValue: 'Technician' })}
               </span>
               <select
@@ -468,7 +525,10 @@ export function JobDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md w-full',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.w('full'),
                 )}
               >
                 <option value="">
@@ -489,7 +549,7 @@ export function JobDetail() {
               </select>
             </label>
             <label className={cm.stack(1)}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('jobs.detail.start', {}, { defaultValue: 'Start' })}
               </span>
               <input
@@ -500,12 +560,15 @@ export function JobDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md w-full',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.w('full'),
                 )}
               />
             </label>
             <label className={cm.stack(1)}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('jobs.detail.end', {}, { defaultValue: 'End' })}
               </span>
               <input
@@ -516,7 +579,10 @@ export function JobDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md w-full',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.w('full'),
                 )}
               />
             </label>
@@ -530,7 +596,10 @@ export function JobDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('jobs.detail.assign', {}, { defaultValue: 'Assign' })}
@@ -545,7 +614,7 @@ export function JobDetail() {
           <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('jobs.detail.checklist', {}, { defaultValue: 'Checklist' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'jobs.detail.checklistProgress',
               { done: doneCount, total: job.checklist.length },
@@ -554,7 +623,7 @@ export function JobDetail() {
           </span>
         </div>
         {job.checklist.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('jobs.detail.checklistEmpty', {}, { defaultValue: 'No checklist items yet.' })}
           </p>
         ) : (
@@ -572,7 +641,12 @@ export function JobDetail() {
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
-                      item.done ? 'line-through text-on-surface-variant' : '',
+                      item.done
+                        ? cm.cn(
+                            cm.textDecoration('line-through'),
+                            cm.textColor('on-surface-variant'),
+                          )
+                        : '',
                     )}
                   >
                     {item.label}
@@ -580,7 +654,11 @@ export function JobDetail() {
                 </label>
                 {item.done && item.done_at ? (
                   <span
-                    className={cm.cn(cm.textSize('xs'), cm.sp('ml', 6), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('ml', 6),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {formatDateTime(item.done_at)}
                   </span>
@@ -603,7 +681,11 @@ export function JobDetail() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md flex-1 min-w-0',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.flexFactor(1),
+              cm.minW(0),
             )}
           />
           <button
@@ -613,7 +695,10 @@ export function JobDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md disabled:opacity-50',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('common.add', {}, { defaultValue: 'Add' })}
@@ -626,21 +711,39 @@ export function JobDetail() {
           {t('jobs.detail.notes', {}, { defaultValue: 'Notes timeline' })}
         </h2>
         {job.notes.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('jobs.detail.notesEmpty', {}, { defaultValue: 'No notes yet.' })}
           </p>
         ) : (
           <ul className={cm.stack(3)}>
             {job.notes.map((n) => (
-              <li key={n.id} className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-col sm:flex-row')}>
+              <li
+                key={n.id}
+                className={cm.cn(
+                  cm.flex({ gap: 'sm' }),
+                  cm.flexDirection('col'),
+                  cm.when({ from: 'sm' }).flexDirection('row'),
+                )}
+              >
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'w-32 shrink-0')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.w(32),
+                    cm.flexShrink(0),
+                  )}
                 >
                   {n.author}
                 </span>
                 <span className={cm.flex1}>
                   <span className={cm.cn(cm.textSize('sm'))}>{n.body}</span>
-                  <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.display('block'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {formatDateTime(n.created_at)}
                   </span>
                 </span>
@@ -662,7 +765,11 @@ export function JobDetail() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md flex-1 min-w-0',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.flexFactor(1),
+              cm.minW(0),
             )}
           />
           <button
@@ -672,7 +779,10 @@ export function JobDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md disabled:opacity-50',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('jobs.detail.addNote', {}, { defaultValue: 'Post' })}
@@ -687,11 +797,19 @@ export function JobDetail() {
             cm.sp('py', 4),
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
-            'border-b border-outline-variant font-display',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
+            cm.fontFamily('display'),
           )}
         >
           <span
-            className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.verticalAlign('middle'),
+              cm.sp('mr', 2),
+              cm.textColor('primary'),
+            )}
             aria-hidden="true"
           >
             attachment
@@ -699,7 +817,9 @@ export function JobDetail() {
           {t('jobs.detail.dossierHeading', {}, { defaultValue: 'Attached Dossier Documents' })}
         </h3>
         {dossier.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 5), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('p', 5), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'jobs.detail.dossierEmpty',
               {},
@@ -712,24 +832,38 @@ export function JobDetail() {
         ) : (
           <ul>
             {dossier.map((doc) => (
-              <li key={doc.href} className={'border-b border-outline-variant last:border-b-0'}>
+              <li
+                key={doc.href}
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
+                )}
+              >
                 <Link
                   to={doc.href}
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
-                      'h-8 w-8 shrink-0 bg-primary-container text-on-primary-container',
+                      cm.h(8),
+                      cm.w(8),
+                      cm.flexShrink(0),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                      aria-hidden="true"
+                    >
                       {doc.icon}
                     </span>
                   </span>
@@ -737,7 +871,13 @@ export function JobDetail() {
                     <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                       {doc.label}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {doc.meta}
                     </span>
                   </span>
@@ -749,11 +889,13 @@ export function JobDetail() {
       </section>
 
       {error && job ? (
-        <p className={'text-error text-sm'} role="alert">
+        <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
           {error}
         </p>
       ) : null}
-      {invoiceMsg ? <p className={'text-success text-sm'}>{invoiceMsg}</p> : null}
+      {invoiceMsg ? (
+        <p className={cm.cn(cm.textColor('success'), cm.textSize('sm'))}>{invoiceMsg}</p>
+      ) : null}
 
       <div className={cm.flex({ gap: 'sm', wrap: 'wrap' })}>
         {isOpen
@@ -769,8 +911,18 @@ export function JobDetail() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   action.primary
-                    ? 'bg-primary text-on-primary rounded-md disabled:opacity-50'
-                    : 'border border-outline-variant rounded-md disabled:opacity-50',
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'disabled' }).opacity(50),
+                      )
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'disabled' }).opacity(50),
+                      ),
                 )}
               >
                 {t(`jobs.action.${action.to}`, {}, { defaultValue: action.label })}
@@ -786,7 +938,11 @@ export function JobDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md text-error disabled:opacity-50',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.textColor('error'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('jobs.action.cancelled', {}, { defaultValue: 'Cancel job' })}
@@ -802,7 +958,10 @@ export function JobDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-success text-on-success rounded-md disabled:opacity-50',
+              cm.bgColor('success'),
+              'text-on-success',
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('jobs.detail.generateInvoice', {}, { defaultValue: 'Generate invoice' })}

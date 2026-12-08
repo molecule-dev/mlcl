@@ -76,7 +76,7 @@ export function Dashboard() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -91,7 +91,7 @@ export function Dashboard() {
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <TotalSavingsHero
         totalSavingsCents={stats.total_savings_cents}
         redeemedCount={stats.redeemed_count}
@@ -110,15 +110,33 @@ export function Dashboard() {
         ))}
       </HotDealsRow>
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <header className={cm.cn(cm.sp('mb', 4))}>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-secondary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('secondary'),
+              )}
+            >
               {t('dashboard.topMerchantsEyebrow', {}, { defaultValue: 'Lifetime' })}
             </p>
             <h2
@@ -126,15 +144,15 @@ export function Dashboard() {
                 cm.sp('mt', 1),
                 cm.textSize('xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {t('dashboard.topMerchantsHeading', {}, { defaultValue: 'Top-saving merchants' })}
             </h2>
           </header>
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {stats.top_merchants.length === 0 ? (
-              <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.noMerchantsYet',
                   {},
@@ -150,18 +168,25 @@ export function Dashboard() {
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'h-8 w-8 rounded-full bg-primary/15 text-primary font-extrabold text-sm tabular-nums',
+                        cm.h(8),
+                        cm.w(8),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 15),
+                        cm.textColor('primary'),
+                        cm.fontWeight('extrabold'),
+                        cm.textSize('sm'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {idx + 1}
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'truncate',
+                            cm.textTruncate,
                           )}
                         >
                           {m.name}
@@ -170,7 +195,8 @@ export function Dashboard() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('extrabold'),
-                            'tabular-nums text-primary',
+                            cm.tabularNumbers,
+                            cm.textColor('primary'),
                           )}
                         >
                           {fmtUsd(m.savings_cents)}
@@ -179,12 +205,20 @@ export function Dashboard() {
                       <div
                         className={cm.cn(
                           cm.sp('mt', 2),
-                          'h-1.5 w-full rounded-full bg-surface-container overflow-hidden',
+                          cm.h(1.5),
+                          cm.w('full'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.overflow('hidden'),
                         )}
                       >
                         <div
                           className={cm.cn(
-                            'h-full rounded-full bg-gradient-to-r from-primary to-primary-container',
+                            cm.h('full'),
+                            cm.cornerRadius('full'),
+                            cm.gradientDirection('r'),
+                            cm.gradientFrom('primary'),
+                            cm.gradientTo('primary-container'),
                           )}
                           style={{ width: `${pct}%` }}
                         />
@@ -200,7 +234,11 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <header
@@ -208,7 +246,13 @@ export function Dashboard() {
           >
             <div>
               <p
-                className={cm.cn('text-[10px] font-black uppercase tracking-widest text-tertiary')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('tertiary'),
+                )}
               >
                 {t('dashboard.recentEyebrow', {}, { defaultValue: 'Latest' })}
               </p>
@@ -217,7 +261,7 @@ export function Dashboard() {
                   cm.sp('mt', 1),
                   cm.textSize('xl'),
                   cm.fontWeight('extrabold'),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
@@ -229,15 +273,16 @@ export function Dashboard() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.allActivity', {}, { defaultValue: 'See all' })}
             </Link>
           </header>
-          <ol className={cm.cn('space-y-3')}>
+          <ol className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {stats.recent_activity.length === 0 ? (
-              <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.noActivityYet',
                   {},
@@ -250,21 +295,26 @@ export function Dashboard() {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-9 w-9 shrink-0 rounded-full bg-secondary/15 text-secondary',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.flexShrink(0),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('secondary', 15),
+                      cm.textColor('secondary'),
                     )}
                     aria-hidden="true"
                   >
-                    <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-lg')}>
+                    <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
                       {ACTIVITY_GLYPH(ev.text)}
                     </span>
                   </span>
-                  <div className={cm.cn('flex-1 min-w-0')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{ev.text}</p>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {fmtRelative(ev.ts, t)}

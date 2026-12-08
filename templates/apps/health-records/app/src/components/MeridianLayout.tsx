@@ -86,7 +86,7 @@ export function MeridianLayout() {
         brand={
           <Link
             to="/dashboard"
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'truncate')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textTruncate)}
           >
             <BrandWordmark as="span" size="sm" />
           </Link>
@@ -101,7 +101,12 @@ export function MeridianLayout() {
       <ResponsiveAppShell.Sidebar navLabel={navLabel} className={cm.sp('p', 4)}>
         <Link
           to="/dashboard"
-          className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'block')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('bold'),
+            cm.sp('mb', 6),
+            cm.display('block'),
+          )}
         >
           <BrandWordmark as="span" />
         </Link>
@@ -117,7 +122,7 @@ export function MeridianLayout() {
         navLabel={navLabel}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         footer={<UserMenu />}
       >
         {navItems}

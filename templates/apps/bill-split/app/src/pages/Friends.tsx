@@ -138,12 +138,21 @@ export function Friends() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-container-low'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 20),
+    cm.outline('none'),
   )
   const labelClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
@@ -153,16 +162,30 @@ export function Friends() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('friends.eyebrow', {}, { defaultValue: 'Your address book' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('friends.title', {}, { defaultValue: 'Friends & Co-Splitters' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'friends.subtitle',
@@ -182,7 +205,9 @@ export function Friends() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -200,7 +225,9 @@ export function Friends() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -213,7 +240,9 @@ export function Friends() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-primary-container/40 text-on-primary-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-container', 40),
+            cm.textColor('on-primary-container'),
           )}
         >
           {notice}
@@ -225,8 +254,11 @@ export function Friends() {
         data-mol-id="form-add-friend"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface border border-outline-variant/40',
-          'space-y-4',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
         <h2
@@ -239,11 +271,15 @@ export function Friends() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor({ var: '--color-primary' }, 10),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>person_add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>person_add</span>
           </span>
           {t(
             'friends.inviteTitle',
@@ -251,7 +287,14 @@ export function Friends() {
             { defaultValue: 'Invite Friends to {{app}}' },
           )}
         </h2>
-        <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <label htmlFor="friend-name" className={labelClass}>
               {t('friends.name', {}, { defaultValue: 'Name' })}
@@ -290,14 +333,23 @@ export function Friends() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full text-white shadow-md shadow-primary/20 transition-all disabled:opacity-60 inline-flex items-center justify-center gap-2',
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.transition('all'),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.gap(2),
               )}
               style={{
                 background:
                   'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 person_add
               </span>
               {adding
@@ -314,7 +366,10 @@ export function Friends() {
         data-mol-id="friends-quick-settle"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           cm.stack(3),
         )}
       >
@@ -328,11 +383,15 @@ export function Friends() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg bg-[color-mix(in_srgb,var(--color-tertiary)_10%,transparent)] text-tertiary',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor({ var: '--color-tertiary' }, 10),
+              cm.textColor('tertiary'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>handshake</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>handshake</span>
           </span>
           {t('friends.quickSettleTitle', {}, { defaultValue: 'Quick Settle Center' })}
         </h2>
@@ -345,10 +404,11 @@ export function Friends() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
-                <span className={cm.cn(cm.textSize('sm'), cm.flex1, 'min-w-0 truncate')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.flex1, cm.minW(0), cm.textTruncate)}>
                   {friend.net_cents < 0
                     ? t(
                         'friends.quickSettlePay',
@@ -369,7 +429,10 @@ export function Friends() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-full text-white transition-colors shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.transition('colors'),
+                    cm.flexShrink(0),
                   )}
                   style={{
                     background:
@@ -382,7 +445,7 @@ export function Friends() {
             ))}
           </ul>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'friends.quickSettleEmpty',
               {},
@@ -397,7 +460,10 @@ export function Friends() {
         data-mol-id="friends-shared-circles"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           cm.stack(3),
         )}
       >
@@ -411,11 +477,15 @@ export function Friends() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg bg-surface-container-high text-on-surface-variant',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>group</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>group</span>
           </span>
           {t('friends.sharedCirclesTitle', {}, { defaultValue: 'Shared Circles' })}
         </h2>
@@ -432,17 +502,27 @@ export function Friends() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-full bg-surface-container-low border border-outline-variant/50 text-on-surface hover:border-outline transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).borderColor('outline'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-primary')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('primary'),
+                    )}
                     aria-hidden="true"
                   >
                     group
                   </span>
                   {circle.name}
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'friends.circleMembers',
                       { count: circle.member_count },
@@ -454,7 +534,7 @@ export function Friends() {
             ))}
           </ul>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'friends.sharedCirclesEmpty',
               {},
@@ -469,16 +549,20 @@ export function Friends() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('friends.listTitle', {}, { defaultValue: 'People you split with' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('friends.count', { count: friends.length }, { defaultValue: '{{count}} friends' })}
           </span>
         </header>
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {friends.map((friend) => (
               <li
                 key={friend.id}
@@ -487,33 +571,51 @@ export function Friends() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'hover:bg-surface-container-low transition-colors',
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 shrink-0 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold uppercase',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('secondary-container'),
+                    cm.textColor('on-secondary-container'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
                   )}
                   aria-hidden="true"
                 >
                   {friend.name.slice(0, 2)}
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                     {friend.name}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {friend.email ?? ''}
                   </span>
                 </div>
                 {confirmRemoveId === friend.id ? (
-                  <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+                  <span
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}
+                  >
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface-variant whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {t('friends.removeConfirmLabel', {}, { defaultValue: 'Remove?' })}
@@ -528,7 +630,11 @@ export function Friends() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'rounded-lg bg-error text-on-error transition-opacity disabled:opacity-60',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('error'),
+                        cm.textColor('on-error'),
+                        cm.transition('opacity'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {removingId === friend.id
@@ -547,11 +653,14 @@ export function Friends() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 2),
-                        'rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         close
@@ -571,11 +680,16 @@ export function Friends() {
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.sp('py', 2),
-                      'rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error-container', 40),
+                      cm.transition('colors'),
+                      cm.flexShrink(0),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       person_remove
@@ -591,7 +705,7 @@ export function Friends() {
                 cm.sp('p', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(

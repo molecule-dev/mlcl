@@ -125,20 +125,48 @@ export function Profile() {
       <div
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-secondary text-white',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
         )}
       >
         <div
           className={cm.cn(
-            'pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-surface/15 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('top', -20),
+            cm.h(64),
+            cm.w(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'relative z-10 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-20 w-20 shrink-0 rounded-full bg-surface/15 backdrop-blur-md text-3xl font-extrabold',
+              cm.h(20),
+              cm.w(20),
+              cm.flexShrink(0),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
             )}
             aria-hidden="true"
           >
@@ -148,24 +176,42 @@ export function Profile() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-white/80',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
               )}
             >
               {profile.role}
             </span>
-            <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {profile.name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-white/85 max-w-2xl leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('white', 85),
+                cm.maxW('2xl'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {profile.bio}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-white/70')}>{profile.joinedAt}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('white', 70))}>
+              {profile.joinedAt}
+            </p>
           </div>
         </div>
       </div>
 
       {/* KPI triad */}
-      <div className={cm.cn('grid gap-4 md:grid-cols-3')}>
+      <div className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(3))}>
         {[
           { key: 'pagesAuthored', label: 'Pages authored', value: profile.pagesAuthored },
           { key: 'pagesEdited', label: 'Pages edited', value: profile.pagesEdited },
@@ -176,14 +222,23 @@ export function Profile() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.accentCard({ tone: 'custom' }),
-              'rounded-xl bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
           >
             <p className={cm.accentCardLabel({ tone: 'custom' })}>
               {t(`profile.kpi.${k.key}`, {}, { defaultValue: k.label })}
             </p>
-            <p className={cm.cn('text-3xl font-extrabold text-on-surface tracking-tight')}>
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {k.value.toLocaleString()}
             </p>
           </div>
@@ -195,12 +250,15 @@ export function Profile() {
         <h2
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('profile.badges.title', {}, { defaultValue: 'Badges' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {profile.badges.map((b) => (
             <span
               key={b.id}
@@ -209,14 +267,19 @@ export function Profile() {
                 cm.sp('px', 4),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'h-9 rounded-full bg-tertiary-container/50 text-on-tertiary-container border border-tertiary/30',
+                cm.h(9),
+                cm.cornerRadius('full'),
+                cm.bgColor('tertiary-container', 50),
+                cm.textColor('on-tertiary-container'),
+                cm.borderWidth(),
+                cm.borderColor('tertiary', undefined, 30),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 {b.icon}
               </span>
               {b.label}
-              <span className={cm.cn('text-on-surface-variant')}>· {b.earnedAt}</span>
+              <span className={cm.cn(cm.textColor('on-surface-variant'))}>· {b.earnedAt}</span>
             </span>
           ))}
         </div>
@@ -224,10 +287,21 @@ export function Profile() {
 
       {/* Two-column lists */}
       <div
-        className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:flex-row lg:items-start')}
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'md' }),
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.when({ from: 'lg' }).alignItems('start'),
+        )}
       >
-        <section className={cm.cn(cm.stack(4), 'flex-1 min-w-0')}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <section className={cm.cn(cm.stack(4), cm.flexFactor(1), cm.minW(0))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('profile.recent.title', {}, { defaultValue: 'Recent contributions' })}
           </h2>
           <ul className={cm.stack(3)}>
@@ -238,8 +312,15 @@ export function Profile() {
             ))}
           </ul>
         </section>
-        <section className={cm.cn(cm.stack(4), 'flex-1 min-w-0')}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <section className={cm.cn(cm.stack(4), cm.flexFactor(1), cm.minW(0))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('profile.owned.title', {}, { defaultValue: 'Owned pages' })}
           </h2>
           <ul className={cm.stack(3)}>

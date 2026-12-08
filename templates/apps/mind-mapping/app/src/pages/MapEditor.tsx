@@ -692,7 +692,10 @@ export function MapEditor() {
   return (
     <div className={cm.cn(cm.stack(6))}>
       <div
-        className={cm.cn(cm.flex({ justify: 'between', align: 'center', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'center', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
           <Link
@@ -701,7 +704,10 @@ export function MapEditor() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary uppercase tracking-widest hover:underline',
+              cm.textColor('primary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -720,12 +726,21 @@ export function MapEditor() {
             data-mol-id="map-editor-title"
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight text-on-surface bg-transparent border-0 outline-none focus:ring-2 focus:ring-primary/30 rounded-md px-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.cornerRadius('md'),
+              cm.sp('px', 1),
             )}
             disabled={savingTitle || loading || !map || !id || titleDraft.trim() === map.title}
           />
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <button
             disabled={!id}
             type="button"
@@ -748,7 +763,10 @@ export function MapEditor() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>delete</span>
@@ -764,7 +782,11 @@ export function MapEditor() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             <span
@@ -777,7 +799,7 @@ export function MapEditor() {
               ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
               : t('mapEditor.saveTemplate', {}, { defaultValue: 'Save as template' })}
           </button>
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <button
               type="button"
               disabled={loading || !map}
@@ -795,7 +817,11 @@ export function MapEditor() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-xl text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               <span
@@ -813,14 +839,30 @@ export function MapEditor() {
                   type="button"
                   aria-label={t('mapEditor.closeExport', {}, { defaultValue: 'Close export menu' })}
                   onClick={() => setExportOpen(false)}
-                  className="fixed inset-0 z-30 cursor-default"
+                  className={cm.cn(
+                    cm.position('fixed'),
+                    cm.inset(0),
+                    cm.zIndex(30),
+                    cm.cursor('default'),
+                  )}
                 />
                 <div
                   role="menu"
                   aria-label={t('mapEditor.export', {}, { defaultValue: 'Export' })}
                   data-mol-id="map-editor-export-menu"
                   className={cm.cn(
-                    'absolute right-0 top-full mt-1 z-40 w-56 rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-lg p-1',
+                    cm.position('absolute'),
+                    cm.offset('right', 0),
+                    cm.offset('top', 'full'),
+                    cm.sp('mt', 1),
+                    cm.zIndex(40),
+                    cm.w(56),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('lg'),
+                    cm.sp('p', 1),
                   )}
                 >
                   {canExport === false ? (
@@ -829,7 +871,7 @@ export function MapEditor() {
                         className={cm.cn(
                           cm.sp('p', 2),
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -846,7 +888,10 @@ export function MapEditor() {
                           cm.sp('py', 2),
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'block rounded-lg text-primary hover:bg-surface-container-low',
+                          cm.display('block'),
+                          cm.cornerRadius('lg'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                         )}
                       >
                         {t('mapEditor.exportUpgrade', {}, { defaultValue: 'Upgrade to export →' })}
@@ -867,7 +912,12 @@ export function MapEditor() {
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
                           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                          'w-full rounded-lg text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60',
+                          cm.w('full'),
+                          cm.cornerRadius('lg'),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(60),
                         )}
                       >
                         <span>
@@ -882,7 +932,11 @@ export function MapEditor() {
                             className={cm.cn(
                               cm.w(4),
                               cm.h(4),
-                              'rounded-full border-2 border-primary border-t-transparent animate-spin',
+                              cm.cornerRadius('full'),
+                              cm.borderWidth(2),
+                              cm.borderColor('primary'),
+                              cm.borderColor('transparent', 'top'),
+                              cm.animation('spin'),
                             )}
                             aria-hidden="true"
                           />
@@ -902,7 +956,10 @@ export function MapEditor() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>history</span>
@@ -916,7 +973,12 @@ export function MapEditor() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>share</span>
@@ -935,7 +997,11 @@ export function MapEditor() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
           role="alert"
         >
@@ -944,11 +1010,21 @@ export function MapEditor() {
       )}
 
       <div
-        className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-[1fr_320px] items-start')}
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'xl' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 320 }]),
+          cm.alignItems('start'),
+        )}
       >
         <section
           className={cm.cn(
-            'relative overflow-hidden rounded-[2rem] bg-surface-container-low border border-outline-variant/30 shadow-sm',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
           style={{
             backgroundImage:
@@ -961,7 +1037,19 @@ export function MapEditor() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('p', 1),
-              'absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-surface-container-lowest rounded-xl shadow-md border border-outline-variant/30 flex-wrap max-w-[calc(100%-2rem)] justify-center',
+              cm.position('absolute'),
+              cm.offset('top', 4),
+              cm.offset('left', '1/2'),
+              cm.translateX('-1/2'),
+              cm.zIndex(20),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.flexWrap('wrap'),
+              cm.maxW('[calc(100%-2rem)]'),
+              cm.justifyContent('center'),
             )}
           >
             {tools.map((toolDef) => (
@@ -980,10 +1068,14 @@ export function MapEditor() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(9),
                   cm.h(9),
-                  'rounded-lg transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
                   tool === toolDef.key
-                    ? 'bg-primary text-on-primary'
-                    : 'text-on-surface-variant hover:bg-surface-container-low',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 <span
@@ -994,7 +1086,14 @@ export function MapEditor() {
                 </span>
               </button>
             ))}
-            <span className={cm.cn(cm.sp('px', 1), 'border-l border-outline-variant/40 flex')}>
+            <span
+              className={cm.cn(
+                cm.sp('px', 1),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.display('flex'),
+              )}
+            >
               {zoomControls.map((ctl) => (
                 <button
                   key={ctl.key}
@@ -1007,7 +1106,10 @@ export function MapEditor() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(9),
                     cm.h(9),
-                    'rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
@@ -1023,7 +1125,11 @@ export function MapEditor() {
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.textSize('xs'),
-                'text-on-surface-variant border-l border-outline-variant/40 hidden lg:inline',
+                cm.textColor('on-surface-variant'),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.display('hidden'),
+                cm.when({ from: 'lg' }).display('inline'),
               )}
             >
               {tool === 'add'
@@ -1043,7 +1149,13 @@ export function MapEditor() {
           <svg
             ref={svgRef}
             viewBox="0 0 720 480"
-            className={cm.cn(cm.w('full'), 'block h-[520px] touch-none select-none')}
+            className={cm.cn(
+              cm.w('full'),
+              cm.display('block'),
+              cm.h({ px: 520 }),
+              cm.touchAction('none'),
+              cm.userSelect('none'),
+            )}
             onClick={handleCanvasClick}
             onPointerDown={tool === 'select' ? handleCanvasPointerDown : undefined}
             onPointerMove={handleCanvasPointerMove}
@@ -1167,13 +1279,21 @@ export function MapEditor() {
           className={cm.cn(
             cm.stack(5),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.stack(1)}>
             <span
               className={cm.cn(
-                'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('mapEditor.panel.eyebrow', {}, { defaultValue: 'Selected node' })}
@@ -1190,11 +1310,20 @@ export function MapEditor() {
                 data-mol-id="map-editor-node-text"
                 className={cm.cn(
                   cm.textSize('xl'),
-                  'font-extrabold tracking-tight text-on-surface bg-transparent border-0 outline-none focus:ring-2 focus:ring-primary/30 rounded-md px-1',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 1),
                 )}
               />
             ) : (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('mapEditor.panel.noSelection', {}, { defaultValue: 'Click a node to edit it.' })}
               </p>
             )}
@@ -1206,7 +1335,9 @@ export function MapEditor() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('mapEditor.panel.color', {}, { defaultValue: 'Color' })}
@@ -1222,7 +1353,10 @@ export function MapEditor() {
                       className={cm.cn(
                         cm.w(8),
                         cm.h(8),
-                        'rounded-full border-2 hover:scale-105 transition-transform',
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(2),
+                        cm.when({ on: 'hover' }).scale(105),
+                        cm.transition('transform'),
                       )}
                       style={{
                         backgroundColor: c,
@@ -1244,7 +1378,11 @@ export function MapEditor() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>add</span>
@@ -1259,7 +1397,11 @@ export function MapEditor() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'rounded-xl bg-error-container/30 text-on-error-container hover:bg-error-container/50 transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error-container', 30),
+                    cm.textColor('on-error-container'),
+                    cm.when({ on: 'hover' }).bgColor('error-container', 50),
+                    cm.transition('colors'),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -1275,14 +1417,16 @@ export function MapEditor() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('mapEditor.panel.stats', {}, { defaultValue: 'Map stats' })}
             </span>
             <ul className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
               <li className={cm.flex({ justify: 'between' })}>
-                <span className={cm.cn('text-on-surface-variant')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                   {t('mapEditor.panel.nodes', {}, { defaultValue: 'Nodes' })}
                 </span>
                 <span className={cm.fontWeight('bold')} data-mol-id="map-editor-node-count">
@@ -1290,7 +1434,7 @@ export function MapEditor() {
                 </span>
               </li>
               <li className={cm.flex({ justify: 'between' })}>
-                <span className={cm.cn('text-on-surface-variant')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                   {t('nav.connections', {}, { defaultValue: 'Connections' })}
                 </span>
                 <span className={cm.fontWeight('bold')} data-mol-id="map-editor-connection-count">

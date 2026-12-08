@@ -72,15 +72,27 @@ export function ArborLayout(): ReactElement {
         data-mol-id={`nav-${item.key}`}
         aria-current={isActive ? 'page' : undefined}
         className={cm.cn(
-          'flex min-h-[44px] items-center gap-2 rounded-full px-3 py-2 text-sm font-medium',
+          cm.display('flex'),
+          cm.minH({ px: 44 }),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.cornerRadius('full'),
+          cm.sp('px', 3),
+          cm.sp('py', 2),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
           isActive
             ? // The container pair, NOT bgPrimarySubtle + textPrimary — brand
               // on a 10% tint of itself fails the 4.5:1 AA floor.
               cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-            : cm.cn('text-on-surface-variant hover:bg-surface-variant', cm.link),
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                cm.link,
+              ),
         )}
       >
-        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
           {item.icon}
         </span>
         <span>{label}</span>
@@ -92,7 +104,7 @@ export function ArborLayout(): ReactElement {
     <Link
       to={safeTarget('/dashboard')}
       data-mol-id="nav-brand"
-      className={cm.cn('block text-on-surface')}
+      className={cm.cn(cm.display('block'), cm.textColor('on-surface'))}
     >
       <BrandWordmark as="span" />
     </Link>
@@ -101,7 +113,13 @@ export function ArborLayout(): ReactElement {
   // Styled cell so the menu doesn't render as a bare browser control inside
   // the styled sidebar/drawer footer (fleet chrome pattern).
   const userMenuCell = (
-    <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+    <div
+      className={cm.cn(
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).textColor('on-surface'),
+        cm.transition('colors'),
+      )}
+    >
       <UserMenu side="left" />
     </div>
   )
@@ -138,7 +156,11 @@ export function ArborLayout(): ReactElement {
         drawer. `h-full` restores the documented full-height left-panel
         geometry (the shared panel ships no height token).
       */}
-      <ResponsiveAppShell.Drawer navLabel={navAriaLabel} className="h-full" footer={userMenuCell}>
+      <ResponsiveAppShell.Drawer
+        navLabel={navAriaLabel}
+        className={cm.h('full')}
+        footer={userMenuCell}
+      >
         {navLinks}
       </ResponsiveAppShell.Drawer>
 

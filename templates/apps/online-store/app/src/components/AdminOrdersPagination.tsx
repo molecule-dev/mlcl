@@ -31,11 +31,13 @@ function AdminOrdersPagination({
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 6),
         cm.sp('py', 4),
-        'bg-surface border-t border-border',
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
       )}
       data-mol-id="pagination"
     >
-      <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
         {t(
           'adminOrdersPagination.showingResults',
           { start: startEntry, end: endEntry, total: totalEntries.toLocaleString() },

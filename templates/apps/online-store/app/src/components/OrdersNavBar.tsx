@@ -11,7 +11,17 @@ function OrdersNavBar() {
   const { t } = useTranslation()
   const { user } = useAuth() as { user?: { name?: string; email?: string } }
   return (
-    <nav className={cm.cn(cm.surface, 'border-b border-border shadow-sm sticky top-0 z-50')}>
+    <nav
+      className={cm.cn(
+        cm.surface,
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.shadow('sm'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
@@ -20,16 +30,30 @@ function OrdersNavBar() {
           cm.w('full'),
           cm.maxW('[1280px]'),
           cm.mxAuto,
-          'md:px-8 font-sans antialiased',
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.fontFamily('sans'),
+          cm.antialiased,
         )}
       >
-        <Link to="/" className={cm.cn(cm.textSize('2xl'), 'font-black text-success')}>
+        <Link
+          to="/"
+          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('black'), cm.textColor('success'))}
+        >
           {t('ordersNavBar.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </Link>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 8 }), 'hidden md:flex')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 8 }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+          )}
+        >
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+              cm.transition('colors'),
             )}
             to="/"
           >
@@ -37,7 +61,10 @@ function OrdersNavBar() {
           </Link>
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+              cm.transition('colors'),
             )}
             to="/search?q=all"
           >
@@ -45,14 +72,23 @@ function OrdersNavBar() {
           </Link>
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+              cm.transition('colors'),
             )}
             to="/search?q=sale"
           >
             {t('ordersNavBar.deals', {}, { defaultValue: 'Deals' })}
           </Link>
           <Link
-            className={cm.cn('text-success font-bold border-b-2 border-green-600 pb-1')}
+            className={cm.cn(
+              cm.textColor('success'),
+              cm.fontWeight('bold'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('green-600'),
+              cm.sp('pb', 1),
+            )}
             to="/orders"
           >
             {t('ordersNavBar.orders', {}, { defaultValue: 'Orders' })}
@@ -61,7 +97,13 @@ function OrdersNavBar() {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
           <Link
             className={cm.cn(
-              'p-2 text-foreground-secondary hover:bg-surface-secondary rounded-full transition-all duration-200 active:opacity-80',
+              cm.sp('p', 2),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
+              cm.duration(200),
+              cm.when({ on: 'active' }).opacity(80),
             )}
             to="/cart"
           >
@@ -70,7 +112,13 @@ function OrdersNavBar() {
           <Link to="/settings">
             <img
               alt={t('ordersNavBar.profileAlt', {}, { defaultValue: 'User profile' })}
-              className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'border border-border')}
+              className={cm.cn(
+                cm.w(8),
+                cm.h(8),
+                cm.roundedFull,
+                cm.borderWidth(),
+                cm.borderColor('border'),
+              )}
               src={avatarUrl(user?.name || user?.email)}
             />
           </Link>

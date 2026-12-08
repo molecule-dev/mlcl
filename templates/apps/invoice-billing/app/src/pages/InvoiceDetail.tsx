@@ -321,7 +321,13 @@ export function InvoiceDetail() {
       ) : null}
 
       <section
-        className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-white relative overflow-hidden')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.cornerRadius('2xl'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-sidebar-hover) 60%, var(--color-auth-gradient-end) 100%)',
@@ -540,7 +546,12 @@ export function InvoiceDetail() {
         }}
       >
         <section
-          className={cm.cn(cm.sp('p', 8), 'bg-surface rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           style={{ border: '1px solid var(--mol-color-border)' }}
         >
           <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }))}>

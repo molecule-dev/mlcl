@@ -30,32 +30,53 @@ export default function ListingEditorHeader() {
         cm.h(16),
         cm.sp('px', 12),
         cm.flex({ align: 'center', justify: 'between' }),
-        'sticky top-0 bg-surface/80 backdrop-blur-md z-10',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.zIndex(10),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
         <span
-          className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.fontWeight('medium'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('listingEditorHeader.listings', {}, { defaultValue: 'Listings' })}
         </span>
         <span
-          className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
         >
           chevron_right
         </span>
-        <span className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}>
+        <span
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('listingEditorHeader.newListing', {}, { defaultValue: 'New Listing' })}
         </span>
       </div>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'text-on-surface-variant')}>
-          <div ref={notificationsRef} className={cm.cn('relative')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
+          <div ref={notificationsRef} className={cm.cn(cm.position('relative'))}>
             <button
               type="button"
               className={cm.cn(
                 cm.cursorPointer,
-                'material-symbols-outlined hover:text-primary transition-colors',
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               data-icon="notifications"
               onClick={() => setNotificationsOpen((v) => !v)}
@@ -73,10 +94,19 @@ export default function ListingEditorHeader() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.sp('p', 4),
-                  'absolute right-0 top-full w-64 bg-surface border border-outline-variant rounded-lg shadow-lg z-50',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.offset('top', 'full'),
+                  cm.w(64),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('lg'),
+                  cm.zIndex(50),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'listingEditorHeader.noNotifications',
                     {},
@@ -86,12 +116,14 @@ export default function ListingEditorHeader() {
               </div>
             )}
           </div>
-          <div ref={messagesRef} className={cm.cn('relative')}>
+          <div ref={messagesRef} className={cm.cn(cm.position('relative'))}>
             <button
               type="button"
               className={cm.cn(
                 cm.cursorPointer,
-                'material-symbols-outlined hover:text-primary transition-colors',
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               data-icon="mail"
               onClick={() => setMessagesOpen((v) => !v)}
@@ -105,10 +137,19 @@ export default function ListingEditorHeader() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.sp('p', 4),
-                  'absolute right-0 top-full w-64 bg-surface border border-outline-variant rounded-lg shadow-lg z-50',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.offset('top', 'full'),
+                  cm.w(64),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('lg'),
+                  cm.zIndex(50),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('listingEditorHeader.noMessages', {}, { defaultValue: 'No new messages' })}
                 </p>
               </div>
@@ -119,20 +160,34 @@ export default function ListingEditorHeader() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('pl', 6),
-            'border-l border-outline-variant/20',
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
           <div className={cm.cn(cm.textRight)}>
-            <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('listingEditorHeader.userName', {}, { defaultValue: 'Alex Sterling' })}
             </p>
-            <p className={cm.cn('text-[10px] text-on-surface-variant uppercase tracking-tighter')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('tighter'),
+              )}
+            >
               {t('listingEditorHeader.partnerTier', {}, { defaultValue: 'Elite Partner' })}
             </p>
           </div>
           <img
             alt={t('listingEditorHeader.profileAlt', {}, { defaultValue: 'Agent Profile' })}
-            className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+            className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
             data-alt="Close-up portrait of a professional male real estate agent in a tailored charcoal suit, clean minimalist studio background"
             src="https://picsum.photos/seed/ListingEditorHeader-1/1200/800"
           />

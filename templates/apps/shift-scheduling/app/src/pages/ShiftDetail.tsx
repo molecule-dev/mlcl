@@ -322,7 +322,7 @@ export function ShiftDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -337,7 +337,8 @@ export function ShiftDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary-dark hover:underline',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('shiftDetail.backToSchedule', {}, { defaultValue: '← Back to schedule' })}
@@ -347,13 +348,23 @@ export function ShiftDetail() {
     )
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.stack(6),
+      )}
+    >
       <Link
         to="/schedule"
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-primary-dark hover:text-primary-container transition-colors',
+          cm.textColor('primary-dark'),
+          cm.when({ on: 'hover' }).textColor('primary-container'),
+          cm.transition('colors'),
         )}
       >
         {t('shiftDetail.backToSchedule', {}, { defaultValue: '← Back to schedule' })}
@@ -362,7 +373,13 @@ export function ShiftDetail() {
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {shift.date} · {shift.time_label}
           </p>
@@ -370,12 +387,20 @@ export function ShiftDetail() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {shift.role} {t('common.shiftNoun', {}, { defaultValue: 'shift' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {shift.duration_hours}{' '}
             {t('shiftDetail.hours', { count: shift.duration_hours }, { defaultValue: 'h' })} ·{' '}
             {ASSIGNED_VIA_LABEL[shift.assigned_via] ?? shift.assigned_via}
@@ -388,10 +413,18 @@ export function ShiftDetail() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-wider',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
               shift.published
-                ? 'bg-[color:var(--color-published-bg)] text-[color:var(--color-published)]'
-                : 'bg-[color:var(--color-draft-bg)] text-[color:var(--color-draft)]',
+                ? cm.cn(
+                    cm.bgColor({ var: '--color-published-bg' }),
+                    cm.textColor({ var: '--color-published' }),
+                  )
+                : cm.cn(
+                    cm.bgColor({ var: '--color-draft-bg' }),
+                    cm.textColor({ var: '--color-draft' }),
+                  ),
             )}
             data-mol-id="shift-detail-publish-state"
           >
@@ -404,7 +437,13 @@ export function ShiftDetail() {
               data-mol-id="shift-detail-delete-confirm"
               className={cm.flex({ align: 'center', gap: 'sm' })}
             >
-              <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-error')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('error'),
+                )}
+              >
                 {t('shiftDetail.deletePrompt', {}, { defaultValue: 'Delete this shift?' })}
               </span>
               <button
@@ -417,7 +456,12 @@ export function ShiftDetail() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-lg bg-error text-on-error hover:opacity-90 transition-opacity disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {acting === 'delete'
@@ -433,7 +477,10 @@ export function ShiftDetail() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -449,7 +496,11 @@ export function ShiftDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-error/10 text-error hover:bg-error/15 transition-colors',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error', 15),
+                cm.transition('colors'),
               )}
             >
               {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -458,30 +509,58 @@ export function ShiftDetail() {
         </div>
       </header>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
             cm.stack(5),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('shiftDetail.assignmentHeading', {}, { defaultValue: 'Assignment' })}
           </h2>
           {shift.is_open ? (
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl border border-dashed border-outline-variant/50 bg-surface-container-low',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.bgColor('surface-container-low'),
               )}
             >
               <p
-                className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-primary-dark')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary-dark'),
+                )}
               >
                 {t('shiftDetail.openShift', {}, { defaultValue: 'Open shift — awaiting a claim' })}
               </p>
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'shiftDetail.openHint',
                   {},
@@ -493,13 +572,27 @@ export function ShiftDetail() {
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
               <span
                 className={cm.cn(
-                  'grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold text-lg',
+                  cm.display('grid'),
+                  cm.h(12),
+                  cm.w(12),
+                  cm.placeItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary-dark'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
                 )}
               >
                 {shift.staff_initial}
               </span>
               <div>
-                <p className={cm.cn(cm.textSize('base'), 'font-bold text-on-surface')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {shift.staff_name}
                 </p>
                 {shift.availability_warning ? (
@@ -508,12 +601,19 @@ export function ShiftDetail() {
                     className={cm.cn(
                       cm.sp('mt', 1),
                       cm.textSize('xs'),
-                      'inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold',
-                      'bg-[color:var(--color-warn-flag-bg)] text-[color:var(--color-warn-flag)]',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1),
+                      cm.fontWeight('bold'),
+                      cm.bgColor({ var: '--color-warn-flag-bg' }),
+                      cm.textColor({ var: '--color-warn-flag' }),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[14px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                       aria-hidden="true"
                     >
                       warning
@@ -538,12 +638,22 @@ export function ShiftDetail() {
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('shiftDetail.notes', {}, { defaultValue: 'Notes' })}
               </p>
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {shift.notes}
               </p>
             </div>
@@ -553,13 +663,20 @@ export function ShiftDetail() {
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-low border border-outline-variant/20',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
                 cm.stack(3),
               )}
             >
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('shiftDetail.requestHeading', {}, { defaultValue: 'Request a swap or drop' })}
@@ -575,10 +692,17 @@ export function ShiftDetail() {
                       cm.sp('py', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full uppercase tracking-widest transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
                       requestDraft.kind === kind
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-lowest'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                   >
                     {kind === 'drop'
@@ -591,7 +715,11 @@ export function ShiftDetail() {
                 <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
                   <span
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('shiftDetail.handTo', {}, { defaultValue: 'Hand to' })}
@@ -604,7 +732,15 @@ export function ShiftDetail() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-xl border border-outline-variant/30 bg-surface-container-lowest focus:border-primary outline-none text-sm font-medium text-on-surface',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     <option value="">
@@ -623,7 +759,11 @@ export function ShiftDetail() {
               <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('shiftDetail.noteLabel', {}, { defaultValue: 'Note' })}
@@ -635,12 +775,26 @@ export function ShiftDetail() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl border border-outline-variant/30 bg-surface-container-lowest focus:border-primary outline-none text-sm font-medium text-on-surface',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.outline('none'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </label>
               {requestError ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-error font-semibold')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('error'),
+                    cm.fontWeight('semibold'),
+                  )}
+                >
                   {requestError}
                 </p>
               ) : null}
@@ -654,7 +808,12 @@ export function ShiftDetail() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {requesting
@@ -668,14 +827,32 @@ export function ShiftDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-7 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('shiftDetail.requestsHeading', {}, { defaultValue: 'Swap & drop requests' })}
           </h2>
           {activeSwaps.length === 0 ? (
-            <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('shiftDetail.noRequests', {}, { defaultValue: 'No open requests on this shift.' })}
             </p>
           ) : (
@@ -686,12 +863,21 @@ export function ShiftDetail() {
                   data-mol-id={`shift-detail-swap-${w.id}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-low border border-outline-variant/20',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-                    <div className={cm.cn('min-w-0 flex-1')}>
-                      <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {w.requester_name}{' '}
                         {w.kind === 'drop'
                           ? t('dashboard.wantsToDrop', {}, { defaultValue: 'wants to drop' })
@@ -699,7 +885,7 @@ export function ShiftDetail() {
                         {w.target_name ? ` → ${w.target_name}` : ''}
                       </p>
                       {w.note ? (
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {w.note}
                         </p>
                       ) : null}
@@ -714,7 +900,12 @@ export function ShiftDetail() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                          cm.transition('opacity'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {t('common.approve', {}, { defaultValue: 'Approve' })}
@@ -728,7 +919,12 @@ export function ShiftDetail() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'rounded-lg bg-error/10 text-error hover:bg-error/15 transition-colors disabled:opacity-50',
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('error', 10),
+                          cm.textColor('error'),
+                          cm.when({ on: 'hover' }).bgColor('error', 15),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {t('common.deny', {}, { defaultValue: 'Deny' })}
@@ -744,13 +940,21 @@ export function ShiftDetail() {
             className={cm.cn(
               cm.sp('mt', 8),
               cm.textSize('lg'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('shiftDetail.claimsHeading', {}, { defaultValue: 'Claims' })}
           </h2>
           {claims.length === 0 ? (
-            <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'shiftDetail.noClaims',
                 {},
@@ -765,19 +969,36 @@ export function ShiftDetail() {
                   data-mol-id={`shift-detail-claim-${c.id}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-low border border-outline-variant/20',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                   )}
                 >
                   <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
                       className={cm.cn(
-                        'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold text-sm',
+                        cm.display('grid'),
+                        cm.h(9),
+                        cm.w(9),
+                        cm.placeItems('center'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary-dark'),
+                        cm.fontWeight('bold'),
+                        cm.textSize('sm'),
                       )}
                     >
                       {c.staff_initial}
                     </span>
-                    <span className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {c.staff_name}
                     </span>
                   </span>
@@ -792,7 +1013,12 @@ export function ShiftDetail() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                          cm.transition('opacity'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {t('common.approve', {}, { defaultValue: 'Approve' })}
@@ -806,7 +1032,12 @@ export function ShiftDetail() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'rounded-lg bg-error/10 text-error hover:bg-error/15 transition-colors disabled:opacity-50',
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('error', 10),
+                          cm.textColor('error'),
+                          cm.when({ on: 'hover' }).bgColor('error', 15),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {t('common.deny', {}, { defaultValue: 'Deny' })}
@@ -826,7 +1057,12 @@ export function ShiftDetail() {
           data-mol-id="shift-detail-backup-workers"
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-12 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(12),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div
@@ -839,12 +1075,20 @@ export function ShiftDetail() {
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('shiftDetail.backupHeading', {}, { defaultValue: 'Eligible backup workers' })}
               </h2>
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'shiftDetail.backupSubheading',
                   { count: eligibleBackups.length },
@@ -867,7 +1111,12 @@ export function ShiftDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-primary/10 text-primary-dark hover:bg-primary/15 transition-colors disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary-dark'),
+                cm.when({ on: 'hover' }).bgColor('primary', 15),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {proposing === 'all'
@@ -879,13 +1128,18 @@ export function ShiftDetail() {
             <p
               data-mol-id="shift-detail-backup-error"
               role="alert"
-              className={cm.cn(cm.sp('mb', 3), cm.textSize('xs'), 'text-error font-semibold')}
+              className={cm.cn(
+                cm.sp('mb', 3),
+                cm.textSize('xs'),
+                cm.textColor('error'),
+                cm.fontWeight('semibold'),
+              )}
             >
               {proposeError}
             </p>
           ) : null}
           {!shift || !shift.staff_id ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'shiftDetail.backupNeedsAssignee',
                 {},
@@ -896,7 +1150,7 @@ export function ShiftDetail() {
               )}
             </p>
           ) : eligibleBackups.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'shiftDetail.backupEmpty',
                 {},
@@ -904,7 +1158,15 @@ export function ShiftDetail() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}>
+            <ul
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(3),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'xl' }).gridColumns(3),
+              )}
+            >
               {eligibleBackups.map((worker) => (
                 <li
                   key={worker.id}
@@ -912,14 +1174,28 @@ export function ShiftDetail() {
                   className={cm.cn(
                     cm.sp('p', 3),
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                    'rounded-xl border border-outline-variant/20 bg-surface-container-low hover:border-primary/40 transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.bgColor('surface-container-low'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+                  <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold text-xs',
+                        cm.display('grid'),
+                        cm.h(9),
+                        cm.w(9),
+                        cm.flexShrink(0),
+                        cm.placeItems('center'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary-dark'),
+                        cm.fontWeight('bold'),
+                        cm.textSize('xs'),
                       )}
                     >
                       {worker.name
@@ -929,16 +1205,25 @@ export function ShiftDetail() {
                         .join('')
                         .toUpperCase()}
                     </span>
-                    <span className={cm.cn('min-w-0')}>
+                    <span className={cm.cn(cm.minW(0))}>
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'block font-semibold text-on-surface truncate',
+                          cm.display('block'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
                         )}
                       >
                         {worker.name}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {worker.role}
                       </span>
                     </span>
@@ -953,7 +1238,13 @@ export function ShiftDetail() {
                       cm.sp('py', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'shrink-0 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                      cm.flexShrink(0),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.transition('opacity'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {proposing === worker.id

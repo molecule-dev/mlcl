@@ -89,24 +89,64 @@ export function Checkout() {
   }, [sessionId])
 
   return (
-    <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <Header />
-      <main className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'max-w-3xl mx-auto w-full flex-1')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 16),
+          cm.maxW('3xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.flexFactor(1),
+        )}
+      >
         {!sessionId && !canceled && (
           <div
             data-mol-id="checkout-empty"
-            className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center')}
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+            )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-primary mb-3')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('primary'),
+                cm.sp('mb', 3),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               shopping_cart
             </span>
-            <h1 className={cm.cn('text-2xl font-extrabold text-on-surface mb-2')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.sp('mb', 2),
+              )}
+            >
               {t('checkout.empty.title', {}, { defaultValue: 'Looking for a checkout?' })}
             </h1>
-            <p className={cm.cn('text-on-surface-variant text-sm mb-6')}>
+            <p
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+                cm.sp('mb', 6),
+              )}
+            >
               {t(
                 'checkout.empty.body',
                 {},
@@ -118,9 +158,15 @@ export function Checkout() {
             </p>
             <Link
               to="/browse"
-              className={
-                'inline-block bg-primary-container text-on-primary px-5 py-2.5 rounded-xl font-bold'
-              }
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary'),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+              )}
             >
               {t('checkout.empty.cta', {}, { defaultValue: 'Browse catalog' })}
             </Link>
@@ -130,18 +176,42 @@ export function Checkout() {
         {canceled && (
           <div
             data-mol-id="checkout-canceled"
-            className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center')}
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+            )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-error mb-3')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('error'),
+                cm.sp('mb', 3),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               cancel
             </span>
-            <h1 className={cm.cn('text-2xl font-extrabold text-on-surface mb-2')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.sp('mb', 2),
+              )}
+            >
               {t('checkout.canceled.title', {}, { defaultValue: 'Checkout cancelled' })}
             </h1>
-            <p className={cm.cn('text-on-surface-variant text-sm mb-6')}>
+            <p
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+                cm.sp('mb', 6),
+              )}
+            >
               {t(
                 'checkout.canceled.body',
                 {},
@@ -150,9 +220,15 @@ export function Checkout() {
             </p>
             <Link
               to="/browse"
-              className={
-                'inline-block bg-primary-container text-on-primary px-5 py-2.5 rounded-xl font-bold'
-              }
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary'),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+              )}
             >
               {t('checkout.canceled.cta', {}, { defaultValue: 'Back to catalog' })}
             </Link>
@@ -161,11 +237,17 @@ export function Checkout() {
 
         {sessionId && loading && !status && (
           <div
-            className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center')}
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+            )}
           >
             <p
               data-mol-id="checkout-loading"
-              className={cm.cn('text-on-surface-variant text-sm')}
+              className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
               role="status"
             >
               {t('checkout.verifying', {}, { defaultValue: 'Verifying your enrollment…' })}
@@ -175,19 +257,43 @@ export function Checkout() {
         {sessionId && (status || error) && (
           <div
             data-mol-id="checkout-result"
-            className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center')}
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+            )}
           >
             {error && (
               <>
-                <span className={cm.cn('material-symbols-outlined text-5xl text-error mb-3')}>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('5xl'),
+                    cm.textColor('error'),
+                    cm.sp('mb', 3),
+                  )}
+                >
                   error
                 </span>
-                <h1 className={cm.cn('text-2xl font-extrabold text-on-surface mb-2')}>
+                <h1
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   {t('checkout.errorTitle', {}, { defaultValue: 'Could not verify checkout' })}
                 </h1>
                 <p
                   data-mol-id="checkout-error"
-                  className={cm.cn('text-on-surface-variant text-sm mb-6')}
+                  className={cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                    cm.sp('mb', 6),
+                  )}
                 >
                   {error}
                 </p>
@@ -197,23 +303,36 @@ export function Checkout() {
               <>
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-5xl mb-3',
+                    cm.iconGlyphFont,
+                    cm.textSize('5xl'),
+                    cm.sp('mb', 3),
                     status.enrollmentId
-                      ? 'text-[var(--color-lectura-green)]'
-                      : 'text-on-surface-variant',
+                      ? cm.textColor({ var: '--color-lectura-green' })
+                      : cm.textColor('on-surface-variant'),
                   )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   {status.enrollmentId ? 'task_alt' : 'pending'}
                 </span>
-                <h1 className={cm.cn('text-3xl font-extrabold text-on-surface mb-2')}>
+                <h1
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   {status.enrollmentId
                     ? t('checkout.success.title', {}, { defaultValue: 'You’re enrolled!' })
                     : t('checkout.processing.title', {}, { defaultValue: 'Almost there…' })}
                 </h1>
                 <p
                   data-mol-id="checkout-payment-status"
-                  className={cm.cn('text-on-surface-variant text-sm mb-2')}
+                  className={cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                    cm.sp('mb', 2),
+                  )}
                 >
                   {t(
                     'checkout.paymentStatus',
@@ -224,7 +343,11 @@ export function Checkout() {
                 {status.amountTotal != null && (
                   <p
                     data-mol-id="checkout-amount"
-                    className={cm.cn('text-on-surface text-base mb-6')}
+                    className={cm.cn(
+                      cm.textColor('on-surface'),
+                      cm.textSize('base'),
+                      cm.sp('mb', 6),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {t(
@@ -237,19 +360,37 @@ export function Checkout() {
                 {course && (
                   <p
                     data-mol-id="checkout-course-title"
-                    className={cm.cn('text-on-surface text-lg font-bold mb-6')}
+                    className={cm.cn(
+                      cm.textColor('on-surface'),
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.sp('mb', 6),
+                    )}
                   >
                     {course.title}
                   </p>
                 )}
-                <div className={cm.cn('flex flex-wrap justify-center gap-3')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexWrap('wrap'),
+                    cm.justifyContent('center'),
+                    cm.gap(3),
+                  )}
+                >
                   {status.courseId && (
                     <Link
                       to={`/courses/${status.courseId}`}
                       data-mol-id="checkout-go-course"
-                      className={
-                        'inline-block bg-primary-container text-on-primary px-5 py-2.5 rounded-xl font-bold'
-                      }
+                      className={cm.cn(
+                        cm.display('inline-block'),
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary'),
+                        cm.sp('px', 5),
+                        cm.sp('py', 2.5),
+                        cm.cornerRadius('xl'),
+                        cm.fontWeight('bold'),
+                      )}
                     >
                       {t('checkout.startLearning', {}, { defaultValue: 'Start learning' })}
                     </Link>
@@ -257,9 +398,16 @@ export function Checkout() {
                   <Link
                     to="/my-learning"
                     data-mol-id="checkout-go-learning"
-                    className={
-                      'inline-block bg-surface-container-low text-on-surface px-5 py-2.5 rounded-xl font-bold hover:bg-surface-container-high'
-                    }
+                    className={cm.cn(
+                      cm.display('inline-block'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 2.5),
+                      cm.cornerRadius('xl'),
+                      cm.fontWeight('bold'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    )}
                   >
                     {t('checkout.viewLibrary', {}, { defaultValue: 'View My Learning' })}
                   </Link>

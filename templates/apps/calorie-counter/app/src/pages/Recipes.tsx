@@ -106,10 +106,15 @@ export function Recipes() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors shadow-sm',
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('accent', 90),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-lg')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
               {showNewForm ? 'close' : 'add'}
             </span>
             {showNewForm
@@ -125,10 +130,20 @@ export function Recipes() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface rounded-2xl shadow-sm border border-primary/30',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 30),
           )}
         >
-          <label className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <label
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('nosh.recipes.nameLabel', {}, { defaultValue: 'Recipe name' })}
           </label>
           <input
@@ -142,7 +157,20 @@ export function Recipes() {
               { defaultValue: 'e.g. Mediterranean Bowl' },
             )}
             className={cm.cn(
-              'w-full h-11 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant outline-none',
+              cm.w('full'),
+              cm.h(11),
+              cm.sp('px', 4),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.outline('none'),
             )}
           />
           <div className={cm.cn(cm.flex({ gap: 'sm' }))}>
@@ -153,7 +181,12 @@ export function Recipes() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors disabled:opacity-50',
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('accent', 90),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -167,7 +200,9 @@ export function Recipes() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-on-surface transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -181,7 +216,9 @@ export function Recipes() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -190,7 +227,7 @@ export function Recipes() {
       ) : null}
 
       {recipes === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('nosh.recipes.loading', {}, { defaultValue: 'Loading recipes…' })}
         </p>
       ) : recipes.length === 0 ? (
@@ -198,19 +235,24 @@ export function Recipes() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-            'bg-surface rounded-2xl shadow-sm text-center',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.textAlign('center'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-5xl text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
           >
             menu_book
           </span>
-          <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
             {t('nosh.recipes.empty.title', {}, { defaultValue: 'No saved recipes yet' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {t(
               'nosh.recipes.empty.body',
               {},
@@ -219,7 +261,15 @@ export function Recipes() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           {recipes.map((r, i) => {
             const calories = Math.round(num(r.total_calories))
             return (
@@ -229,11 +279,20 @@ export function Recipes() {
                 onClick={() => navigate(`/recipes/${r.id}`)}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'text-left bg-surface rounded-2xl shadow-sm border border-outline/20 hover:shadow-md hover:-translate-y-0.5 transition-all group',
+                  cm.textAlign('left'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 20),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
+                  'group',
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                  <span className={cm.cn('text-4xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.textSize('4xl'))} aria-hidden="true">
                     {EMOJIS[i % EMOJIS.length]}
                   </span>
                   <span
@@ -242,7 +301,11 @@ export function Recipes() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full uppercase tracking-widest bg-primary-container text-on-primary-container',
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                   >
                     {t('common.saved', {}, { defaultValue: 'Saved' })}
@@ -253,7 +316,9 @@ export function Recipes() {
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
                     cm.sp('mt', 4),
-                    'text-on-surface group-hover:text-primary transition-colors',
+                    cm.textColor('on-surface'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {r.name}
@@ -263,17 +328,17 @@ export function Recipes() {
                     cm.flex({ align: 'center', gap: 'lg' }),
                     cm.textSize('sm'),
                     cm.sp('mt', 2),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                     <span
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                     >
                       local_fire_department
                     </span>
-                    <span className={cm.cn('tabular-nums')}>
+                    <span className={cm.cn(cm.tabularNumbers)}>
                       {t(
                         'nosh.recipes.calorieValue',
                         { count: calories },
@@ -291,10 +356,21 @@ export function Recipes() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
-              'bg-surface rounded-2xl shadow-sm border-2 border-dashed border-outline/40 hover:border-primary/60 hover:bg-primary-container/30 transition-colors min-h-[160px] text-on-surface-variant hover:text-primary',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(2),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline', undefined, 40),
+              cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+              cm.when({ on: 'hover' }).bgColor('primary-container', 30),
+              cm.transition('colors'),
+              cm.minH({ px: 160 }),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-3xl')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>
               add
             </span>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>

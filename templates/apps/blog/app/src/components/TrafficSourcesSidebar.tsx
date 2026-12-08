@@ -6,14 +6,18 @@ function TrafficSourcesSidebar() {
   return (
     <div
       className={cm.cn(
-        'col-span-12 lg:col-span-4 bg-surface-container-lowest rounded-xl shadow-sm',
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(4),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
         cm.flex({ direction: 'col' }),
         cm.sp('p', 8),
       )}
     >
       <h4
         className={cm.cn(
-          "font-['Newsreader']",
+          cm.fontFamily('Newsreader'),
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 8),
@@ -28,7 +32,9 @@ function TrafficSourcesSidebar() {
               cm.flex({ justify: 'between' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>{t('trafficSourcesSidebar.direct', {}, { defaultValue: 'Direct' })}</span>
@@ -45,10 +51,14 @@ function TrafficSourcesSidebar() {
               cm.h(2),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container overflow-hidden',
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn(cm.h('full'), 'bg-primary')} style={{ width: '45%' }}></div>
+            <div
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
+              style={{ width: '45%' }}
+            ></div>
           </div>
         </div>
         <div className={cm.stack(2)}>
@@ -57,7 +67,9 @@ function TrafficSourcesSidebar() {
               cm.flex({ justify: 'between' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>{t('common.search', {}, { defaultValue: 'Search' })}</span>
@@ -74,11 +86,12 @@ function TrafficSourcesSidebar() {
               cm.h(2),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container overflow-hidden',
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-primary opacity-70')}
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.opacity(70))}
               style={{ width: '30%' }}
             ></div>
           </div>
@@ -89,7 +102,9 @@ function TrafficSourcesSidebar() {
               cm.flex({ justify: 'between' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>{t('trafficSourcesSidebar.social', {}, { defaultValue: 'Social' })}</span>
@@ -106,11 +121,12 @@ function TrafficSourcesSidebar() {
               cm.h(2),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container overflow-hidden',
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-primary opacity-40')}
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.opacity(40))}
               style={{ width: '15%' }}
             ></div>
           </div>
@@ -121,7 +137,9 @@ function TrafficSourcesSidebar() {
               cm.flex({ justify: 'between' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>{t('trafficSourcesSidebar.referral', {}, { defaultValue: 'Referral' })}</span>
@@ -138,11 +156,12 @@ function TrafficSourcesSidebar() {
               cm.h(2),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container overflow-hidden',
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-primary opacity-20')}
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.opacity(20))}
               style={{ width: '10%' }}
             ></div>
           </div>

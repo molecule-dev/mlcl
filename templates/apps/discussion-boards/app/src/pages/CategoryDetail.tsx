@@ -104,35 +104,50 @@ export function CategoryDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 relative overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             aria-hidden
-            className={cm.cn('absolute inset-y-0 left-0 w-2')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.w(2),
+            )}
             style={{ background: cat.color ?? 'var(--color-author)' }}
           />
           <nav
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant ml-2',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('ml', 2),
             )}
           >
-            <Link to="/c" className={cm.cn('hover:text-primary')}>
+            <Link to="/c" className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}>
               {t('categoryDetail.breadcrumb.categories', {}, { defaultValue: 'Categories' })}
             </Link>
-            <span className={cm.cn('mx-2 text-on-surface-variant/40')}>/</span>
-            <span className="text-on-surface">{cat.name}</span>
+            <span className={cm.cn(cm.sp('mx', 2), cm.textColor('on-surface-variant', 40))}>/</span>
+            <span className={cm.textColor('on-surface')}>{cat.name}</span>
           </nav>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'ml-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('ml', 2))}>
             <div
               className={cm.cn(
                 cm.w(12),
                 cm.h(12),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'text-white shadow-md shadow-primary/20',
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
               )}
               style={{ background: cat.color ?? 'var(--color-author)' }}
             >
@@ -145,22 +160,38 @@ export function CategoryDetail() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {cat.name}
               </h1>
-              <p className={cm.cn(cm.textSize('sm'), cm.maxW('xl'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.maxW('xl'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {cat.description}
               </p>
             </div>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'ml-2 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'lg' }),
+              cm.sp('ml', 2),
+              cm.flexWrap('wrap'),
+            )}
+          >
             <div>
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('categoryDetail.stat.threads', {}, { defaultValue: 'Threads' })}
@@ -169,18 +200,22 @@ export function CategoryDetail() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tabular-nums text-on-surface',
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
                 )}
               >
                 {(cat.thread_count ?? 0).toLocaleString()}
               </p>
             </div>
-            <div className={cm.cn('h-10 w-px bg-outline-variant/40')} />
+            <div className={cm.cn(cm.h(10), cm.w('px'), cm.bgColor('outline-variant', 40))} />
             <div>
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('categoryDetail.stat.posts', {}, { defaultValue: 'Posts' })}
@@ -189,7 +224,8 @@ export function CategoryDetail() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tabular-nums text-on-surface-variant',
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {(cat.post_count ?? 0).toLocaleString()}
@@ -203,10 +239,18 @@ export function CategoryDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm shadow-primary/30',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('sm'),
+                cm.shadowColor('primary', 30),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                 edit_note
               </span>
               {t('categoryDetail.startThread', {}, { defaultValue: 'Start a thread' })}
@@ -215,11 +259,11 @@ export function CategoryDetail() {
         </header>
       )}
       {!cat && error && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
           {error}
         </p>
       )}{' '}
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         {SORT_OPTIONS.map((option) => {
           const isActive = sort === option.key
           return (
@@ -232,10 +276,24 @@ export function CategoryDetail() {
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'text-xs uppercase tracking-widest transition-colors min-h-10 md:min-h-0',
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
                 isActive
-                  ? 'bg-primary text-on-primary shadow-sm shadow-primary/30'
-                  : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('sm'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
             >
               {t(`categoryDetail.sort.${option.key}`, {}, { defaultValue: option.defaultLabel })}
@@ -243,7 +301,7 @@ export function CategoryDetail() {
           )
         })}
         <span className={cm.cn(cm.flex1)} />
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'categoryDetail.threadCount',
             { count: list.length.toLocaleString() },
@@ -262,16 +320,26 @@ export function CategoryDetail() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(3),
-            'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/40 items-center text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.alignItems('center'),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className="material-symbols-outlined text-[32px] text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 32 }),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden
           >
             forum
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'categoryDetail.empty',
               {},
@@ -287,10 +355,16 @@ export function CategoryDetail() {
                 cm.fontWeight('bold'),
                 cm.roundedFull,
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
               )}
             >
-              <span className="material-symbols-outlined text-base" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                 edit_note
               </span>
               {t('categoryDetail.startThread', {}, { defaultValue: 'Start a thread' })}
@@ -300,7 +374,11 @@ export function CategoryDetail() {
       ) : (
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.overflow('hidden'),
           )}
         >
           {list.map((thread) => (

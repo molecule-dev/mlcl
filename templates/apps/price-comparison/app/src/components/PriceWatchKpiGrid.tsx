@@ -44,8 +44,14 @@ function KpiCell({ label, value, glyph, accent, iconTone, trend }: KpiCellProps)
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
-        'transition-all hover:-translate-y-0.5 hover:shadow-md',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
@@ -53,12 +59,14 @@ function KpiCell({ label, value, glyph, accent, iconTone, trend }: KpiCellProps)
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-9 w-9 rounded-lg',
+            cm.h(9),
+            cm.w(9),
+            cm.cornerRadius('lg'),
             iconTone,
           )}
           aria-hidden="true"
         >
-          <span className={cm.cn('material-symbols-outlined text-xl')}>{glyph}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{glyph}</span>
         </span>
         {trend && (
           <span
@@ -67,8 +75,10 @@ function KpiCell({ label, value, glyph, accent, iconTone, trend }: KpiCellProps)
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full',
-              trend.positive ? 'bg-secondary/15 text-secondary' : 'bg-error/15 text-error',
+              cm.cornerRadius('full'),
+              trend.positive
+                ? cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary'))
+                : cm.cn(cm.bgColor('error', 15), cm.textColor('error')),
             )}
           >
             {trend.delta}
@@ -78,7 +88,12 @@ function KpiCell({ label, value, glyph, accent, iconTone, trend }: KpiCellProps)
       <p className={cm.accentCardLabel({ tone: 'custom' })}>{label}</p>
       <p
         className={cm.cn(
-          'mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-on-surface',
+          cm.sp('mt', 1),
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {value}
@@ -92,13 +107,20 @@ export function PriceWatchKpiGrid({ stats }: PriceWatchKpiGridProps) {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+    <div
+      className={cm.cn(
+        cm.grid({ gap: 'md' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
+    >
       <KpiCell
         label={t('priceWatchKpiGrid.savings', {}, { defaultValue: 'Lifetime savings' })}
         value={fmtUsd(stats.total_savings_cents)}
         glyph="savings"
         accent="var(--color-secondary)"
-        iconTone="bg-secondary/15 text-secondary"
+        iconTone={cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary'))}
         trend={{ delta: '+12%', positive: true }}
       />
       <KpiCell
@@ -106,14 +128,14 @@ export function PriceWatchKpiGrid({ stats }: PriceWatchKpiGridProps) {
         value={String(stats.watching_count)}
         glyph="visibility"
         accent="var(--color-primary)"
-        iconTone="bg-primary/15 text-primary"
+        iconTone={cm.cn(cm.bgColor('primary', 15), cm.textColor('primary'))}
       />
       <KpiCell
         label={t('priceWatchKpiGrid.drops', {}, { defaultValue: 'Drops this week' })}
         value={String(stats.drops_this_week)}
         glyph="trending_down"
         accent="var(--color-tertiary)"
-        iconTone="bg-tertiary/15 text-tertiary"
+        iconTone={cm.cn(cm.bgColor('tertiary', 15), cm.textColor('tertiary'))}
         trend={{ delta: '+5', positive: true }}
       />
       <KpiCell
@@ -121,7 +143,7 @@ export function PriceWatchKpiGrid({ stats }: PriceWatchKpiGridProps) {
         value={String(stats.expiring_alerts)}
         glyph="notifications_active"
         accent="var(--color-error)"
-        iconTone="bg-error/15 text-error"
+        iconTone={cm.cn(cm.bgColor('error', 15), cm.textColor('error'))}
         trend={{ delta: 'live', positive: false }}
       />
     </div>

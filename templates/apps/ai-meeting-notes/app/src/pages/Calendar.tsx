@@ -98,7 +98,7 @@ export function Calendar() {
   const monthName = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('calendar.heading', {}, { defaultValue: 'Calendar' })}
@@ -112,7 +112,9 @@ export function Calendar() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
             )}
           >
             ‹
@@ -122,7 +124,10 @@ export function Calendar() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-surface-container rounded-md min-w-[180px] text-center',
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('md'),
+              cm.minW({ px: 180 }),
+              cm.textAlign('center'),
             )}
           >
             {monthName}
@@ -135,7 +140,9 @@ export function Calendar() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
             )}
           >
             ›
@@ -144,13 +151,23 @@ export function Calendar() {
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8', cm.card(), cm.sp('p', 4))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.card(),
+            cm.sp('p', 4),
+          )}
+        >
           <div
             className={cm.cn(
-              'grid grid-cols-7 gap-2',
+              cm.display('grid'),
+              cm.gridColumns(7),
+              cm.gap(2),
               cm.textSize('xs'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 2),
             )}
           >
@@ -165,12 +182,12 @@ export function Calendar() {
                 ['sun', 'Sun'],
               ] as const
             ).map(([key, label]) => (
-              <div key={key} className="text-center">
+              <div key={key} className={cm.textAlign('center')}>
                 {t(`calendar.dow.${key}`, {}, { defaultValue: label })}
               </div>
             ))}
           </div>
-          <div className={'grid grid-cols-7 gap-2'}>
+          <div className={cm.cn(cm.display('grid'), cm.gridColumns(7), cm.gap(2))}>
             {grid.flat().map((d) => {
               const isCurrent = d.getMonth() === month.getMonth()
               const dk = dayKey(d)
@@ -181,28 +198,35 @@ export function Calendar() {
                   key={dk}
                   onClick={() => setSelectedDay(dk === selectedDay ? null : dk)}
                   className={cm.cn(
-                    'min-h-[80px] p-2 rounded-md text-left',
-                    isCurrent ? 'bg-surface' : 'bg-surface-container',
-                    selectedDay === dk ? 'ring-2 ring-primary' : 'hover:bg-surface-container',
+                    cm.minH({ px: 80 }),
+                    cm.sp('p', 2),
+                    cm.cornerRadius('md'),
+                    cm.textAlign('left'),
+                    isCurrent ? cm.bgColor('surface') : cm.bgColor('surface-container'),
+                    selectedDay === dk
+                      ? cm.cn(cm.ring(2), cm.ringColor('primary'))
+                      : cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      isCurrent ? '' : 'text-on-surface-variant',
+                      isCurrent ? '' : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {d.getDate()}
                   </p>
-                  <ul className={cm.cn(cm.sp('mt', 1), 'space-y-1')}>
+                  <ul className={cm.cn(cm.sp('mt', 1), cm.spaceBetween(1, 'vertical'))}>
                     {dayEvents.slice(0, 3).map((e) => (
                       <li
                         key={e.id}
                         className={cm.cn(
                           cm.sp('px', 1),
                           cm.textSize('xs'),
-                          'rounded truncate text-on-primary',
+                          cm.cornerRadius('default'),
+                          cm.textTruncate,
+                          cm.textColor('on-primary'),
                         )}
                         style={{
                           backgroundColor: SPEAKER_BG[e.speaker_id] ?? 'var(--mol-color-primary)',
@@ -212,7 +236,7 @@ export function Calendar() {
                       </li>
                     ))}
                     {dayEvents.length > 3 ? (
-                      <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <li className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         +{dayEvents.length - 3}
                       </li>
                     ) : null}
@@ -223,7 +247,14 @@ export function Calendar() {
           </div>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4', cm.card(), cm.sp('p', 5))}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.card(),
+            cm.sp('p', 5),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 3))}>
             {selectedDay
               ? new Date(selectedDay).toLocaleDateString(undefined, {
@@ -236,11 +267,11 @@ export function Calendar() {
                 : t('calendar.recent', {}, { defaultValue: 'Recent' })}
           </h2>
           {loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
           ) : (
             (() => {
               const visible = selectedDay ? events.filter((e) => e.date === selectedDay) : upcoming
@@ -249,7 +280,11 @@ export function Calendar() {
                   <div
                     data-mol-id="calendar-event-list"
                     data-mol-empty="true"
-                    className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('py', 4),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {selectedDay
                       ? t(
@@ -269,7 +304,7 @@ export function Calendar() {
                 )
               }
               return (
-                <ul className={'space-y-3'} data-mol-id="calendar-event-list">
+                <ul className={cm.spaceBetween(3, 'vertical')} data-mol-id="calendar-event-list">
                   {visible.map((e) => (
                     <li
                       key={e.id}
@@ -277,10 +312,16 @@ export function Calendar() {
                       className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}
                     >
                       <span
-                        className={'h-2 w-2 rounded-full mt-2 shrink-0'}
+                        className={cm.cn(
+                          cm.h(2),
+                          cm.w(2),
+                          cm.cornerRadius('full'),
+                          cm.sp('mt', 2),
+                          cm.flexShrink(0),
+                        )}
                         style={{ backgroundColor: SPEAKER_BG[e.speaker_id] }}
                       />
-                      <div className={'min-w-0'}>
+                      <div className={cm.minW(0)}>
                         {e.meeting_id ? (
                           <Link
                             to={`/meetings/${e.meeting_id}`}
@@ -288,7 +329,9 @@ export function Calendar() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('medium'),
-                              'hover:underline truncate block',
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
+                              cm.textTruncate,
+                              cm.display('block'),
                             )}
                           >
                             {e.title}
@@ -299,13 +342,14 @@ export function Calendar() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('medium'),
-                              'truncate block',
+                              cm.textTruncate,
+                              cm.display('block'),
                             )}
                           >
                             {e.title}
                           </span>
                         )}
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {e.date} · {e.time} · {e.duration_min}m
                           {e.conference_url ? (
                             <>
@@ -315,7 +359,10 @@ export function Calendar() {
                                 href={e.conference_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className={cm.cn('hover:underline', cm.textPrimary)}
+                                className={cm.cn(
+                                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                                  cm.textPrimary,
+                                )}
                               >
                                 {t('calendar.joinCta', {}, { defaultValue: 'Join' })}
                               </a>

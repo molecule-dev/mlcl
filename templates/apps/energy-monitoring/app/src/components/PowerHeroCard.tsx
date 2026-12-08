@@ -70,16 +70,26 @@ export function PowerHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary-fixed/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-fixed', 80),
           )}
         >
           {t('powerHeroCard.title', {}, { defaultValue: 'Whole-home draw' })}
@@ -87,7 +97,12 @@ export function PowerHeroCard({
         <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
           <span
             className={cm.cn(
-              'font-mono text-5xl sm:text-6xl font-extrabold tracking-tighter tabular-nums',
+              cm.fontFamily('mono'),
+              cm.textSize('5xl'),
+              cm.when({ from: 'sm' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
             )}
           >
             {t(
@@ -105,10 +120,11 @@ export function PowerHeroCard({
                 cm.roundedFull,
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'bg-surface/20 backdrop-blur-md',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 solar_power
               </span>
               {t(
@@ -124,7 +140,8 @@ export function PowerHeroCard({
             cm.sp('mt', 4),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-white/90 tabular-nums',
+            cm.textColor('white', 90),
+            cm.tabularNumbers,
           )}
         >
           {t(
@@ -147,7 +164,8 @@ export function PowerHeroCard({
           cm.h(24),
           cm.w('full'),
           cm.flex({ align: 'end' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <svg
@@ -166,7 +184,11 @@ export function PowerHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -175,7 +197,11 @@ export function PowerHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-primary-fixed/20 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('primary-fixed', 20),
+          cm.blur('xl'),
         )}
         aria-hidden="true"
       />

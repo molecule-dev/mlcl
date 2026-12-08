@@ -22,14 +22,24 @@ function PostEditorTagsSection({ tags, setTags }: PostEditorTagsSectionProps) {
   return (
     <>
       {/* Tags Section */}
-      <div className={cm.cn(cm.sp('pt', 16), cm.stack(4), 'border-t border-surface-container')}>
+      <div
+        className={cm.cn(
+          cm.sp('pt', 16),
+          cm.stack(4),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface-container'),
+        )}
+      >
         <div className={cm.flex({ wrap: 'wrap', gap: 'sm', align: 'center' })}>
           {tags.map((tag) => (
             <div
               key={tag}
               className={cm.cn(
                 cm.sp('px', 4),
-                'py-1.5 bg-secondary-container text-on-secondary-container font-label',
+                cm.sp('py', 1.5),
+                cm.bgColor('secondary-container'),
+                cm.textColor('on-secondary-container'),
+                cm.fontFamily('label'),
                 cm.roundedFull,
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
@@ -44,12 +54,14 @@ function PostEditorTagsSection({ tags, setTags }: PostEditorTagsSectionProps) {
                   { tag },
                   { defaultValue: 'Remove {{tag}}' },
                 )}
-                className={cm.cn(cm.flex({ align: 'center' }), 'inline-flex')}
+                className={cm.cn(cm.flex({ align: 'center' }), cm.display('inline-flex'))}
                 onClick={() => removeTag(tag)}
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined hover:text-error transition-colors',
+                    cm.iconGlyphFont,
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.transition('colors'),
                     cm.textSize('sm'),
                   )}
                   data-icon="close"
@@ -62,7 +74,11 @@ function PostEditorTagsSection({ tags, setTags }: PostEditorTagsSectionProps) {
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('ml', 2))}>
             <input
               className={cm.cn(
-                'bg-transparent border-none font-label focus:ring-0 placeholder:text-on-surface-variant/50',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.fontFamily('label'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
                 cm.sp('p', 0),
                 cm.textSize('xs'),
                 cm.w(24),

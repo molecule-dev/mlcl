@@ -22,7 +22,14 @@ function BalanceHistoryCard() {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'col-span-12 bg-surface-container-lowest rounded-2xl h-[320px] relative hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.columnSpan(12),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.h({ px: 320 }),
+        cm.position('relative'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
@@ -31,12 +38,13 @@ function BalanceHistoryCard() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline text-on-surface',
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('balanceHistoryCard.title', {}, { defaultValue: 'Balance History' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
             {t(
               'balanceHistoryCard.subtitle',
               { period: periodLabel },
@@ -62,10 +70,21 @@ function BalanceHistoryCard() {
                 key={p}
                 onClick={() => setPeriod(p)}
                 className={cm.cn(
-                  'px-4 py-1.5 text-xs font-bold rounded-full',
+                  cm.sp('px', 4),
+                  cm.sp('py', 1.5),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.cornerRadius('full'),
                   period === p
-                    ? 'bg-surface-container-high text-on-surface-variant'
-                    : 'hover:bg-surface-container transition-colors text-foreground-tertiary',
+                    ? cm.cn(
+                        cm.bgColor('surface-container-high'),
+                        cm.textColor('on-surface-variant'),
+                      )
+                    : cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.transition('colors'),
+                        cm.textColor('foreground-tertiary'),
+                      ),
                 )}
               >
                 {label}
@@ -74,7 +93,7 @@ function BalanceHistoryCard() {
           })}
         </div>
       </div>
-      <div className={cm.cn(cm.w('full'), cm.h(40), cm.sp('mt', 4), 'relative')}>
+      <div className={cm.cn(cm.w('full'), cm.h(40), cm.sp('mt', 4), cm.position('relative'))}>
         {/* Simulated SVG Chart */}
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'), 'preserve-3d')}
@@ -107,7 +126,10 @@ function BalanceHistoryCard() {
             cm.flex({ justify: 'between' }),
             cm.sp('mt', 6),
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('foreground-tertiary'),
           )}
         >
           <span>

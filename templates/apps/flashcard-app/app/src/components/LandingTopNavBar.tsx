@@ -19,7 +19,13 @@ export function LandingTopNavBar() {
   return (
     <nav
       className={cm.cn(
-        'sticky top-0 z-50 border-b border-outline-variant/30 bg-surface/80 backdrop-blur-md',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
       )}
       data-mol-id="landing-nav"
     >
@@ -39,7 +45,7 @@ export function LandingTopNavBar() {
         >
           <BrandWordmark as="span" />
         </Link>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexShrink(0))}>
           {/* Pricing + Sign in collapse away on phones — the wordmark plus the
               primary CTA already fill a 390px bar; both links stay reachable
               from the landing hero/footer. */}
@@ -48,7 +54,10 @@ export function LandingTopNavBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'hidden sm:inline text-on-surface-variant hover:text-on-surface',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('inline'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
             data-mol-id="nav-pricing"
           >
@@ -61,7 +70,13 @@ export function LandingTopNavBar() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-primary text-on-primary text-sm shadow-sm hover:scale-[1.02] transition-transform',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.textSize('sm'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.transition('transform'),
               )}
               data-mol-id="nav-dashboard"
             >
@@ -74,7 +89,10 @@ export function LandingTopNavBar() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'hidden sm:inline text-on-surface-variant hover:text-on-surface',
+                  cm.display('hidden'),
+                  cm.when({ from: 'sm' }).display('inline'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
                 data-mol-id="nav-signin"
               >
@@ -84,10 +102,17 @@ export function LandingTopNavBar() {
                 to="/signup"
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'sm:px-5',
+                  cm.when({ from: 'sm' }).sp('px', 5),
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
-                  'rounded-xl bg-primary text-on-primary text-sm shadow-sm hover:scale-[1.02] transition-transform whitespace-nowrap',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.textSize('sm'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                  cm.transition('transform'),
+                  cm.whiteSpace('nowrap'),
                 )}
                 data-mol-id="nav-signup"
               >

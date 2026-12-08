@@ -16,10 +16,17 @@ function PostEditorHeader({ title, setTitle, excerpt, setExcerpt }: PostEditorHe
         <input
           className={cm.cn(
             cm.sp('p', 0),
-            'text-5xl',
+            cm.textSize('5xl'),
             cm.fontWeight('bold'),
             cm.w('full'),
-            'editor-input bg-transparent border-none font-headline md:text-6xl tracking-tight text-on-background placeholder:text-surface-container-highest',
+            'editor-input',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.fontFamily('headline'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
+            cm.when({ part: 'placeholder' }).textColor('surface-container-highest'),
           )}
           id="input-post-title"
           aria-label={t('postEditorHeader.titleLabel', {}, { defaultValue: 'Post title' })}
@@ -34,7 +41,13 @@ function PostEditorHeader({ title, setTitle, excerpt, setExcerpt }: PostEditorHe
               cm.sp('p', 0),
               cm.textSize('2xl'),
               cm.w('full'),
-              'editor-input bg-transparent border-none font-headline italic text-on-surface-variant placeholder:text-surface-container-highest',
+              'editor-input',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.fontFamily('headline'),
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+              cm.when({ part: 'placeholder' }).textColor('surface-container-highest'),
             )}
             id="input-post-excerpt"
             aria-label={t('postEditorHeader.excerptLabel', {}, { defaultValue: 'Post subtitle' })}

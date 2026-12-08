@@ -100,7 +100,10 @@ export function NewDonor() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
   )
 
   const readiness = [
@@ -133,14 +136,21 @@ export function NewDonor() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
       <nav className={cm.sp('mb', 4)}>
-        <Link to="/donors" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/donors"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('donors.backToList', {}, { defaultValue: 'Back to donors' })}
         </Link>
       </nav>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
         {t('donors.new.heading', {}, { defaultValue: 'New donor' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}>
         {t(
           'donors.new.subheading',
           {},
@@ -151,10 +161,21 @@ export function NewDonor() {
         )}
       </p>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <form
           onSubmit={submit}
-          className={cm.cn(cm.card(), cm.sp('p', 6), cm.stack(6), 'lg:col-span-2')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 6),
+            cm.stack(6),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
         >
           <fieldset className={cm.stack(4)}>
             <legend className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
@@ -164,7 +185,7 @@ export function NewDonor() {
                 { defaultValue: '1. Donor Identity & Fiduciary Details' },
               )}
             </legend>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'donors.new.sectionIdentityHint',
                 {},
@@ -255,7 +276,7 @@ export function NewDonor() {
                 { defaultValue: '2. Stewardship & Cohort Assignment' },
               )}
             </legend>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'donors.new.sectionStewardshipHint',
                 {},
@@ -275,14 +296,21 @@ export function NewDonor() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'rounded-full border border-outline-variant cursor-pointer',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cursor('pointer'),
                       checked &&
-                        'bg-primary-container text-on-primary-container border-transparent',
+                        cm.cn(
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
+                          cm.borderColor('transparent'),
+                        ),
                     )}
                   >
                     <input
                       type="checkbox"
-                      className={'sr-only'}
+                      className={cm.srOnly}
                       checked={checked}
                       onChange={() =>
                         setTags((prev) =>
@@ -325,12 +353,16 @@ export function NewDonor() {
                   className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}
                 >
                   <span
-                    className={'material-symbols-outlined text-success text-base'}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textColor('success'),
+                      cm.textSize('base'),
+                    )}
                     aria-hidden="true"
                   >
                     check_circle
                   </span>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t(`donors.new.taxRule.${row.key}`, {}, { defaultValue: row.def })}
                   </span>
                 </li>
@@ -346,7 +378,7 @@ export function NewDonor() {
                 { defaultValue: '4. Initial Gift or Recurring Pledge Setup (Optional)' },
               )}
             </legend>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'donors.new.sectionGiftHint',
                 {},
@@ -433,7 +465,7 @@ export function NewDonor() {
           </fieldset>
 
           {error ? (
-            <p className={'text-error text-sm'} role="alert">
+            <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
               {error}
             </p>
           ) : null}
@@ -445,7 +477,9 @@ export function NewDonor() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded-md',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -458,7 +492,10 @@ export function NewDonor() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -486,7 +523,7 @@ export function NewDonor() {
               {form.name.trim() ||
                 t('donors.new.previewUnnamed', {}, { defaultValue: 'Unnamed donor' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {form.email.trim() || '—'}
             </p>
             {tags.length > 0 ? (
@@ -498,7 +535,9 @@ export function NewDonor() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-full bg-surface-container text-on-surface-variant',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`donors.tag.${tg}`, {}, { defaultValue: tg.replace(/-/g, ' ') })}
@@ -512,7 +551,9 @@ export function NewDonor() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('donors.new.readinessHeading', {}, { defaultValue: 'Receipt readiness' })}
@@ -526,14 +567,18 @@ export function NewDonor() {
                   <span
                     className={
                       r.done
-                        ? 'material-symbols-outlined text-success text-base'
-                        : 'material-symbols-outlined text-on-surface-variant text-base'
+                        ? cm.cn(cm.iconGlyphFont, cm.textColor('success'), cm.textSize('base'))
+                        : cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textColor('on-surface-variant'),
+                            cm.textSize('base'),
+                          )
                     }
                     aria-hidden="true"
                   >
                     {r.done ? 'check_circle' : 'radio_button_unchecked'}
                   </span>
-                  <span className="text-on-surface-variant">{r.label}</span>
+                  <span className={cm.textColor('on-surface-variant')}>{r.label}</span>
                 </li>
               ))}
             </ul>

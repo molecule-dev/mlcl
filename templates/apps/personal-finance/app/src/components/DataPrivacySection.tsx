@@ -30,10 +30,20 @@ function DataPrivacySection({ onDeleteAccount }: { onDeleteAccount: () => void }
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 8), 'rounded-3xl', 'bg-surface-container-lowest ambient-shadow')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        'ambient-shadow',
+      )}
     >
       <h2
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'text-success')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.textColor('success'),
+        )}
       >
         {t('dataPrivacy.title', {}, { defaultValue: 'Data & Privacy' })}
       </h2>
@@ -43,25 +53,40 @@ function DataPrivacySection({ onDeleteAccount }: { onDeleteAccount: () => void }
             cm.w('full'),
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
-            'bg-surface-container-low rounded-xl group hover:bg-surface-container hover:translate-x-1 transition-all',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+            'group',
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'hover' }).translateX(1),
+            cm.transition('all'),
           )}
           onClick={handleExport}
           disabled={exporting}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
-              className={cm.cn('material-symbols-outlined text-foreground-tertiary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('foreground-tertiary'))}
               data-icon="download"
             >
               download
             </span>
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dataPrivacy.exportData', {}, { defaultValue: 'Export My Data' })}
             </span>
           </div>
           <span
             className={cm.cn(
-              'material-symbols-outlined text-foreground-tertiary opacity-0 group-hover:opacity-100 transition-opacity',
+              cm.iconGlyphFont,
+              cm.textColor('foreground-tertiary'),
+              cm.opacity(0),
+              cm.when({ group: 'hover' }).opacity(100),
+              cm.transition('opacity'),
             )}
             data-icon="chevron_right"
           >
@@ -79,7 +104,11 @@ function DataPrivacySection({ onDeleteAccount }: { onDeleteAccount: () => void }
             cm.w('full'),
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
-            'bg-surface-container-low rounded-xl group hover:bg-tertiary/10 transition-all',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+            'group',
+            cm.when({ on: 'hover' }).bgColor('tertiary', 10),
+            cm.transition('all'),
           )}
           confirmLabel={t(
             'settings.deleteAccountConfirm',
@@ -90,19 +119,28 @@ function DataPrivacySection({ onDeleteAccount }: { onDeleteAccount: () => void }
             <>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-tertiary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('tertiary'))}
                   data-icon="delete_forever"
                 >
                   delete_forever
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-tertiary')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('tertiary'),
+                  )}
+                >
                   {t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete Account' })}
                 </span>
               </div>
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] text-tertiary/60 uppercase tracking-tighter',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary', 60),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('tighter'),
                 )}
               >
                 {t('dataPrivacy.permanent', {}, { defaultValue: 'Permanent' })}

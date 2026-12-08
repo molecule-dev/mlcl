@@ -65,7 +65,7 @@ export function Progress() {
   return (
     <div
       data-mol-id="page-progress"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('progress.eyebrow', {}, { defaultValue: 'Insights' })}
@@ -81,15 +81,22 @@ export function Progress() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {data === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('progress.loading', {}, { defaultValue: 'Loading progress…' })}
           </p>
         ) : (
           <>
-            <section className={'grid grid-cols-1 gap-4 md:grid-cols-4'}>
+            <section
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(4),
+              )}
+            >
               <StatCard
                 tone="primary"
                 icon="schedule"
@@ -123,7 +130,11 @@ export function Progress() {
             <section
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-ambient',
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                'shadow-ambient',
               )}
             >
               <div
@@ -134,13 +145,20 @@ export function Progress() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-primary mb-1',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
+                      cm.sp('mb', 1),
                     )}
                   >
                     {t('progress.chart.label', {}, { defaultValue: 'Weekly minutes' })}
                   </p>
                   <h2
-                    className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t(
                       'progress.chart.title',
@@ -153,7 +171,9 @@ export function Progress() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('progress.chart.peak', { peak }, { defaultValue: 'Peak: {{peak}}m' })}
@@ -161,7 +181,12 @@ export function Progress() {
               </div>
               {weekly.length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'progress.chart.empty',
@@ -172,7 +197,15 @@ export function Progress() {
                   )}
                 </p>
               ) : (
-                <div className={'grid grid-cols-7 items-end gap-3 h-48'}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(7),
+                    cm.alignItems('end'),
+                    cm.gap(3),
+                    cm.h(48),
+                  )}
+                >
                   {weekly.map((d) => {
                     const ratio = d.minutes / peak
                     return (
@@ -180,11 +213,24 @@ export function Progress() {
                         key={d.day}
                         className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'xs' }))}
                       >
-                        <div className={'w-full flex-1 flex items-end'}>
+                        <div
+                          className={cm.cn(
+                            cm.w('full'),
+                            cm.flexFactor(1),
+                            cm.display('flex'),
+                            cm.alignItems('end'),
+                          )}
+                        >
                           <div
-                            className={
-                              'w-full rounded-xl bg-gradient-to-t from-primary to-inverse-primary transition-all hover:opacity-80'
-                            }
+                            className={cm.cn(
+                              cm.w('full'),
+                              cm.cornerRadius('xl'),
+                              cm.gradientDirection('t'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('inverse-primary'),
+                              cm.transition('all'),
+                              cm.when({ on: 'hover' }).opacity(80),
+                            )}
                             style={{ height: `${Math.max(ratio * 100, 8)}%` }}
                           />
                         </div>
@@ -192,7 +238,9 @@ export function Progress() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface-variant uppercase tracking-wider',
+                            cm.textColor('on-surface-variant'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
                           )}
                         >
                           {d.day}
@@ -200,7 +248,8 @@ export function Progress() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'tabular-nums text-on-surface-variant/70',
+                            cm.tabularNumbers,
+                            cm.textColor('on-surface-variant', 70),
                           )}
                         >
                           {d.minutes}m
@@ -212,11 +261,24 @@ export function Progress() {
               )}
             </section>
 
-            <section className={'grid gap-6 lg:grid-cols-[280px_1fr]'}>
+            <section
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(6),
+                cm.when({ from: 'lg' }).gridTemplate([{ px: 280 }, { fr: 1 }]),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 flex flex-col items-center justify-center',
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
               >
                 <MasteryRing
@@ -230,7 +292,10 @@ export function Progress() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'mt-4 uppercase tracking-widest text-primary',
+                    cm.sp('mt', 4),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('progress.overall', {}, { defaultValue: 'Overall' })}
@@ -239,17 +304,31 @@ export function Progress() {
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 flex flex-col gap-3',
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
                 )}
               >
-                <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('progress.subjects', {}, { defaultValue: 'Subject trends (last 30 days)' })}
                 </h3>
                 {trends.length === 0 ? (
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'serif-text italic text-on-surface-variant',
+                      'serif-text',
+                      cm.italic,
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -272,7 +351,7 @@ export function Progress() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'text-on-surface',
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {s.name}
@@ -281,8 +360,10 @@ export function Progress() {
                             className={cm.cn(
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'tabular-nums',
-                              s.tone === 'success' ? 'text-success' : 'text-warning',
+                              cm.tabularNumbers,
+                              s.tone === 'success'
+                                ? cm.textColor('success')
+                                : cm.textColor('warning'),
                             )}
                           >
                             {s.mastery}% · {s.delta >= 0 ? '+' : ''}
@@ -290,14 +371,22 @@ export function Progress() {
                           </span>
                         </div>
                         <div
-                          className={
-                            'h-2 w-full overflow-hidden rounded-full bg-surface-container-highest'
-                          }
+                          className={cm.cn(
+                            cm.h(2),
+                            cm.w('full'),
+                            cm.overflow('hidden'),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container-highest'),
+                          )}
                         >
                           <div
-                            className={
-                              'h-full rounded-full bg-gradient-to-r from-primary to-inverse-primary'
-                            }
+                            className={cm.cn(
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              cm.gradientDirection('r'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('inverse-primary'),
+                            )}
                             style={{ width: `${s.mastery}%` }}
                           />
                         </div>

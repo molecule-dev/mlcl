@@ -28,10 +28,30 @@ interface ApiPet {
 type RefillStatus = 'fine' | 'due_soon' | 'overdue' | 'no_end'
 
 const REFILL_BG: Record<RefillStatus, string> = {
-  fine: 'bg-success-container text-on-success-container',
-  due_soon: 'bg-warning-container text-on-warning-container',
-  overdue: 'bg-error-container text-on-error-container',
-  no_end: 'bg-info-container text-on-info-container',
+  get fine() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get due_soon() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get no_end() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
 }
 
 const REFILL_BORDER: Record<RefillStatus, string> = {
@@ -110,15 +130,25 @@ export function Medications() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('status.active', {}, { defaultValue: 'Active' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('medications.title', {}, { defaultValue: 'Medications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'medications.subtitle',
               { count: data.length },
@@ -136,7 +166,12 @@ export function Medications() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           style={{
             background:
@@ -144,7 +179,7 @@ export function Medications() {
           }}
           data-mol-id="cta-add-medication"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('medications.addCta', {}, { defaultValue: 'Add medication' })}
         </button>
       </div>
@@ -166,12 +201,22 @@ export function Medications() {
         </p>
       ) : data.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
           data-mol-id="medications-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             medication
@@ -179,7 +224,7 @@ export function Medications() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('medications.empty.title', {}, { defaultValue: 'No active medications' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {pets.length === 0
               ? t(
                   'medications.empty.noPet',
@@ -202,7 +247,9 @@ export function Medications() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl text-white inline-flex',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.display('inline-flex'),
               )}
               style={{
                 background:
@@ -221,7 +268,12 @@ export function Medications() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('all'),
                 cm.accentCard({ tone: 'custom' }),
               )}
               style={{ ['--mol-accent' as string]: REFILL_BORDER[m.refillStatus] }}
@@ -232,7 +284,9 @@ export function Medications() {
                   cm.shrink0,
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'shadow-sm w-14 h-14',
+                  cm.shadow('sm'),
+                  cm.w(14),
+                  cm.h(14),
                 )}
                 style={{
                   background:
@@ -242,22 +296,22 @@ export function Medications() {
                 aria-hidden="true"
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-xl')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   medication
                 </span>
               </div>
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }))}>
-                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}>
+                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.textTruncate)}>
                     {m.name}
                   </p>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     · {m.pet_name}
@@ -265,7 +319,11 @@ export function Medications() {
                 </div>
                 {(m.dosage || m.frequency) && (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
                     style={{ fontFamily: 'var(--mol-font-mono)' }}
                   >
                     {[m.dosage, m.frequency].filter(Boolean).join(' · ')}
@@ -276,7 +334,8 @@ export function Medications() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.sp('mt', 1),
-                      'text-on-surface-variant truncate',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
                     )}
                   >
                     {m.prescriber}
@@ -292,7 +351,12 @@ export function Medications() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
                     REFILL_BG[m.refillStatus],
                   )}
                 >

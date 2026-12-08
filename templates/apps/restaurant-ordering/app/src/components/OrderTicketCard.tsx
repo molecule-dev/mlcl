@@ -43,43 +43,69 @@ const STATUS_PALETTE: Record<
 > = {
   new: {
     accent: 'var(--color-info)',
-    chip: 'bg-info/15 text-info',
+    get chip() {
+      return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+    },
     icon: 'inbox',
     defaultLabel: 'New',
   },
   pending: {
     accent: 'var(--color-info)',
-    chip: 'bg-info/15 text-info',
+    get chip() {
+      return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+    },
     icon: 'inbox',
     defaultLabel: 'New',
   },
   preparing: {
     accent: 'var(--color-warning)',
-    chip: 'bg-warning/15 text-warning',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning', 15),
+        getClassMap().textColor('warning'),
+      )
+    },
     icon: 'soup_kitchen',
     defaultLabel: 'Preparing',
   },
   ready: {
     accent: 'var(--color-success)',
-    chip: 'bg-success/15 text-success',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 15),
+        getClassMap().textColor('success'),
+      )
+    },
     icon: 'restaurant_menu',
     defaultLabel: 'Ready',
   },
   served: {
     accent: 'var(--color-on-surface-variant)',
-    chip: 'bg-surface-container text-on-surface-variant',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     icon: 'check_circle',
     defaultLabel: 'Served',
   },
   paid: {
     accent: 'var(--color-on-surface-variant)',
-    chip: 'bg-surface-container text-on-surface-variant',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     icon: 'paid',
     defaultLabel: 'Paid',
   },
   cancelled: {
     accent: 'var(--color-error)',
-    chip: 'bg-error/15 text-error',
+    get chip() {
+      return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+    },
     icon: 'cancel',
     defaultLabel: 'Cancelled',
   },
@@ -90,12 +116,18 @@ function fmtCents(cents: number) {
 }
 
 function elapsed(order: OrderTicket): { minutes: number; tone: string } {
+  const cm = getClassMap()
   let m = order.elapsedMinutes
   if (typeof m !== 'number') {
     const ms = Date.now() - new Date(order.placedAt).getTime()
     m = Math.max(0, Math.floor(ms / 60000))
   }
-  const tone = m >= 15 ? 'text-error' : m >= 10 ? 'text-warning' : 'text-on-surface-variant'
+  const tone =
+    m >= 15
+      ? cm.textColor('error')
+      : m >= 10
+        ? cm.textColor('warning')
+        : cm.textColor('on-surface-variant')
   return { minutes: m, tone }
 }
 
@@ -120,7 +152,13 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
       className={cm.cn(
         cm.sp('p', 4),
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'block bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        cm.display('block'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: palette.accent }}
@@ -128,7 +166,14 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <div className={cm.flex({ direction: 'col' })}>
           <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }))}>{order.table}</span>
-          <span className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight font-display')}>
+          <span
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('orderTicketCard.number', { number: order.number }, { defaultValue: '#{{number}}' })}
           </span>
         </div>
@@ -141,7 +186,11 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-error text-on-error animate-pulse',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.animation('pulse'),
               )}
             >
               {t('orderTicketCard.rush', {}, { defaultValue: 'Rush' })}
@@ -155,11 +204,12 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               palette.chip,
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {palette.icon}
             </span>
             {t(
@@ -174,13 +224,21 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
       <ul className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
         {order.items.slice(0, 4).map((item, i) => (
           <li key={i} className={cm.flex({ align: 'start', gap: 'sm' })}>
-            <span className={cm.cn(cm.fontWeight('bold'), 'text-primary tabular-nums')}>
+            <span
+              className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'), cm.tabularNumbers)}
+            >
               {item.qty}×
             </span>
             <div className={cm.flex({ direction: 'col' })}>
               <span className={cm.fontWeight('medium')}>{item.name}</span>
               {item.note && (
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.italic,
+                  )}
+                >
                   {item.note}
                 </span>
               )}
@@ -188,7 +246,7 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
           </li>
         ))}
         {order.items.length > 4 && (
-          <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <li className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'orderTicketCard.moreItems',
               { count: order.items.length - 4 },
@@ -202,19 +260,21 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 2),
-          'border-t border-outline-variant/40',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'font-mono tabular-nums',
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
             tone,
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-xs align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             timer
@@ -222,7 +282,7 @@ export function OrderTicketCard({ order }: OrderTicketCardProps) {
           {t('common.minutesMin', { minutes }, { defaultValue: '{{minutes}} min' })}
         </span>
         {typeof order.totalCents === 'number' && (
-          <span className={cm.cn(cm.textSize('sm'), 'font-extrabold tabular-nums')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), cm.tabularNumbers)}>
             {fmtCents(order.totalCents)}
           </span>
         )}

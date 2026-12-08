@@ -112,19 +112,51 @@ const BREAKDOWN_META: Array<{
 ]
 
 const TONE_BAR: Record<'primary' | 'tertiary' | 'success' | 'warning' | 'error', string> = {
-  primary: 'bg-primary',
-  tertiary: 'bg-tertiary',
-  success: 'bg-success',
-  warning: 'bg-warning',
-  error: 'bg-error',
+  get primary() {
+    return getClassMap().bgColor('primary')
+  },
+  get tertiary() {
+    return getClassMap().bgColor('tertiary')
+  },
+  get success() {
+    return getClassMap().bgColor('success')
+  },
+  get warning() {
+    return getClassMap().bgColor('warning')
+  },
+  get error() {
+    return getClassMap().bgColor('error')
+  },
 }
 
 const TONE_TILE: Record<'primary' | 'tertiary' | 'success' | 'warning' | 'error', string> = {
-  primary: 'bg-primary-container/15 text-primary',
-  tertiary: 'bg-tertiary-container/15 text-tertiary',
-  success: 'bg-success-light text-success',
-  warning: 'bg-warning-light text-warning',
-  error: 'bg-error-light text-error',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container', 15),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get error() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
 }
 
 function formatBytes(bytes: number): string {
@@ -211,21 +243,36 @@ export function Storage() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'lg' }),
             cm.sp('p', 10),
-            'rounded-[2rem] bg-gradient-to-br from-primary to-tertiary-container text-on-primary relative overflow-hidden',
+            cm.cornerRadius({ rem: 2 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-container'),
+            cm.textColor('on-primary'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className="relative z-10">
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 3),
-                'font-black uppercase tracking-widest text-on-primary/80',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-primary', 80),
               )}
             >
               {t('storage.hero.eyebrow', {}, { defaultValue: 'Storage overview' })}
             </p>
             <h1
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+              )}
             >
               {t(
                 'storage.hero.title',
@@ -238,7 +285,7 @@ export function Storage() {
                 cm.textSize('lg'),
                 cm.sp('mt', 3),
                 cm.maxW('lg'),
-                'text-on-primary/85',
+                cm.textColor('on-primary', 85),
               )}
             >
               {t(
@@ -254,7 +301,11 @@ export function Storage() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'relative z-10 rounded-2xl bg-surface/15 backdrop-blur-md',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
             <div
@@ -266,7 +317,10 @@ export function Storage() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-primary/80',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 80),
                 )}
               >
                 {t(
@@ -279,7 +333,8 @@ export function Storage() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-on-primary tabular-nums',
+                  cm.textColor('on-primary'),
+                  cm.tabularNumbers,
                 )}
               >
                 {t(
@@ -289,9 +344,21 @@ export function Storage() {
                 )}
               </span>
             </div>
-            <div className={cm.cn('h-3 rounded-full overflow-hidden bg-surface/20')}>
+            <div
+              className={cm.cn(
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.overflow('hidden'),
+                cm.bgColor('surface', 20),
+              )}
+            >
               <div
-                className={cm.cn('h-full bg-on-primary rounded-full transition-all')}
+                className={cm.cn(
+                  cm.h('full'),
+                  cm.bgColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
+                )}
                 style={{ width: `${usagePercent}%` }}
                 aria-hidden="true"
               />
@@ -299,13 +366,27 @@ export function Storage() {
           </div>
           <div
             className={cm.cn(
-              'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -24),
+              cm.offset('bottom', -24),
+              cm.w(80),
+              cm.h(80),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute right-12 top-12 w-32 h-32 rounded-full bg-surface/10 blur-2xl',
+              cm.position('absolute'),
+              cm.offset('right', 12),
+              cm.offset('top', 12),
+              cm.w(32),
+              cm.h(32),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('2xl'),
             )}
             aria-hidden="true"
           />
@@ -317,7 +398,9 @@ export function Storage() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -328,20 +411,29 @@ export function Storage() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('storage.breakdown.title', {}, { defaultValue: 'What’s using your space' })}
             </h2>
           </div>
           {storage === null ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : usedBytes === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'storage.breakdown.empty',
                 {},
@@ -362,7 +454,8 @@ export function Storage() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.sp('p', 4),
-                      'rounded-xl bg-surface-container-low',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <span
@@ -370,7 +463,8 @@ export function Storage() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.w(10),
                         cm.h(10),
-                        'rounded-xl shrink-0',
+                        cm.cornerRadius('xl'),
+                        cm.flexShrink(0),
                         TONE_TILE[m.tone],
                       )}
                     >
@@ -379,7 +473,8 @@ export function Storage() {
                     <div
                       className={cm.cn(
                         cm.flex({ direction: 'col', gap: 'xs' }),
-                        'flex-grow min-w-0',
+                        cm.flexGrow(),
+                        cm.minW(0),
                       )}
                     >
                       <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
@@ -387,7 +482,7 @@ export function Storage() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {t(m.labelKey, {}, { defaultValue: m.defaultLabel })}
@@ -396,7 +491,8 @@ export function Storage() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'text-on-surface tabular-nums',
+                            cm.textColor('on-surface'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {formatBytes(bytes)}
@@ -404,11 +500,14 @@ export function Storage() {
                       </div>
                       <div
                         className={cm.cn(
-                          'h-1.5 rounded-full overflow-hidden bg-surface-container-high',
+                          cm.h(1.5),
+                          cm.cornerRadius('full'),
+                          cm.overflow('hidden'),
+                          cm.bgColor('surface-container-high'),
                         )}
                       >
                         <div
-                          className={cm.cn('h-full rounded-full', TONE_BAR[m.tone])}
+                          className={cm.cn(cm.h('full'), cm.cornerRadius('full'), TONE_BAR[m.tone])}
                           style={{ width: `${percent}%` }}
                           aria-hidden="true"
                         />
@@ -418,7 +517,11 @@ export function Storage() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'w-10 text-right text-on-surface-variant tabular-nums shrink-0',
+                        cm.w(10),
+                        cm.textAlign('right'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                        cm.flexShrink(0),
                       )}
                     >
                       {`${percent}%`}
@@ -435,10 +538,16 @@ export function Storage() {
 
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('storage.plans.title', {}, { defaultValue: 'Plans that grow with you' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'storage.plans.body',
                 {},
@@ -447,11 +556,11 @@ export function Storage() {
             </p>
           </div>
           {plans === null ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('nav.loadingPlans', {}, { defaultValue: 'Loading plans…' })}
             </p>
           ) : plans.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'storage.plans.unavailable',
                 {},
@@ -459,7 +568,12 @@ export function Storage() {
               )}
             </p>
           ) : (
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'md:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 4 }),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
+            >
               {plans.map((p) => {
                 const current = currentCategory === p.key
                 const monthly = p.prices.find((x) => x.period === 'month')
@@ -472,17 +586,33 @@ export function Storage() {
                     className={cm.cn(
                       cm.flex({ direction: 'col', gap: 'md' }),
                       cm.sp('p', 6),
-                      'rounded-2xl border transition-all',
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(),
+                      cm.transition('all'),
                       current
-                        ? 'bg-gradient-to-br from-primary-container/15 to-tertiary-container/15 border-primary shadow-md shadow-primary/10'
-                        : 'bg-surface-container-lowest border-outline-variant/20 hover:border-primary-container',
+                        ? cm.cn(
+                            cm.gradientDirection('br'),
+                            cm.gradientFrom('primary-container', 15),
+                            cm.gradientTo('tertiary-container', 15),
+                            cm.borderColor('primary'),
+                            cm.shadow('md'),
+                            cm.shadowColor('primary', 10),
+                          )
+                        : cm.cn(
+                            cm.bgColor('surface-container-lowest'),
+                            cm.borderColor('outline-variant', undefined, 20),
+                            cm.when({ on: 'hover' }).borderColor('primary-container'),
+                          ),
                     )}
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {p.name ?? p.key}
@@ -494,7 +624,11 @@ export function Storage() {
                             cm.sp('px', 2),
                             cm.sp('py', 1),
                             cm.roundedFull,
-                            'font-black uppercase tracking-widest bg-primary text-on-primary',
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
                           )}
                         >
                           {t('nav.current', {}, { defaultValue: 'Current' })}
@@ -503,12 +637,19 @@ export function Storage() {
                     </div>
                     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                       <span
-                        className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}
+                        className={cm.cn(
+                          cm.textSize('3xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tight'),
+                          cm.textColor('on-surface'),
+                        )}
                       >
                         {monthlyLabel}
                       </span>
                       {total && (
-                        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'storage.plans.included',
                             { storage: formatPlanTotal(total) },
@@ -519,21 +660,27 @@ export function Storage() {
                       <ul
                         className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('mt', 2))}
                       >
-                        <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <li
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'storage.plans.maxFiles',
                             { count: p.limits.maxFiles.toLocaleString() },
                             { defaultValue: '{{count}} files' },
                           )}
                         </li>
-                        <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <li
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'storage.plans.maxFolders',
                             { count: p.limits.maxFolders.toLocaleString() },
                             { defaultValue: '{{count}} folders' },
                           )}
                         </li>
-                        <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <li
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'storage.plans.maxShares',
                             { count: p.limits.maxShares.toLocaleString() },
@@ -551,10 +698,21 @@ export function Storage() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
-                        'rounded-xl transition-all',
+                        cm.cornerRadius('xl'),
+                        cm.transition('all'),
                         current
-                          ? 'bg-surface-container text-on-surface-variant cursor-not-allowed'
-                          : 'bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90',
+                          ? cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                              cm.cursor('not-allowed'),
+                            )
+                          : cm.cn(
+                              cm.gradientDirection('br'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('tertiary-container'),
+                              cm.textColor('on-primary'),
+                              cm.when({ on: 'hover' }).opacity(90),
+                            ),
                       )}
                     >
                       {current

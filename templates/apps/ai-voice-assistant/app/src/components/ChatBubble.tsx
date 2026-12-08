@@ -26,30 +26,53 @@ export function ChatBubble({ speaker, children, source, duration }: ChatBubblePr
   const cm = getClassMap()
   const { t } = useTranslation()
   const isUser = speaker === 'user'
-  const align = isUser ? cm.cn('self-end ml-auto') : cm.cn('self-start mr-auto')
+  const align = isUser
+    ? cm.cn(cm.alignSelf('end'), cm.sp('ml', 'auto'))
+    : cm.cn(cm.alignSelf('start'), cm.sp('mr', 'auto'))
   const bubble = isUser
     ? cm.cn(
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/30 rounded-[20px] rounded-br-[4px] max-w-[75%]',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-dark'),
+        cm.textColor('white'),
+        cm.shadow('lg'),
+        cm.shadowColor('primary', 30),
+        cm.cornerRadius({ px: 20 }),
+        cm.cornerRadius({ px: 4 }, 'bottom-right'),
+        cm.maxW({ percent: 75 }),
       )
     : cm.cn(
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'bg-surface-secondary text-foreground border border-border rounded-[20px] rounded-bl-[4px] max-w-[85%]',
+        cm.bgColor('surface-secondary'),
+        cm.textColor('foreground'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.cornerRadius({ px: 20 }),
+        cm.cornerRadius({ px: 4 }, 'bottom-left'),
+        cm.maxW({ percent: 85 }),
       )
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), align, 'w-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), align, cm.w('full'))}>
       <div className={bubble}>
-        <div className={cm.cn(cm.textSize('base'), 'leading-relaxed')}>{children}</div>
+        <div className={cm.cn(cm.textSize('base'), cm.lineHeight('relaxed'))}>{children}</div>
         {source ? (
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.roundedFull,
               cm.sp('mt', 2),
-              isUser ? 'bg-surface/90 text-foreground' : 'bg-primary/15 text-primary',
-              'inline-block px-2 py-0.5 text-[10px] uppercase tracking-widest',
+              isUser
+                ? cm.cn(cm.bgColor('surface', 90), cm.textColor('foreground'))
+                : cm.cn(cm.bgColor('primary', 15), cm.textColor('primary')),
+              cm.display('inline-block'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {source === 'voice'
@@ -63,8 +86,8 @@ export function ChatBubble({ speaker, children, source, duration }: ChatBubblePr
           className={cm.cn(
             cm.textSize('xs'),
             cm.textMuted,
-            'tabular-nums',
-            isUser ? cm.cn('text-right') : cm.cn(cm.textCenter, 'text-left'),
+            cm.tabularNumbers,
+            isUser ? cm.cn(cm.textAlign('right')) : cm.cn(cm.textCenter, cm.textAlign('left')),
           )}
         >
           {duration}

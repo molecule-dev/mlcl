@@ -34,10 +34,23 @@ export function DiscoveryShell() {
   if (isAuthenticated) return <EventTicketingLayout />
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <nav
         className={cm.cn(
-          'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(50),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
         aria-label={t('discoveryShell.nav', {}, { defaultValue: 'Site navigation' })}
       >
@@ -55,7 +68,8 @@ export function DiscoveryShell() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('xl'),
-              'font-extrabold tracking-tighter',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
             )}
           >
             <BrandWordmark as="span" />
@@ -66,7 +80,10 @@ export function DiscoveryShell() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'hidden md:inline text-on-surface-variant hover:text-on-surface',
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('inline'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {t('discoveryShell.browse', {}, { defaultValue: 'Browse events' })}
@@ -76,7 +93,8 @@ export function DiscoveryShell() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-on-surface',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -87,7 +105,12 @@ export function DiscoveryShell() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'rounded-full text-white shadow-md shadow-primary/30 hover:-translate-y-0.5 transition-transform',
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('transform'),
               )}
               style={{
                 background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',

@@ -25,3 +25,51 @@
 /* cm.sp('p'|'px'|'py'|'pt'|'pb'|'pl'|'pr', scale) */
 
 @import '@molecule/app-ui-tailwind/base.css';
+
+@utility prose-headings-text-on-surface {
+  @apply prose-headings:text-on-surface;
+}
+
+@utility prose-headings-font-extrabold {
+  @apply prose-headings:font-extrabold;
+}
+
+@utility prose-headings-tracking-tight {
+  @apply prose-headings:tracking-tight;
+}
+
+@utility prose-h2-mt-10 {
+  @apply prose-h2:mt-10;
+}
+
+@utility prose-h2-mb-4 {
+  @apply prose-h2:mb-4;
+}
+
+@utility prose-h2-text-2xl {
+  @apply prose-h2:text-2xl;
+}
+
+@utility prose-p-leading-175 {
+  @apply prose-p:leading-[1.75];
+}
+
+@utility prose-p-text-on-surface {
+  @apply prose-p:text-on-surface;
+}
+
+@utility prose-li-text-on-surface {
+  @apply prose-li:text-on-surface;
+}
+
+@utility prose-strong-text-on-surface {
+  @apply prose-strong:text-on-surface;
+}
+
+@utility prose-em-text-on-surface-variant {
+  @apply prose-em:text-on-surface-variant;
+}
+
+@utility prose-a-text-primary {
+  @apply prose-a:text-primary;
+}

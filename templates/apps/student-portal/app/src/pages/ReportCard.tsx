@@ -121,14 +121,20 @@ export function ReportCard() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/grades" className={cm.cn('hover:text-primary font-semibold')}>
+        <Link
+          to="/grades"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.fontWeight('semibold'),
+          )}
+        >
           {t('reportCard.backLink', {}, { defaultValue: 'Grades' })}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className={cm.cn('text-on-surface font-bold')}>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('bold'))}>
           {t('reportCard.crumb', {}, { defaultValue: 'Report card' })}
         </span>
       </div>
@@ -137,21 +143,54 @@ export function ReportCard() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 8),
-          'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary relative overflow-hidden md:flex-row md:items-end md:justify-between',
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
+          cm.when({ from: 'md' }).justifyContent('between'),
         )}
       >
-        <div className={cm.cn('relative z-10')}>
-          <p className={cm.cn('font-bold text-xs uppercase tracking-widest opacity-80')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
+            )}
+          >
             {t(
               'reportCard.eyebrow',
               { term: TERM },
               { defaultValue: 'End of semester · {{term}}' },
             )}
           </p>
-          <h1 className={cm.cn('mt-2 text-4xl md:text-5xl font-extrabold tracking-tighter')}>
+          <h1
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
             {t('reportCard.title', {}, { defaultValue: 'Report card' })}
           </h1>
-          <p className={cm.cn('mt-2 text-sm opacity-90 max-w-xl leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('sm'),
+              cm.opacity(90),
+              cm.maxW('xl'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'reportCard.subtitle',
               {},
@@ -170,10 +209,18 @@ export function ReportCard() {
               cm.sp('py', 2),
               cm.sp('mt', 4),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-full bg-surface/20 backdrop-blur-md font-semibold hover:bg-surface/30 transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).bgColor('surface', 30),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               download
             </span>
             {t('reportCard.download', {}, { defaultValue: 'Download PDF' })}
@@ -181,36 +228,73 @@ export function ReportCard() {
           {downloadStatus && (
             <p
               data-mol-id="report-card-download-status"
-              className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'opacity-80')}
+              className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.opacity(80))}
             >
               {downloadStatus}
             </p>
           )}
         </div>
-        <div className={cm.cn('relative z-10 grid grid-cols-2 gap-6 md:gap-10')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.gap(6),
+            cm.when({ from: 'md' }).gap(10),
+          )}
+        >
           <div>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest opacity-80')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
+              )}
+            >
               {t('reportCard.cumulativeGpa', {}, { defaultValue: 'Cumulative GPA' })}
             </p>
             <p
               data-mol-id="report-card-gpa"
-              className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums mt-1')}
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.sp('mt', 1),
+              )}
             >
               {gpa ? gpa.gpa.toFixed(2) : '—'}
             </p>
-            <p className={cm.cn('text-xs opacity-80')}>/ 4.0</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.opacity(80))}>/ 4.0</p>
           </div>
           <div>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest opacity-80')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
+              )}
+            >
               {t('reportCard.attendance', {}, { defaultValue: 'Attendance' })}
             </p>
             <p
               data-mol-id="report-card-attendance"
-              className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums mt-1')}
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.sp('mt', 1),
+              )}
             >
               {attendance ? `${presentPct}%` : '—'}
             </p>
-            <p className={cm.cn('text-xs opacity-80')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.opacity(80))}>
               {attendance
                 ? t(
                     'reportCard.attendanceCaption',
@@ -223,7 +307,14 @@ export function ReportCard() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
       </header>
@@ -231,23 +322,31 @@ export function ReportCard() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm overflow-x-auto',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('auto', 'x'),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : usingFallback ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('reportCard.empty', {}, { defaultValue: 'No grades on file yet.' })}
           </p>
         ) : (
-          <table className={cm.cn('w-full text-left')}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant bg-surface-container-low',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <th className={cm.sp('p', 3)}>{t('nav.course', {}, { defaultValue: 'Course' })}</th>
@@ -265,18 +364,27 @@ export function ReportCard() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {rows.map((row) => (
                 <tr
                   key={row.course_id}
                   data-mol-id={`report-card-row-${row.course_id}`}
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
                   <td className={cm.sp('p', 3)}>
-                    <p className={cm.cn('font-semibold text-on-surface')}>{row.course_name}</p>
+                    <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                      {row.course_name}
+                    </p>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {row.subject ?? ''}
@@ -296,7 +404,8 @@ export function ReportCard() {
                       cm.sp('p', 3),
                       cm.textSize('sm'),
                       cm.textRight,
-                      'text-on-surface-variant max-w-md',
+                      cm.textColor('on-surface-variant'),
+                      cm.maxW('md'),
                     )}
                   >
                     {row.comment}
@@ -305,12 +414,21 @@ export function ReportCard() {
               ))}
             </tbody>
             <tfoot>
-              <tr className={cm.cn('bg-primary/10 font-extrabold')}>
-                <td colSpan={3} className={cm.cn(cm.sp('p', 3), 'text-on-surface text-sm')}>
+              <tr className={cm.cn(cm.bgColor('primary', 10), cm.fontWeight('extrabold'))}>
+                <td
+                  colSpan={3}
+                  className={cm.cn(cm.sp('p', 3), cm.textColor('on-surface'), cm.textSize('sm'))}
+                >
                   {t('reportCard.gpaRow', { term: TERM }, { defaultValue: 'Final GPA · {{term}}' })}
                 </td>
                 <td className={cm.sp('p', 3)} colSpan={2}>
-                  <span className={cm.cn('text-2xl tabular-nums text-primary')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.tabularNumbers,
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {gpa ? `${gpa.gpa.toFixed(2)} / 4.0` : '—'}
                   </span>
                 </td>

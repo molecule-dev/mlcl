@@ -51,7 +51,7 @@ export function Login() {
       footer={
         <>
           {t('auth.login.signupPrompt', {}, { defaultValue: 'New to your team?' })}{' '}
-          <Link to="/signup" className="font-bold text-primary">
+          <Link to="/signup" className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </Link>
         </>
@@ -61,7 +61,14 @@ export function Login() {
         <div>
           <label
             htmlFor="email"
-            className="block text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant"
+            className={cm.cn(
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('on-surface-variant'),
+            )}
             style={{ marginBottom: '8px' }}
           >
             {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -78,7 +85,7 @@ export function Login() {
               {},
               { defaultValue: 'name@yourcompany.com' },
             )}
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </div>
@@ -89,11 +96,20 @@ export function Login() {
           >
             <label
               htmlFor="password"
-              className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </label>
-            <Link to="/forgot-password" className="font-medium text-primary">
+            <Link
+              to="/forgot-password"
+              className={cm.cn(cm.fontWeight('medium'), cm.textColor('primary'))}
+            >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
             </Link>
           </div>
@@ -105,14 +121,19 @@ export function Login() {
             autoComplete="current-password"
             required
             placeholder={t('auth.login.passwordPlaceholder', {}, { defaultValue: 'Your password' })}
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </div>
         <button
           type="submit"
           disabled={isLoggingIn}
-          className="font-bold text-white transition-all duration-200"
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.transition('all'),
+            cm.duration(200),
+          )}
           style={{
             marginTop: '8px',
             padding: '14px',
@@ -138,7 +159,15 @@ export function Login() {
               background: 'var(--color-border, var(--mol-color-background-tertiary))',
             }}
           />
-          <span className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('common.or', {}, { defaultValue: 'or' })}
           </span>
           <div

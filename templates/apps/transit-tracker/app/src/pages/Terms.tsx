@@ -97,19 +97,25 @@ export function Terms() {
           document, above the footer. */}
       <section
         data-mol-id="terms-clause-index"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('pb', 20))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('pb', 20))}
       >
         <h2
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('terms.clausesHeading', {}, { defaultValue: 'Terms of carriage, in plain language' })}
         </h2>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'terms.clausesIntro',
             { app: APP_NAME },
@@ -119,14 +125,25 @@ export function Terms() {
             },
           )}
         </p>
-        <ul className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4', cm.sp('mt', 6))}>
+        <ul
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.gap(4),
+            cm.sp('mt', 6),
+          )}
+        >
           {CLAUSES.map((clause) => (
             <li
               key={clause.id}
               data-mol-id={`terms-clause-${clause.id}`}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-low rounded-2xl ring-1 ring-outline-variant/40',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('outline-variant', 40),
               )}
             >
               <span
@@ -134,11 +151,15 @@ export function Terms() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(10),
                   cm.h(10),
-                  'rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.ring(1),
+                  cm.ringColor('primary', 20),
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-xl">{clause.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{clause.icon}</span>
               </span>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 3))}>
                 {t(clause.titleKey, {}, { defaultValue: clause.titleDefault })}
@@ -147,7 +168,8 @@ export function Terms() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(clause.bodyKey, {}, { defaultValue: clause.bodyDefault })}

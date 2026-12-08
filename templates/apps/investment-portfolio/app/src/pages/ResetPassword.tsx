@@ -115,7 +115,7 @@ export function ResetPassword() {
         />
 
         {passwordMismatch ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-error font-semibold')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.fontWeight('semibold'))}>
             {t(
               'auth.signup.passwordsDontMatchPeriod',
               {},
@@ -131,7 +131,17 @@ export function ResetPassword() {
             cm.sp('px', 5),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'bg-primary text-on-primary rounded-full hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -149,7 +159,11 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/20',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {confirmError.message}

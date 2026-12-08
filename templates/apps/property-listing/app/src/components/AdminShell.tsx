@@ -70,11 +70,16 @@ function AdminBrand() {
         cm.flex({ direction: 'col', gap: 1 }),
         cm.sp('px', 6),
         cm.sp('py', 8),
-        'no-underline',
+        cm.textDecoration('none'),
       )}
     >
       <span
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-success tracking-tight')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.textColor('success'),
+          cm.letterSpacing('tight'),
+        )}
       >
         {t('brand.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </span>
@@ -82,7 +87,9 @@ function AdminBrand() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'uppercase tracking-widest text-success/60',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('success', 60),
         )}
       >
         {t('brand.subtitle', {}, { defaultValue: 'Agent Portal' })}
@@ -116,13 +123,22 @@ function AdminNavLinks() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'transition-all duration-300 no-underline',
+              cm.transition('all'),
+              cm.duration(300),
+              cm.textDecoration('none'),
               active
                 ? cm.cn(
                     cm.fontWeight('bold'),
-                    'text-success bg-success-light/60 border-l-4 border-emerald-900',
+                    cm.textColor('success'),
+                    cm.bgColor('success-light', 60),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('emerald-900'),
                   )
-                : 'text-success/60 hover:text-success hover:bg-success-light/50',
+                : cm.cn(
+                    cm.textColor('success', 60),
+                    cm.when({ on: 'hover' }).textColor('success'),
+                    cm.when({ on: 'hover' }).bgColor('success-light', 50),
+                  ),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>{item.icon}</span>
@@ -166,7 +182,12 @@ function AdminNavFooter() {
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.w('full'),
-          'primary-gradient text-on-primary rounded-xl active:scale-95 transition-transform cursor-pointer',
+          'primary-gradient',
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('transform'),
+          cm.cursor('pointer'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')}>add</span>
@@ -180,7 +201,10 @@ function AdminNavFooter() {
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-success/60 hover:text-success transition-colors no-underline',
+          cm.textColor('success', 60),
+          cm.when({ on: 'hover' }).textColor('success'),
+          cm.transition('colors'),
+          cm.textDecoration('none'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')}>support_agent</span>
@@ -195,7 +219,10 @@ function AdminNavFooter() {
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-error hover:text-error/80 transition-colors cursor-pointer',
+          cm.textColor('error'),
+          cm.when({ on: 'hover' }).textColor('error', 80),
+          cm.transition('colors'),
+          cm.cursor('pointer'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')}>logout</span>
@@ -246,7 +273,9 @@ export default function AdminShell({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'font-headline no-underline text-success',
+              cm.fontFamily('headline'),
+              cm.textDecoration('none'),
+              cm.textColor('success'),
             )}
           >
             {t('brand.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -260,7 +289,11 @@ export default function AdminShell({
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'w-10 h-10 text-on-surface hover:bg-surface-container cursor-pointer',
+              cm.w(10),
+              cm.h(10),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.cursor('pointer'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>add</span>
@@ -274,10 +307,19 @@ export default function AdminShell({
       <ResponsiveAppShell.Drawer
         header={
           <span className={cm.cn(cm.flex({ direction: 'col' }))}>
-            <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-success')}>
+            <span
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('success'))}
+            >
               {t('brand.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-success/60')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('success', 60),
+              )}
+            >
               {t('brand.subtitle', {}, { defaultValue: 'Agent Portal' })}
             </span>
           </span>

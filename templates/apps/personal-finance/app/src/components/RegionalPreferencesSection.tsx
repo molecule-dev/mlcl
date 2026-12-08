@@ -24,20 +24,35 @@ function RegionalPreferencesSection({
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 8), 'rounded-3xl', 'bg-surface-container-lowest ambient-shadow')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        'ambient-shadow',
+      )}
     >
       <h2
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'text-success')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.textColor('success'),
+        )}
       >
         {t('regionalPreferences.title', {}, { defaultValue: 'Regional Preferences' })}
       </h2>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         <div className={cm.stack(2)}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('px', 1),
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t(
@@ -52,7 +67,15 @@ function RegionalPreferencesSection({
               cm.sp('py', 3),
               cm.sp('px', 4),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-none rounded-lg text-on-surface focus:ring-0 focus:border-b-2 focus:border-primary appearance-none transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.appearance,
+              cm.transition('all'),
             )}
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
@@ -77,7 +100,10 @@ function RegionalPreferencesSection({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('px', 1),
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('regionalPreferences.dateFormatLabel', {}, { defaultValue: 'Date Format' })}
@@ -88,7 +114,15 @@ function RegionalPreferencesSection({
               cm.sp('py', 3),
               cm.sp('px', 4),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-none rounded-lg text-on-surface focus:ring-0 focus:border-b-2 focus:border-primary appearance-none transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.appearance,
+              cm.transition('all'),
             )}
             value={dateFormat}
             onChange={(e) => setDateFormat(e.target.value)}
@@ -109,7 +143,10 @@ function RegionalPreferencesSection({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('px', 1),
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('regionalPreferences.systemLanguageLabel', {}, { defaultValue: 'System Language' })}
@@ -121,7 +158,15 @@ function RegionalPreferencesSection({
               cm.sp('py', 3),
               cm.sp('px', 4),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-none rounded-lg text-on-surface focus:ring-0 focus:border-b-2 focus:border-primary appearance-none transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.appearance,
+              cm.transition('all'),
             )}
             value={locale}
             onChange={(e) => setLocale(e.target.value)}

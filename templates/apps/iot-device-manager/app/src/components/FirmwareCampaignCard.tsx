@@ -27,16 +27,39 @@ const STATUS_ACCENT: Record<
 }
 
 const STATUS_LABEL_TONE: Record<FirmwareCampaign['status'], string> = {
-  current: 'text-success',
-  pending: 'text-warning',
-  rolling: 'text-primary',
-  failed: 'text-error',
+  get current() {
+    return getClassMap().textColor('success')
+  },
+  get pending() {
+    return getClassMap().textColor('warning')
+  },
+  get rolling() {
+    return getClassMap().textColor('primary')
+  },
+  get failed() {
+    return getClassMap().textColor('error')
+  },
 }
 
 const CHANNEL_PILL: Record<FirmwareCampaign['channel'], string> = {
-  stable: 'bg-success/10 text-success',
-  beta: 'bg-secondary/10 text-secondary',
-  canary: 'bg-warning/10 text-warning',
+  get stable() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get beta() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get canary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
 }
 
 /**
@@ -61,18 +84,35 @@ export function FirmwareCampaignCard({ campaign }: FirmwareCampaignCardProps) {
     <article
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
         cm.accentCard({ tone: STATUS_ACCENT[campaign.status] }),
       )}
     >
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-          <span className={cm.cn('text-lg font-extrabold font-mono text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+            )}
+          >
             v{campaign.version}
           </span>
           <span
             className={cm.cn(
-              'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest',
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               CHANNEL_PILL[campaign.channel],
             )}
           >
@@ -85,7 +125,10 @@ export function FirmwareCampaignCard({ campaign }: FirmwareCampaignCardProps) {
         </div>
         <span
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-widest',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             STATUS_LABEL_TONE[campaign.status],
           )}
         >
@@ -101,21 +144,39 @@ export function FirmwareCampaignCard({ campaign }: FirmwareCampaignCardProps) {
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
           <span
             className={cm.cn(
-              'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('firmwareCampaignCard.rollout', {}, { defaultValue: 'Rollout' })}
           </span>
-          <span className={cm.cn('text-sm font-extrabold font-mono tabular-nums text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+            )}
+          >
             {completion}%
           </span>
         </div>
         <div
-          className={cm.cn('mt-2 h-1.5 rounded-full bg-surface-container overflow-hidden')}
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.h(1.5),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
+          )}
           aria-hidden="true"
         >
           <div
-            className={cm.cn('h-full rounded-full transition-all')}
+            className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
             style={{
               width: `${Math.min(100, Math.max(2, completion))}%`,
               background:
@@ -124,7 +185,13 @@ export function FirmwareCampaignCard({ campaign }: FirmwareCampaignCardProps) {
           />
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 2))}>
-          <span className={cm.cn('text-[10px] text-on-surface-variant font-mono')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
+            )}
+          >
             {t(
               'firmwareCampaignCard.completedRatio',
               { done: campaign.completed_devices, total: campaign.total_devices },
@@ -132,7 +199,14 @@ export function FirmwareCampaignCard({ campaign }: FirmwareCampaignCardProps) {
             )}
           </span>
           {failurePct > 0 && (
-            <span className={cm.cn('text-[10px] font-bold text-error tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textColor('error'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'firmwareCampaignCard.failedPct',
                 { pct: failurePct },

@@ -97,7 +97,9 @@ export function PublicMap() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface text-on-surface antialiased',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <header
@@ -105,7 +107,14 @@ export function PublicMap() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          "sticky top-0 z-40 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/30 font-['Inter']",
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 85),
+          cm.backdropBlur('xl'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.fontFamily('Inter'),
         )}
       >
         <Link
@@ -124,7 +133,15 @@ export function PublicMap() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md hover:scale-[1.02] active:scale-[0.98] transition-transform',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('transform'),
             )}
           >
             {t('publicMap.cta', {}, { defaultValue: 'Make your own map' })}
@@ -138,7 +155,9 @@ export function PublicMap() {
           cm.sp('px', 8),
           cm.sp('py', 8),
           cm.stack(6),
-          'max-w-6xl w-full mx-auto',
+          cm.maxW('6xl'),
+          cm.w('full'),
+          cm.sp('mx', 'auto'),
         )}
       >
         {loading ? (
@@ -150,7 +169,11 @@ export function PublicMap() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-error-container/30 text-on-error-container border border-error/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('error-container', 30),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error || t('publicMap.notFound', {}, { defaultValue: 'Map not found.' })}
@@ -159,28 +182,42 @@ export function PublicMap() {
           <>
             <div className={cm.stack(1)}>
               <span
-                className={cm.cn('text-[10px] uppercase tracking-widest font-bold text-primary')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                )}
               >
                 {t('publicMap.eyebrow', {}, { defaultValue: 'Shared map · read-only' })}
               </span>
               <h1
                 className={cm.cn(
                   cm.textSize('4xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
                 data-mol-id="public-map-title"
               >
                 {map.title}
               </h1>
               {map.description && (
-                <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
                   {map.description}
                 </p>
               )}
             </div>
             <section
               className={cm.cn(
-                'relative overflow-hidden rounded-[2rem] bg-surface-container-low border border-outline-variant/30 shadow-sm',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
               style={{
                 backgroundImage:
@@ -191,7 +228,7 @@ export function PublicMap() {
             >
               <svg
                 viewBox="0 0 720 480"
-                className={cm.cn(cm.w('full'), 'block h-[520px]')}
+                className={cm.cn(cm.w('full'), cm.display('block'), cm.h({ px: 520 }))}
                 data-mol-id="public-map-canvas"
               >
                 <g

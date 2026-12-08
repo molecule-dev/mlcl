@@ -31,30 +31,63 @@ export function CourseHeroBanner(props: CourseHeroBannerProps) {
     <section
       className={cm.cn(
         cm.sp('p', 10),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-white shadow-[0px_12px_32px_rgba(75,8,201,0.2)]',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('white'),
+        cm.shadow({ x: 0, y: 12, blur: 32, color: { rgb: [75, 8, 201], alpha: 0.2 } }),
       )}
       data-mol-id="course-hero-banner"
     >
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-80 h-80 bg-surface/10 rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(80),
+          cm.h(80),
+          cm.bgColor('surface', 10),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       ></div>
       <div
         className={cm.cn(
-          'absolute -top-40 -left-40 w-96 h-96 bg-secondary-fixed/20 rounded-full blur-3xl pointer-events-none mix-blend-overlay',
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('left', -40),
+          cm.w(96),
+          cm.h(96),
+          cm.bgColor('secondary-fixed', 20),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+          cm.mixBlend('overlay'),
         )}
       ></div>
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center', gap: 8 }),
-          'relative z-10 flex-wrap',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flexWrap('wrap'),
         )}
       >
         <div className={cm.maxW('xl')}>
           {props.eyebrow && (
             <p
-              className={cm.cn('text-[11px] font-black uppercase tracking-widest opacity-80 mb-3')}
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
+                cm.sp('mb', 3),
+              )}
             >
               {props.eyebrow}
             </p>
@@ -62,7 +95,12 @@ export function CourseHeroBanner(props: CourseHeroBannerProps) {
           <h1
             className={cm.cn(
               cm.sp('mb', 4),
-              'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95]',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.when({ from: 'lg' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.lineHeight({ ratio: 0.95 }),
             )}
           >
             {props.title}
@@ -72,7 +110,9 @@ export function CourseHeroBanner(props: CourseHeroBannerProps) {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.sp('mb', 8),
-                'opacity-90 leading-relaxed max-w-lg',
+                cm.opacity(90),
+                cm.lineHeight('relaxed'),
+                cm.maxW('lg'),
               )}
             >
               {props.subtitle}
@@ -84,12 +124,26 @@ export function CourseHeroBanner(props: CourseHeroBannerProps) {
               onClick={props.ctaOnClick}
               disabled={props.ctaDisabled}
               data-mol-id="course-hero-cta"
-              className={
-                'inline-flex items-center gap-2 bg-surface text-primary px-7 py-3 rounded-xl font-bold text-sm shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-transform disabled:opacity-60'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.sp('px', 7),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textSize('sm'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(60),
+              )}
             >
               {props.ctaLabel}
-              <span className={cm.cn('material-symbols-outlined text-[1.1rem]')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ rem: 1.1 }))}>
                 arrow_forward
               </span>
             </button>
@@ -98,26 +152,52 @@ export function CourseHeroBanner(props: CourseHeroBannerProps) {
             <Link
               to={props.ctaTo}
               data-mol-id="course-hero-cta"
-              className={
-                'inline-flex items-center gap-2 bg-surface text-primary px-7 py-3 rounded-xl font-bold text-sm shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-transform'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.sp('px', 7),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textSize('sm'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.transition('transform'),
+              )}
             >
               {props.ctaLabel}
-              <span className={cm.cn('material-symbols-outlined text-[1.1rem]')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ rem: 1.1 }))}>
                 arrow_forward
               </span>
             </Link>
           )}
         </div>
         {props.icon && (
-          <div className={cm.cn('hidden lg:block relative')}>
+          <div
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('block'),
+              cm.position('relative'),
+            )}
+          >
             <div
               className={cm.cn(
-                'w-32 h-32 rounded-full bg-surface/15 backdrop-blur-md flex items-center justify-center',
+                cm.w(32),
+                cm.h(32),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[64px] text-white')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 64 }), cm.textColor('white'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
@@ -126,7 +206,19 @@ export function CourseHeroBanner(props: CourseHeroBannerProps) {
             </div>
             <span
               className={cm.cn(
-                'absolute -bottom-2 -right-2 bg-secondary-container text-on-secondary-container px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg',
+                cm.position('absolute'),
+                cm.offset('bottom', -2),
+                cm.offset('right', -2),
+                cm.bgColor('secondary-container'),
+                cm.textColor('on-secondary-container'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.shadow('lg'),
               )}
             >
               {t(

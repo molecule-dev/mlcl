@@ -205,23 +205,47 @@ export function Rules() {
           disabled={busy}
           data-mol-id="publish-rule"
           className={cm.cn(
-            'bg-gradient-to-br from-primary to-primary-container text-white font-bold text-xs uppercase tracking-wide px-4 py-2 rounded-lg hover:shadow-md transition-shadow disabled:opacity-60',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
+            cm.fontWeight('bold'),
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('shadow'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {t('rules.publish', {}, { defaultValue: 'Publish rule' })}
         </button>
       }
     >
-      <header className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'gap-4 flex-wrap')}>
+      <header
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'start' }),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div>
           <h1
             className={cm.cn(
-              'text-4xl font-bold tracking-tight font-headline text-on-surface mb-2',
+              cm.textSize('4xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 2),
             )}
           >
             {t('rules.heading', {}, { defaultValue: 'Moderation rules' })}
           </h1>
-          <p className={cm.cn('text-on-surface-variant')}>
+          <p className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'rules.subheading',
               {},
@@ -239,7 +263,12 @@ export function Rules() {
           role="alert"
           className={cm.cn(
             cm.accentCard({ tone: 'error' }),
-            'rounded-lg bg-error-light pr-4 py-3 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -250,7 +279,12 @@ export function Rules() {
           role="status"
           className={cm.cn(
             cm.accentCard({ tone: 'success' }),
-            'rounded-lg bg-success-light pr-4 py-3 text-sm text-success',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('success'),
           )}
         >
           {feedback}
@@ -260,19 +294,34 @@ export function Rules() {
       <section
         className={cm.cn(
           cm.grid({ cols: 12, gap: 6 }),
-          'rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
-            'col-span-12 lg:col-span-8 p-6 space-y-6 border-r border-surface-container',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.sp('p', 6),
+            cm.spaceBetween(6, 'vertical'),
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('surface-container'),
           )}
         >
           <div>
             <label
               htmlFor="rule-name"
               className={cm.cn(
-                'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
+                cm.sp('mb', 2),
               )}
             >
               {t('rules.builder.name', {}, { defaultValue: 'Rule name' })}
@@ -284,7 +333,19 @@ export function Rules() {
               value={name}
               onChange={(event) => setName(event.target.value)}
               className={cm.cn(
-                'w-full bg-surface-container-low border-0 border-b-2 border-transparent focus:border-primary focus:outline-none text-on-surface text-base px-4 py-3 rounded-lg transition-colors',
+                cm.w('full'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.borderWidth(2, 'bottom'),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.textColor('on-surface'),
+                cm.textSize('base'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.cornerRadius('lg'),
+                cm.transition('colors'),
               )}
             />
           </div>
@@ -293,7 +354,14 @@ export function Rules() {
             <label
               htmlFor="rule-verdict"
               className={cm.cn(
-                'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
+                cm.sp('mb', 2),
               )}
             >
               {t('rules.builder.verdict', {}, { defaultValue: 'Apply verdict' })}
@@ -303,7 +371,16 @@ export function Rules() {
               value={verdict}
               onChange={(event) => setVerdict(event.target.value as ApiRule['action'])}
               className={cm.cn(
-                'w-full bg-surface-container-low border border-surface-container rounded-lg px-3 py-2.5 text-sm focus:border-primary focus:outline-none',
+                cm.w('full'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container'),
+                cm.cornerRadius('lg'),
+                cm.sp('px', 3),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             >
               <option value="auto_approve">
@@ -324,20 +401,32 @@ export function Rules() {
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-3',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
+                cm.sp('mb', 3),
               )}
             >
               {t('rules.builder.conditions', {}, { defaultValue: 'When all of these are true' })}
             </p>
-            <ol className={cm.cn('space-y-3')}>
+            <ol className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {conditions.map((condition, idx) => (
                 <li
                   key={condition.id}
                   className={cm.cn(
-                    'rounded-lg border border-surface-container bg-surface-container-low/50 p-3',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface-container'),
+                    cm.bgColor('surface-container-low', 50),
+                    cm.sp('p', 3),
                   )}
                 >
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 flex-wrap')}>
+                  <div
+                    className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexWrap('wrap'))}
+                  >
                     {idx > 0 && (
                       <select
                         aria-label={t('rules.builder.connector', {}, { defaultValue: 'Connector' })}
@@ -348,7 +437,17 @@ export function Rules() {
                           })
                         }
                         className={cm.cn(
-                          'bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wide rounded-md px-2 py-1 border-0 focus:outline-none',
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wide'),
+                          cm.cornerRadius('md'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 1),
+                          cm.borderWidth(0),
+                          cm.when({ on: 'focus' }).outline('none'),
                         )}
                       >
                         <option>AND</option>
@@ -363,7 +462,17 @@ export function Rules() {
                         updateCondition(condition.id, { field: event.target.value })
                       }
                       className={cm.cn(
-                        'font-mono text-[13px] bg-surface border border-surface-container rounded-md px-2 py-1.5 min-w-[180px] focus:border-primary focus:outline-none',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 13 }),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('surface-container'),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1.5),
+                        cm.minW({ px: 180 }),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).outline('none'),
                       )}
                     />
                     <select
@@ -373,7 +482,15 @@ export function Rules() {
                         updateCondition(condition.id, { operator: event.target.value })
                       }
                       className={cm.cn(
-                        'bg-surface border border-surface-container rounded-md px-2 py-1.5 text-sm focus:border-primary focus:outline-none',
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('surface-container'),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1.5),
+                        cm.textSize('sm'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).outline('none'),
                       )}
                     >
                       <option value="eq">=</option>
@@ -393,14 +510,28 @@ export function Rules() {
                         updateCondition(condition.id, { value: event.target.value })
                       }
                       className={cm.cn(
-                        'font-mono text-[13px] bg-surface border border-surface-container rounded-md px-2 py-1.5 min-w-[120px] focus:border-primary focus:outline-none',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 13 }),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('surface-container'),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1.5),
+                        cm.minW({ px: 120 }),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).outline('none'),
                       )}
                     />
                     <button
                       type="button"
                       onClick={() => removeCondition(condition.id)}
                       className={cm.cn(
-                        'ml-auto text-on-surface-variant hover:text-error transition-colors p-1',
+                        cm.sp('ml', 'auto'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.transition('colors'),
+                        cm.sp('p', 1),
                       )}
                       aria-label={t(
                         'rules.builder.remove',
@@ -410,7 +541,7 @@ export function Rules() {
                     >
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-[18px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       >
                         close
                       </span>
@@ -423,10 +554,19 @@ export function Rules() {
               type="button"
               onClick={addCondition}
               className={cm.cn(
-                'mt-3 inline-flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider hover:underline',
+                cm.sp('mt', 3),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[18px]')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                 add
               </span>
               {t('rules.builder.addCondition', {}, { defaultValue: 'Add condition' })}
@@ -435,20 +575,51 @@ export function Rules() {
         </div>
 
         <aside
-          className={cm.cn('col-span-12 lg:col-span-4 p-6 space-y-4 bg-surface-container-low/40')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.sp('p', 6),
+            cm.spaceBetween(4, 'vertical'),
+            cm.bgColor('surface-container-low', 40),
+          )}
         >
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {t('rules.preview.title', {}, { defaultValue: 'Preview matches' })}
           </p>
-          <div className={cm.cn('rounded-lg bg-surface-container-lowest p-4 text-sm')}>
-            <p className={cm.cn('text-3xl font-extrabold text-primary tabular-nums')}>
+          <div
+            className={cm.cn(
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 4),
+              cm.textSize('sm'),
+            )}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('primary'),
+                cm.tabularNumbers,
+              )}
+            >
               {rules?.length ?? 0}
             </p>
-            <p className={cm.cn('text-xs text-on-surface-variant mt-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {t(
                 'rules.preview.body',
                 {},
@@ -463,15 +634,38 @@ export function Rules() {
             onClick={testRule}
             disabled={busy}
             className={cm.cn(
-              'w-full inline-flex items-center justify-center gap-2 border border-primary text-primary font-bold text-sm uppercase tracking-wider px-4 py-3 rounded-lg hover:bg-primary/5 transition-colors disabled:opacity-60',
+              cm.w('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(2),
+              cm.borderWidth(),
+              cm.borderColor('primary'),
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('primary', 5),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[18px]')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
               science
             </span>
             {t('rules.preview.run', {}, { defaultValue: 'Test against last 24h' })}
           </button>
-          <p className={cm.cn('text-[11px] text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'rules.preview.help',
               {},
@@ -485,23 +679,56 @@ export function Rules() {
       </section>
 
       <section
-        className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
       >
-        <header className={cm.cn('px-6 py-4 border-b border-surface-container')}>
+        <header
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container'),
+          )}
+        >
           <h2
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {t('rules.list.heading', {}, { defaultValue: 'Live rules' })}
           </h2>
         </header>
         {rules === null ? (
-          <p className={cm.cn('px-6 py-12 text-center text-sm text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('px', 6),
+              cm.sp('py', 12),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('rules.list.loading', {}, { defaultValue: 'Loading rules…' })}
           </p>
         ) : rules.length === 0 ? (
-          <p className={cm.cn('px-6 py-12 text-center text-sm text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('px', 6),
+              cm.sp('py', 12),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'rules.list.empty',
               {},
@@ -509,22 +736,46 @@ export function Rules() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-surface-container')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
             {rules.map((rule) => {
               const meta = ACTION_TO_VERDICT[rule.action]
               return (
                 <li
                   key={rule.id}
                   data-mol-id={`rule-card-${rule.id}`}
-                  className={cm.cn('p-6 flex items-center gap-4 flex-wrap')}
+                  className={cm.cn(
+                    cm.sp('p', 6),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(4),
+                    cm.flexWrap('wrap'),
+                  )}
                 >
-                  <div className={cm.cn('flex-1 min-w-[260px]')}>
-                    <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3 flex-wrap')}>
-                      <h3 className={cm.cn('text-base font-bold text-on-surface')}>{rule.name}</h3>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW({ px: 260 }))}>
+                    <div
+                      className={cm.cn(
+                        cm.flex({ align: 'center' }),
+                        cm.gap(3),
+                        cm.flexWrap('wrap'),
+                      )}
+                    >
+                      <h3
+                        className={cm.cn(
+                          cm.textSize('base'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
+                        {rule.name}
+                      </h3>
                       <VerdictBadge verdict={meta.verdict} />
                       <span
                         className={cm.cn(
-                          'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {rule.kind.replace('_', ' ')}
@@ -532,24 +783,43 @@ export function Rules() {
                       {!rule.enabled && (
                         <span
                           className={cm.cn(
-                            'text-[10px] font-bold uppercase tracking-widest text-warning bg-warning-light px-2 py-0.5 rounded-full',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('warning'),
+                            cm.bgColor('warning-light'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
                           )}
                         >
                           {t('status.paused', {}, { defaultValue: 'Paused' })}
                         </span>
                       )}
                     </div>
-                    <p className={cm.cn('text-sm text-on-surface-variant mt-1 font-mono')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mt', 1),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {rule.description ?? rule.pattern_or_threshold}
                     </p>
                   </div>
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1))}>
                     <button
                       type="button"
                       onClick={() => toggleRuleEnabled(rule)}
                       disabled={busy}
                       className={cm.cn(
-                        'text-on-surface-variant hover:text-primary p-2 transition-colors disabled:opacity-50',
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.sp('p', 2),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       aria-label={t('rules.list.toggle', {}, { defaultValue: 'Toggle rule' })}
                       title={
@@ -560,7 +830,7 @@ export function Rules() {
                     >
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-[20px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                       >
                         {rule.enabled ? 'pause_circle' : 'play_circle'}
                       </span>
@@ -578,10 +848,19 @@ export function Rules() {
                       disabled={busy}
                       data-mol-id="delete-rule"
                       className={cm.cn(
-                        'p-2 transition-colors disabled:opacity-50',
+                        cm.sp('p', 2),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                         pendingDeleteId === rule.id
-                          ? 'bg-error-light text-error rounded-full'
-                          : 'text-on-surface-variant hover:text-error',
+                          ? cm.cn(
+                              cm.bgColor('error-light'),
+                              cm.textColor('error'),
+                              cm.cornerRadius('full'),
+                            )
+                          : cm.cn(
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).textColor('error'),
+                            ),
                       )}
                       aria-label={
                         pendingDeleteId === rule.id
@@ -604,7 +883,7 @@ export function Rules() {
                     >
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-[20px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                       >
                         {pendingDeleteId === rule.id ? 'delete_forever' : 'delete'}
                       </span>

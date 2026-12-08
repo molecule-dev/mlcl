@@ -70,26 +70,53 @@ export function Albums() {
   const totalPhotos = (albums ?? []).reduce((sum, a) => sum + (a.photo_count ?? 0), 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' }),
         )}
       >
         <div>
-          <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('albums.eyebrow', {}, { defaultValue: 'Sequenced & curated' })}
           </p>
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight leading-[1.05] md:text-5xl mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.sp('mt', 1),
             )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t('albums.heading', {}, { defaultValue: 'Albums' })}
           </h1>
-          <p className={'text-base text-on-surface-variant max-w-xl mt-2'}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+              cm.sp('mt', 2),
+            )}
+          >
             {t(
               'albums.subheading',
               {},
@@ -108,10 +135,18 @@ export function Albums() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 5),
-              'py-3 rounded-full font-bold text-sm bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow',
+              cm.sp('py', 3),
+              cm.cornerRadius('full'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.shadow(),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('albums.newAlbum', {}, { defaultValue: 'New album' })}
@@ -121,10 +156,18 @@ export function Albums() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 5),
-              'py-3 rounded-full font-bold text-sm border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+              cm.sp('py', 3),
+              cm.cornerRadius('full'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               cloud_upload
             </span>
             {t('common.upload', {}, { defaultValue: 'Upload' })}
@@ -134,7 +177,13 @@ export function Albums() {
 
       {/* Stacks below sm: the 10px tracking-widest stat labels clip inside
           3-across cards at 390px. */}
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <Stat
           label={t('albums.statAlbums', {}, { defaultValue: 'Albums' })}
           value={(albums?.length ?? 0).toString()}
@@ -150,14 +199,24 @@ export function Albums() {
       </section>
 
       {error && (
-        <p className={'text-sm text-error'} role="alert" data-testid="albums-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          role="alert"
+          data-testid="albums-error"
+        >
           {error}
         </p>
       )}
 
       {albums === null ? (
         <p
-          className={'text-sm text-on-surface-variant italic py-12 text-center'}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.italic,
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           data-testid="albums-loading"
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -175,7 +234,16 @@ export function Albums() {
 
       {showNew && (
         <div
-          className={'fixed inset-0 z-50 bg-foreground/50 flex items-center justify-center p-4'}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.bgColor('foreground', 50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="albums-new-title"
@@ -185,18 +253,33 @@ export function Albums() {
             onSubmit={submit}
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-2xl w-full max-w-lg space-y-4',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('2xl'),
+              cm.w('full'),
+              cm.maxW('lg'),
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
             <div>
               <h2
                 id="albums-new-title"
-                className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               >
                 {t('albums.newDialog.heading', {}, { defaultValue: 'Start a new album' })}
               </h2>
-              <p className={'text-sm text-on-surface-variant mt-1'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'albums.newDialog.subheading',
                   {},
@@ -207,8 +290,18 @@ export function Albums() {
                 )}
               </p>
             </div>
-            <label className="block">
-              <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+            <label className={cm.display('block')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.display('block'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
+                )}
+              >
                 {t('form.title', {}, { defaultValue: 'Title' })}
               </span>
               <input
@@ -220,12 +313,31 @@ export function Albums() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
-            <label className="block">
-              <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+            <label className={cm.display('block')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.display('block'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
+                )}
+              >
                 {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
               </span>
               <textarea
@@ -236,12 +348,32 @@ export function Albums() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors resize-none',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
+                  cm.transition('colors'),
+                  cm.resize('none'),
                 )}
               />
             </label>
             <div>
-              <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.display('block'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
+                )}
+              >
                 {t('albums.newDialog.visibilityLabel', {}, { defaultValue: 'Visibility' })}
               </span>
               <div
@@ -265,10 +397,21 @@ export function Albums() {
                       data-testid={`albums-new-visibility-${v}`}
                       className={cm.cn(
                         cm.sp('px', 4),
-                        'py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-colors',
+                        cm.sp('py', 2),
+                        cm.cornerRadius('full'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.transition('colors'),
                         isActive
-                          ? 'bg-primary text-on-primary shadow'
-                          : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow())
+                          : cm.cn(
+                              cm.bgColor('surface-container-lowest'),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                              cm.when({ on: 'hover' }).textColor('on-surface'),
+                            ),
                       )}
                     >
                       {t(`albums.visibility.${v}`, {}, { defaultValue: v })}
@@ -278,7 +421,11 @@ export function Albums() {
               </div>
             </div>
             {createError && (
-              <p className={'text-sm text-error'} role="alert" data-testid="albums-new-error">
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+                role="alert"
+                data-testid="albums-new-error"
+              >
                 {createError}
               </p>
             )}
@@ -292,7 +439,15 @@ export function Albums() {
                 disabled={creating}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'py-2 rounded-full font-bold text-sm border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -303,7 +458,16 @@ export function Albums() {
                 data-testid="albums-new-submit"
                 className={cm.cn(
                   cm.sp('px', 5),
-                  'py-2 rounded-full font-bold text-sm bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
               >
                 {creating
@@ -323,13 +487,23 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div
       className={cm.cn(
-        'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.sp('p', 5),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
         cm.accentCard({ tone: 'primary' }),
       )}
     >
       <p className={cm.accentCardLabel({ tone: 'primary' })}>{label}</p>
       <p
-        className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight tabular-nums mt-1')}
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+          cm.sp('mt', 1),
+        )}
         style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
       >
         {value}

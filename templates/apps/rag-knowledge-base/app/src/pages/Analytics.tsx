@@ -83,7 +83,7 @@ export function Analytics() {
     return (
       <p
         data-testid="analytics-loading"
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
       >
         {t('analytics.loading', {}, { defaultValue: 'Loading analytics\u2026' })}
       </p>
@@ -97,15 +97,27 @@ export function Analytics() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('status.last30Days', {}, { defaultValue: 'Last 30 days' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('analytics.heading', {}, { defaultValue: 'Retrieval analytics' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'analytics.subheading',
             {},
@@ -118,7 +130,7 @@ export function Analytics() {
         {error ? (
           <p
             data-testid="analytics-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
@@ -126,7 +138,12 @@ export function Analytics() {
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <EngramHeroCard
           questionsAnswered={view.questions_today}
@@ -134,7 +151,12 @@ export function Analytics() {
           avgRelevance={view.avg_relevance_pct}
           history={view.history_7d}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:col-span-4')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.when({ from: 'lg' }).columnSpan(4),
+          )}
+        >
           <EngramMetricTile
             label={t('analytics.metric.totalQueries', {}, { defaultValue: 'Total queries' })}
             value={view.total_queries_30d.toLocaleString()}
@@ -150,7 +172,13 @@ export function Analytics() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <EngramMetricTile
           label={t('analytics.metric.relevance', {}, { defaultValue: 'Avg relevance' })}
           value={`${view.avg_relevance_pct.toFixed(1)}%`}
@@ -183,22 +211,35 @@ export function Analytics() {
         />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         <div
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'md' }),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('analytics.topDocs.heading', {}, { defaultValue: 'Top cited documents' })}
             </h2>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -208,7 +249,7 @@ export function Analytics() {
           {view.top_docs.length === 0 ? (
             <p
               data-testid="analytics-topdocs-empty"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t(
                 'analytics.topDocs.empty',
@@ -230,22 +271,37 @@ export function Analytics() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.textSize('xs'),
-                      'tabular-nums font-bold rounded-full text-on-primary-container bg-primary-container shrink-0',
+                      cm.tabularNumbers,
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-primary-container'),
+                      cm.bgColor('primary-container'),
+                      cm.flexShrink(0),
                     )}
                     style={{ width: 24, height: 24 }}
                   >
                     {i + 1}
                   </span>
-                  <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+                  <div
+                    className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}
+                  >
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'font-semibold text-on-surface line-clamp-1',
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.lineClamp(1),
                       )}
                     >
                       {d.title}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {t(
                         'analytics.topDocs.citations',
                         { count: d.citation_count },
@@ -264,17 +320,24 @@ export function Analytics() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'md' }),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('analytics.topQueries.heading', {}, { defaultValue: 'Most asked questions' })}
             </h2>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -284,7 +347,7 @@ export function Analytics() {
           {view.top_queries.length === 0 ? (
             <p
               data-testid="analytics-topqueries-empty"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t(
                 'analytics.topQueries.empty',
@@ -303,22 +366,37 @@ export function Analytics() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.textSize('xs'),
-                      'tabular-nums font-bold rounded-full text-on-primary-container bg-primary-container shrink-0',
+                      cm.tabularNumbers,
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-primary-container'),
+                      cm.bgColor('primary-container'),
+                      cm.flexShrink(0),
                     )}
                     style={{ width: 24, height: 24 }}
                   >
                     {i + 1}
                   </span>
-                  <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+                  <div
+                    className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}
+                  >
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'font-semibold text-on-surface line-clamp-1',
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.lineClamp(1),
                       )}
                     >
                       {q.question}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {t(
                         'analytics.topQueries.askedTimes',
                         { count: q.count },

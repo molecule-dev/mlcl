@@ -61,7 +61,7 @@ export function Notifications() {
           cm.flex1,
           cm.mxAuto,
           cm.w('full'),
-          'max-w-3xl',
+          cm.maxW('3xl'),
           cm.sp('px', 6),
           cm.sp('py', 8),
         )}
@@ -85,8 +85,11 @@ export function Notifications() {
                 data-mol-id="notification-item"
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-md border border-outline bg-elevated',
-                  n.read ? 'opacity-60' : '',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  'bg-elevated',
+                  n.read ? cm.opacity(60) : '',
                 )}
               >
                 <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }))}>
@@ -99,7 +102,7 @@ export function Notifications() {
                       type="button"
                       data-mol-id="notification-mark-read"
                       onClick={() => markRead(n.id)}
-                      className={cm.cn('text-xs', cm.textMuted)}
+                      className={cm.cn(cm.textSize('xs'), cm.textMuted)}
                     >
                       {t('common.markRead', {}, { defaultValue: 'Mark read' })}
                     </button>

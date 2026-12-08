@@ -65,7 +65,8 @@ export function Watchlist() {
         cm.sp('py', 8),
         cm.maxW('7xl'),
         cm.mxAuto,
-        'lg:px-10 space-y-6',
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.spaceBetween(6, 'vertical'),
       )}
     >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -78,7 +79,9 @@ export function Watchlist() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('watchlist.addCta', {}, { defaultValue: 'Browse markets' })}
@@ -86,13 +89,13 @@ export function Watchlist() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : rows.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'watchlist.empty',
             {},
@@ -100,48 +103,56 @@ export function Watchlist() {
           )}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
           {/* Wide row table: scroll horizontally on small screens. */}
-          <div className="overflow-x-auto">
-            <table className={cm.cn('w-full')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'))}>
               <thead
                 className={cm.cn(
-                  'bg-surface-container',
+                  cm.bgColor('surface-container'),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <tr>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('watchlist.col.coin', {}, { defaultValue: 'Coin' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('form.price', {}, { defaultValue: 'Price' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('watchlist.col.change24h', {}, { defaultValue: '24h' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('watchlist.col.marketCap', {}, { defaultValue: 'Mkt cap' })}
                   </th>
                   <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {rows.map((r) => (
-                  <tr key={r.symbol} className={cm.cn('hover:bg-surface-container')}>
+                  <tr
+                    key={r.symbol}
+                    className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
+                  >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <Link
                         to={`/coin/${r.symbol}`}
-                        className={cm.cn(cm.fontWeight('semibold'), 'hover:underline')}
+                        className={cm.cn(
+                          cm.fontWeight('semibold'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                        )}
                       >
                         {r.name}{' '}
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant',
-                            'uppercase ml-1',
+                            cm.textColor('on-surface-variant'),
+                            cm.textTransform('uppercase'),
+                            cm.sp('ml', 1),
                           )}
                         >
                           {r.symbol}
@@ -149,7 +160,12 @@ export function Watchlist() {
                       </Link>
                     </td>
                     <td
-                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right tabular-nums')}
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {fmtUsd(r.price_usd, priceFractionDigits(r.price_usd))}
                     </td>
@@ -157,7 +173,8 @@ export function Watchlist() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                         deltaClass(r.change_24h_pct),
                       )}
@@ -168,13 +185,14 @@ export function Watchlist() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right tabular-nums',
-                        'text-on-surface-variant',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {fmtUsd(r.market_cap_usd)}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       <button
                         type="button"
                         data-testid={`watchlist-remove-${r.symbol.toLowerCase()}`}
@@ -185,7 +203,9 @@ export function Watchlist() {
                           cm.sp('py', 2),
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'text-error hover:underline rounded-md',
+                          cm.textColor('error'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                          cm.cornerRadius('md'),
                         )}
                       >
                         {t('common.remove', {}, { defaultValue: 'Remove' })}

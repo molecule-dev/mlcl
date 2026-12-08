@@ -23,10 +23,13 @@ export function LineBadge({ line, size = 'md' }: { line: LineBadgeLine; size?: '
     <span
       data-mol-id={`line-badge-${line.code}`}
       className={cm.cn(
-        'inline-flex items-center',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
         cm.fontWeight('bold'),
         cm.roundedFull,
-        'text-white tabular-nums tracking-tight',
+        cm.textColor('white'),
+        cm.tabularNumbers,
+        cm.letterSpacing('tight'),
         size === 'sm' ? cm.textSize('xs') : cm.textSize('sm'),
         size === 'sm' ? cm.sp('px', 2) : cm.sp('px', 3),
         size === 'sm' ? cm.sp('py', 0.5) : cm.sp('py', 1),
@@ -41,7 +44,7 @@ export function LineBadge({ line, size = 'md' }: { line: LineBadgeLine; size?: '
         {kindIcon}
       </span>
       {line.code}
-      <span className="sr-only">
+      <span className={cm.srOnly}>
         {line.name
           ? t('lineBadge.suffix', { name: line.name }, { defaultValue: '— {{name}}' })
           : ''}

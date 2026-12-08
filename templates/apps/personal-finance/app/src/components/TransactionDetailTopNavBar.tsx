@@ -33,16 +33,25 @@ function TransactionDetailTopNavBar() {
           cm.sp('px', 8),
           cm.sp('py', 4),
           cm.w('full'),
-          'sticky top-0 z-40 bg-surface/80 backdrop-blur-xl',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('xl'),
         )}
       >
         <div></div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'relative')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.position('relative'))}>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               search
@@ -55,7 +64,11 @@ function TransactionDetailTopNavBar() {
                 cm.textSize('sm'),
                 cm.roundedFull,
                 cm.w(64),
-                'bg-surface-container-low border-none font-label focus:ring-1 focus:ring-primary',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.fontFamily('label'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
               placeholder={t(
                 'topNav.searchPlaceholder',
@@ -72,14 +85,19 @@ function TransactionDetailTopNavBar() {
             />
           </div>
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'text-foreground-secondary')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'md' }),
+              cm.textColor('foreground-secondary'),
+            )}
           >
-            <div className={cm.cn('relative')} ref={notificationsRef}>
+            <div className={cm.cn(cm.position('relative'))} ref={notificationsRef}>
               <button
                 className={cm.cn(
                   cm.sp('p', 2),
                   cm.roundedFull,
-                  'text-foreground-secondary hover:opacity-70 transition-opacity',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).opacity(70),
+                  cm.transition('opacity'),
                 )}
                 data-icon="notifications"
                 onClick={() => setNotificationsOpen((o) => !o)}
@@ -92,13 +110,26 @@ function TransactionDetailTopNavBar() {
                     cm.sp('mt', 2),
                     cm.w(64),
                     cm.sp('p', 4),
-                    'absolute right-0 bg-surface rounded-md shadow-lg z-50 border border-border',
+                    cm.position('absolute'),
+                    cm.offset('right', 0),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('md'),
+                    cm.shadow('lg'),
+                    cm.zIndex(50),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
                   )}
                 >
-                  <div className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 2), 'text-foreground')}>
+                  <div
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.sp('mb', 2),
+                      cm.textColor('foreground'),
+                    )}
+                  >
                     {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
                   </div>
-                  <div className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                  <div className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                     {t('notifications.empty', {}, { defaultValue: 'No new notifications' })}
                   </div>
                 </div>

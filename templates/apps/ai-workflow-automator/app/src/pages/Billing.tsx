@@ -153,7 +153,16 @@ export function Billing() {
       {/* Current plan banner */}
       <div
         data-mol-id="billing-plan-card"
-        className={'rounded-2xl p-6 md:p-8 mb-8 relative overflow-hidden text-white shadow-xl'}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 6),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.sp('mb', 8),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.textColor('white'),
+          cm.shadow('xl'),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-node-trigger) 0%, var(--color-node-condition) 100%)',
@@ -161,27 +170,57 @@ export function Billing() {
         }}
       >
         <div
-          className={
-            'absolute -right-16 -bottom-16 w-72 h-72 rounded-full blur-3xl pointer-events-none'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
+          )}
           style={{ background: 'color-mix(in srgb, white 18%, transparent)' }}
           aria-hidden
         />
-        <div className={'relative z-10 flex flex-wrap gap-6 items-end justify-between'}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.gap(6),
+            cm.alignItems('end'),
+            cm.justifyContent('between'),
+          )}
+        >
           <div>
             <div
-              className={'text-xs font-bold uppercase tracking-widest mb-2'}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'color-mix(in srgb, var(--color-sidebar-text) 90%, transparent)' }}
             >
               {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
             </div>
             <div
-              className={'text-4xl md:text-5xl font-extrabold tracking-tight'}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               data-mol-id="billing-plan-name"
             >
               {planName}
             </div>
-            <p className={'mt-2 text-sm opacity-90 max-w-md'}>{planNote}</p>
+            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.opacity(90), cm.maxW('md'))}>
+              {planNote}
+            </p>
           </div>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <Link
@@ -192,7 +231,10 @@ export function Billing() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full backdrop-blur-md transition-colors hover:bg-surface/30',
+                cm.cornerRadius('full'),
+                cm.backdropBlur('md'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface', 30),
               )}
               style={{ background: 'color-mix(in srgb, white 20%, transparent)', color: 'white' }}
             >
@@ -218,7 +260,8 @@ export function Billing() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                 )}
                 style={{
                   background: 'var(--color-on-primary)',
@@ -234,7 +277,8 @@ export function Billing() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
               )}
               style={{ background: 'var(--color-on-primary)', color: 'var(--color-accent-violet)' }}
             >
@@ -247,7 +291,7 @@ export function Billing() {
       {feedback && (
         <div
           data-mol-id="billing-feedback"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 6), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 6), cm.textSize('sm'), cm.cornerRadius('xl'))}
           role="status"
           style={{
             background:
@@ -265,7 +309,15 @@ export function Billing() {
       )}
 
       {/* Usage stats */}
-      <div className={'grid gap-4 grid-cols-1 md:grid-cols-3 mb-8'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.sp('mb', 8),
+        )}
+      >
         <WorkflowStatCard
           label={t('billing.runsLabel', {}, { defaultValue: 'Runs in last 24h' })}
           value={runsToday.toLocaleString()}
@@ -297,13 +349,19 @@ export function Billing() {
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
         )}
       >
         {t('billing.tiersTitle', {}, { defaultValue: 'Plans' })}
       </h2>
       <div
-        className={cm.cn(cm.sp('p', 6), cm.sp('mb', 6), 'rounded-2xl bg-surface shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.sp('mb', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.shadow('sm'),
+        )}
         style={{ border: '1px solid var(--color-border)' }}
       >
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mb', 4))}>
@@ -325,7 +383,11 @@ export function Billing() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full text-white shadow-md self-start inline-flex',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.alignSelf('start'),
+            cm.display('inline-flex'),
           )}
           style={{
             background:
@@ -333,7 +395,7 @@ export function Billing() {
             boxShadow: '0 4px 12px color-mix(in srgb, var(--color-node-trigger) 30%, transparent)',
           }}
         >
-          <span className={'material-symbols-outlined text-lg'}>list_alt</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>list_alt</span>
           {t('billing.viewPricing', {}, { defaultValue: 'View pricing' })}
         </Link>
       </div>
@@ -344,18 +406,23 @@ export function Billing() {
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
         )}
       >
         {t('billing.invoicesTitle', {}, { defaultValue: 'Invoice history' })}
       </h2>
       <div
-        className={cm.cn(cm.sp('p', 8), cm.textCenter, 'rounded-xl bg-surface')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.textCenter,
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+        )}
         data-mol-id="billing-invoices-empty"
         style={{ border: '1px dashed var(--color-border)' }}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-4xl', cm.sp('mb', 3))}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.sp('mb', 3))}
           style={{ color: 'var(--color-accent-violet-light)' }}
         >
           receipt_long

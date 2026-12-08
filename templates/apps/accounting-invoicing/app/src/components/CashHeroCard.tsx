@@ -56,23 +56,40 @@ export function CashHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary to-primary-dark rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-dark'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="cash-hero-card"
     >
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-[0.2em] text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('white', 70),
           )}
         >
           {t('cashHeroCard.eyebrow', {}, { defaultValue: 'Cash on hand' })}
         </p>
         <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
-          <span className="text-6xl font-extrabold tracking-tighter tabular-nums">
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtUsd(cashOnHandCents)}
           </span>
           <span
@@ -83,11 +100,12 @@ export function CashHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/15 backdrop-blur-md',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
             style={{ color: 'var(--color-accent-gold)' }}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')}>trending_up</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>trending_up</span>
             {t(
               'cashHeroCard.ytdProfit',
               { amount: fmtUsd(ytdProfitCents) },
@@ -95,38 +113,68 @@ export function CashHeroCard({
             )}
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'lg' }), cm.sp('mt', 6), 'text-white/80')}>
+        <div className={cm.cn(cm.flex({ gap: 'lg' }), cm.sp('mt', 6), cm.textColor('white', 80))}>
           <div>
-            <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-white/60')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('white', 60),
+              )}
+            >
               {t('status.outstanding', {}, { defaultValue: 'Outstanding' })}
             </p>
-            <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'tabular-nums')}>
+            <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {fmtUsd(outstandingCents)}
             </p>
           </div>
           <div>
-            <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-white/60')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('white', 60),
+              )}
+            >
               {t('status.overdue', {}, { defaultValue: 'Overdue' })}
             </p>
             <p
-              className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'tabular-nums')}
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.tabularNumbers)}
               style={{ color: 'var(--color-accent-gold)' }}
             >
               {fmtUsd(overdueCents)}
             </p>
           </div>
           <div>
-            <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-white/60')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('white', 60),
+              )}
+            >
               {t('cashHeroCard.ytdRevenueLabel', {}, { defaultValue: 'YTD revenue' })}
             </p>
-            <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'tabular-nums')}>
+            <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {fmtUsd(ytdRevenueCents)}
             </p>
           </div>
         </div>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10 opacity-80')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.opacity(80),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -150,12 +198,24 @@ export function CashHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn(cm.w(64), cm.h(64), cm.roundedFull, 'absolute -left-16 top-10 blur-3xl')}
+        className={cm.cn(
+          cm.w(64),
+          cm.h(64),
+          cm.roundedFull,
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('top', 10),
+          cm.blur('3xl'),
+        )}
         style={{ backgroundColor: 'var(--color-accent-gold-bg)' }}
         aria-hidden="true"
       />
@@ -164,7 +224,11 @@ export function CashHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-12 top-12 bg-surface/10 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.bgColor('surface', 10),
+          cm.blur('xl'),
         )}
         aria-hidden="true"
       />

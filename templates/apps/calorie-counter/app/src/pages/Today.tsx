@@ -58,13 +58,39 @@ const QUICK_ADDS: {
   defaultLabel: string
   calories: number
 }[] = [
-  { key: 'water', icon: 'water_drop', tone: 'text-info', defaultLabel: 'Water', calories: 0 },
-  { key: 'snack', icon: 'cookie', tone: 'text-snacks', defaultLabel: 'Snack', calories: 100 },
-  { key: 'coffee', icon: 'local_cafe', tone: 'text-warning', defaultLabel: 'Coffee', calories: 5 },
+  {
+    key: 'water',
+    icon: 'water_drop',
+    get tone() {
+      return getClassMap().textColor('info')
+    },
+    defaultLabel: 'Water',
+    calories: 0,
+  },
+  {
+    key: 'snack',
+    icon: 'cookie',
+    get tone() {
+      return getClassMap().textColor('snacks')
+    },
+    defaultLabel: 'Snack',
+    calories: 100,
+  },
+  {
+    key: 'coffee',
+    icon: 'local_cafe',
+    get tone() {
+      return getClassMap().textColor('warning')
+    },
+    defaultLabel: 'Coffee',
+    calories: 5,
+  },
   {
     key: 'tea',
     icon: 'emoji_food_beverage',
-    tone: 'text-success',
+    get tone() {
+      return getClassMap().textColor('success')
+    },
     defaultLabel: 'Tea',
     calories: 2,
   },
@@ -270,7 +296,12 @@ export function Today() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full bg-accent-container text-on-accent-container font-semibold uppercase tracking-wider',
+                cm.cornerRadius('full'),
+                cm.bgColor('accent-container'),
+                cm.textColor('on-accent-container'),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {isToday
@@ -280,7 +311,9 @@ export function Today() {
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'ml-1 inline-flex items-center',
+                cm.sp('ml', 1),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
               )}
               role="group"
               aria-label={t('nosh.today.dateNavLabel', {}, { defaultValue: 'Change diary day' })}
@@ -291,10 +324,18 @@ export function Today() {
                 aria-label={t('nosh.today.prevDay', {}, { defaultValue: 'Previous day' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-9 h-9 rounded-full bg-surface border border-outline/50 hover:bg-surface-variant text-on-surface transition-colors',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 50),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-xl')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                   chevron_left
                 </span>
               </button>
@@ -305,10 +346,20 @@ export function Today() {
                 aria-label={t('nosh.today.nextDay', {}, { defaultValue: 'Next day' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-9 h-9 rounded-full bg-surface border border-outline/50 text-on-surface transition-colors enabled:hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 50),
+                  cm.textColor('on-surface'),
+                  cm.transition('colors'),
+                  cm.when({ on: ['enabled', 'hover'] }).bgColor('surface-variant'),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-xl')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                   chevron_right
                 </span>
               </button>
@@ -318,7 +369,14 @@ export function Today() {
                   onClick={() => setDate(todayDate())}
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'h-9 rounded-full bg-primary-container text-primary text-xs font-semibold hover:bg-primary-container/70 transition-colors',
+                    cm.h(9),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.when({ on: 'hover' }).bgColor('primary-container', 70),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('nosh.today.backToToday', {}, { defaultValue: 'Back to today' })}
@@ -334,7 +392,9 @@ export function Today() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -342,7 +402,14 @@ export function Today() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <CalorieRingCard
           consumed={consumed}
           goal={dailyGoal}
@@ -354,7 +421,7 @@ export function Today() {
         />
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         <Link
           to="/log"
           className={cm.cn(
@@ -362,15 +429,23 @@ export function Today() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors shadow-sm',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-lg')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
             add
           </span>
           {t('nosh.today.addFood', {}, { defaultValue: 'Add food' })}
         </Link>
-        <span className={cm.cn('h-6 w-px bg-outline mx-2')} aria-hidden="true" />
+        <span
+          className={cm.cn(cm.h(6), cm.w('px'), cm.bgColor('outline'), cm.sp('mx', 2))}
+          aria-hidden="true"
+        />
         {QUICK_ADDS.map((q) => (
           <button
             key={q.key}
@@ -382,10 +457,19 @@ export function Today() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'bg-surface border border-outline/50 hover:bg-surface-variant text-on-surface rounded-full transition-colors',
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 50),
+              cm.when({ on: 'hover' }).bgColor('surface-variant'),
+              cm.textColor('on-surface'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
             )}
           >
-            <span aria-hidden="true" className={`material-symbols-outlined text-base ${q.tone}`}>
+            <span
+              aria-hidden="true"
+              className={[cm.iconGlyphFont, cm.textSize('base'), q.tone].join(' ')}
+            >
               {q.icon}
             </span>
             {t(`nosh.today.quickAdd.${q.key}`, {}, { defaultValue: q.defaultLabel })}
@@ -393,7 +477,14 @@ export function Today() {
         ))}
       </div>
 
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         {MEAL_KEYS.map((mealKey) => (
           <MealSection
             key={mealKey}
@@ -425,7 +516,14 @@ export function Today() {
         ))}
       </div>
 
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <StreakCard
           days={streak ?? 0}
           headline={t(
@@ -442,15 +540,19 @@ export function Today() {
         <div
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface rounded-2xl shadow-sm border border-outline/20',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 20),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
             <div className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-info')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('info'))}>
                 water_drop
               </span>
-              <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t('nosh.today.water.title', {}, { defaultValue: 'Water' })}
               </h3>
             </div>
@@ -458,7 +560,8 @@ export function Today() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant tabular-nums',
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
               data-testid="water-count"
             >
@@ -475,7 +578,12 @@ export function Today() {
             className={cm.cn(
               cm.flex({ justify: 'between', align: 'center' }),
               cm.sp('px', 2),
-              'gap-1.5 w-full min-h-[44px] py-1 hover:opacity-80 transition-opacity',
+              cm.gap(1.5),
+              cm.w('full'),
+              cm.minH({ px: 44 }),
+              cm.sp('py', 1),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
             )}
             aria-label={t('nosh.today.water.add', {}, { defaultValue: 'Log water' })}
             data-testid="water-add-button"
@@ -485,8 +593,9 @@ export function Today() {
                 key={i}
                 aria-hidden="true"
                 className={cm.cn(
-                  'material-symbols-outlined text-3xl',
-                  i <= waterCount ? 'text-info' : 'text-outline',
+                  cm.iconGlyphFont,
+                  cm.textSize('3xl'),
+                  i <= waterCount ? cm.textColor('info') : cm.textColor('outline'),
                 )}
               >
                 water_drop

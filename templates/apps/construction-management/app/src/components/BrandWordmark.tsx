@@ -39,12 +39,16 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'material-symbols-outlined brand-gradient text-on-primary rounded-lg p-1.5',
+          cm.iconGlyphFont,
+          'brand-gradient',
+          cm.textColor('on-primary'),
+          cm.cornerRadius('lg'),
+          cm.sp('p', 1.5),
         )}
         style={{ fontVariationSettings: "'FILL' 1" }}
       >
@@ -55,8 +59,8 @@ export function BrandWordmark({
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'tracking-tight',
-            invert ? 'text-on-primary-container' : 'text-primary',
+            cm.letterSpacing('tight'),
+            invert ? cm.textColor('on-primary-container') : cm.textColor('primary'),
           )}
         >
           {APP_NAME}
@@ -65,7 +69,11 @@ export function BrandWordmark({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest hidden sm:block',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
             )}
             style={{ fontSize: '11px' }}
           >

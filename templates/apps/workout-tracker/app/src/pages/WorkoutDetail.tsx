@@ -244,7 +244,13 @@ export function WorkoutDetail() {
         title={workout?.name ?? t('forja.workoutDetail.title', {}, { defaultValue: 'Workout' })}
         eyebrow={
           <>
-            <Link to="/history" className={cm.cn('hover:text-primary transition-colors')}>
+            <Link
+              to="/history"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
+            >
               ← {t('nav.history', {}, { defaultValue: 'History' })}
             </Link>
             {workout ? (
@@ -267,7 +273,14 @@ export function WorkoutDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -286,7 +299,9 @@ export function WorkoutDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -298,7 +313,11 @@ export function WorkoutDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('forja.workoutDetail.loading', {}, { defaultValue: 'Loading workout…' })}
@@ -308,7 +327,12 @@ export function WorkoutDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
         >
           {t('forja.workoutDetail.notFound', {}, { defaultValue: 'Workout not found.' })}
@@ -317,7 +341,14 @@ export function WorkoutDetail() {
         <>
           <StatsTriad items={stats} />
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-            <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('forja.workoutDetail.exercises.title', {}, { defaultValue: 'Exercise breakdown' })}
             </h2>
             {breakdown.length === 0 ? (
@@ -325,7 +356,12 @@ export function WorkoutDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('p', 5),
-                  'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
                 )}
               >
                 {t(
@@ -336,16 +372,28 @@ export function WorkoutDetail() {
               </p>
             ) : (
               <div
-                className={cm.cn('overflow-hidden rounded-xl bg-surface border border-outline/40')}
+                className={cm.cn(
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 40),
+                )}
               >
-                <table className={cm.cn('w-full text-sm')} data-testid="exercise-breakdown">
+                <table
+                  className={cm.cn(cm.w('full'), cm.textSize('sm'))}
+                  data-testid="exercise-breakdown"
+                >
                   <thead>
-                    <tr className={cm.cn('text-on-surface-variant text-left')}>
+                    <tr className={cm.cn(cm.textColor('on-surface-variant'), cm.textAlign('left'))}>
                       <th
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         Exercise
@@ -354,7 +402,10 @@ export function WorkoutDetail() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         Top set
@@ -363,25 +414,35 @@ export function WorkoutDetail() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest text-right',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textAlign('right'),
                         )}
                       >
                         Volume
                       </th>
                     </tr>
                   </thead>
-                  <tbody className={cm.cn('divide-y divide-outline/40')}>
+                  <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline', 40))}>
                     {breakdown.map((row) => (
                       <tr
                         key={row.exId}
-                        className={cm.cn('hover:bg-surface-variant/40 transition-colors')}
+                        className={cm.cn(
+                          cm.when({ on: 'hover' }).bgColor('surface-variant', 40),
+                          cm.transition('colors'),
+                        )}
                       >
                         <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3))}>
                           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                             <Link
                               to={`/exercises/${row.exId}`}
                               className={cm.cn(
-                                'font-bold text-on-surface hover:text-primary transition-colors',
+                                cm.fontWeight('bold'),
+                                cm.textColor('on-surface'),
+                                cm.when({ on: 'hover' }).textColor('primary'),
+                                cm.transition('colors'),
                               )}
                             >
                               {row.name}
@@ -393,7 +454,8 @@ export function WorkoutDetail() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-on-surface tabular-nums',
+                            cm.textColor('on-surface'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {row.topWeight} × {row.topReps}
@@ -402,7 +464,10 @@ export function WorkoutDetail() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-right text-on-surface font-extrabold tabular-nums',
+                            cm.textAlign('right'),
+                            cm.textColor('on-surface'),
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {Math.round(toDisplayWeight(row.volume)).toLocaleString()}{' '}
@@ -414,7 +479,7 @@ export function WorkoutDetail() {
                 </table>
               </div>
             )}
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'forja.workoutDetail.note',
                 {

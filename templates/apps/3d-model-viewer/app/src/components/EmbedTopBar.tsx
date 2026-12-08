@@ -20,18 +20,31 @@ function EmbedTopBar({ modelName, modelId }: EmbedTopBarProps) {
         cm.sp('px', 6),
         // md+ page chrome inside the shell's Content — sticky within the
         // scroll; the shell's mobile TopBar replaces it below the breakpoint.
-        'hidden md:flex bg-surface-container-highest/60 backdrop-blur-xl z-10 sticky top-0 border-b border-surface-container-low',
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
+        cm.bgColor('surface-container-highest', 60),
+        cm.backdropBlur('xl'),
+        cm.zIndex(10),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('surface-container-low'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.textSize('sm'),
-          "font-['Inter'] tracking-tight",
+          cm.fontFamily('Inter'),
+          cm.letterSpacing('tight'),
         )}
       >
         <Link
-          className={cm.cn('text-on-surface-variant hover:text-on-surface transition-colors')}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
           to="/models"
         >
           {t('nav.models', {}, { defaultValue: 'Models' })}
@@ -39,14 +52,20 @@ function EmbedTopBar({ modelName, modelId }: EmbedTopBarProps) {
         <span
           className={cm.cn(
             cm.sp('mx', 2),
-            'material-symbols-outlined text-on-surface-variant text-[16px]',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.textSize({ px: 16 }),
           )}
           data-icon="chevron_right"
         >
           chevron_right
         </span>
         <Link
-          className={cm.cn('text-on-surface-variant hover:text-on-surface transition-colors')}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
           to={`/models/${modelId}`}
         >
           {modelName || t('form.model', {}, { defaultValue: 'Model' })}
@@ -54,20 +73,28 @@ function EmbedTopBar({ modelName, modelId }: EmbedTopBarProps) {
         <span
           className={cm.cn(
             cm.sp('mx', 2),
-            'material-symbols-outlined text-on-surface-variant text-[16px]',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.textSize({ px: 16 }),
           )}
           data-icon="chevron_right"
         >
           chevron_right
         </span>
-        <span className={cm.cn(cm.fontWeight('medium'), 'text-primary')}>
+        <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('primary'))}>
           {t('embedTopBar.embed', {}, { defaultValue: 'Embed' })}
         </span>
       </div>
       <div className={cm.flex({ align: 'center', gap: 4 })}>
         <Link
           className={cm.cn(
-            'text-on-surface-variant hover:text-on-surface hover:bg-surface/5 p-2 rounded-full transition-colors active:scale-95',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.sp('p', 2),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.when({ on: 'active' }).scale(95),
           )}
           to="/notifications"
         >
@@ -77,7 +104,13 @@ function EmbedTopBar({ modelName, modelId }: EmbedTopBarProps) {
         </Link>
         <Link
           className={cm.cn(
-            'text-on-surface-variant hover:text-on-surface hover:bg-surface/5 p-2 rounded-full transition-colors active:scale-95',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.sp('p', 2),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.when({ on: 'active' }).scale(95),
           )}
           to="/settings"
         >
@@ -87,7 +120,15 @@ function EmbedTopBar({ modelName, modelId }: EmbedTopBarProps) {
         </Link>
         {/* Styled host for the shared control — bare, it reads as an
             unstyled browser widget bolted onto the styled bar. */}
-        <div className="text-on-surface-variant hover:text-on-surface hover:bg-surface/5 rounded-lg transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       </div>

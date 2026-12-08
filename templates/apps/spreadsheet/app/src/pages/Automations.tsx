@@ -27,14 +27,22 @@ interface SpreadsheetSummary {
 
 const HEALTH_TINT = {
   healthy: {
-    bg: 'bg-success-light',
-    text: 'text-success',
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
     label: 'Active',
     labelKey: 'automations.status.active',
   },
   paused: {
-    bg: 'bg-warning-light',
-    text: 'text-warning',
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
     label: 'Paused',
     labelKey: 'automations.status.paused',
   },
@@ -161,13 +169,24 @@ export function Automations() {
         className={cm.cn(cm.flex({ justify: 'between', align: 'end', wrap: 'wrap', gap: 'md' }))}
       >
         <div>
-          <p className={cm.cn('text-[10px] uppercase tracking-[0.25em] font-bold text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('automations.eyebrow', {}, { defaultValue: 'When-this-then-that · no-code' })}
           </p>
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
             )}
           >
             {t('automations.headline', {}, { defaultValue: 'Automations' })}
@@ -176,7 +195,8 @@ export function Automations() {
             className={cm.cn(
               cm.sp('mt', 1),
               cm.textSize('lg'),
-              'text-on-surface-variant max-w-2xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -193,11 +213,27 @@ export function Automations() {
           onClick={() => setShowForm((s) => !s)}
           type="button"
           disabled={workbooks.length === 0}
-          className={
-            'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-gradient-to-br from-primary to-primary-dark shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform disabled:opacity-50'
-          }
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(50),
+          )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_circle
           </span>
           {showForm
@@ -209,7 +245,13 @@ export function Automations() {
       {error && (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'text-sm text-error bg-error-container/40 rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.bgColor('error-container', 40),
+            cm.cornerRadius('2xl'),
+          )}
         >
           {error}
         </div>
@@ -220,13 +262,25 @@ export function Automations() {
           onSubmit={createAutomation}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
           data-testid="automation-form"
         >
           <div className={cm.cn(cm.grid({ cols: 4, gap: 'md' }))}>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('form.name', {}, { defaultValue: 'Name' })}
               </span>
               <input
@@ -239,17 +293,47 @@ export function Automations() {
                   {},
                   { defaultValue: 'Daily snapshot' },
                 )}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               />
             </label>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('automations.field.workbook', {}, { defaultValue: 'Workbook' })}
               </span>
               <select
                 value={spreadsheetId}
                 onChange={(e) => setSpreadsheetId(e.target.value)}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               >
                 {workbooks.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -259,13 +343,32 @@ export function Automations() {
               </select>
             </label>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('automations.field.trigger', {}, { defaultValue: 'Trigger' })}
               </span>
               <select
                 value={triggerType}
                 onChange={(e) => setTriggerType(e.target.value)}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               >
                 <option value="row.created">
                   {t('automations.trigger.rowCreated', {}, { defaultValue: 'Row created' })}
@@ -279,13 +382,32 @@ export function Automations() {
               </select>
             </label>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('automations.field.action', {}, { defaultValue: 'Action' })}
               </span>
               <select
                 value={actionKind}
                 onChange={(e) => setActionKind(e.target.value as 'email' | 'webhook' | 'noop')}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               >
                 <option value="email">
                   {t('automations.action.email', {}, { defaultValue: 'Email' })}
@@ -303,7 +425,21 @@ export function Automations() {
             <button
               type="submit"
               disabled={submitting || !name.trim() || !spreadsheetId}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-on-primary rounded-full bg-primary hover:opacity-90 transition-opacity disabled:opacity-50"
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
+              )}
             >
               {submitting
                 ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
@@ -341,22 +477,43 @@ export function Automations() {
       </div>
 
       <div
-        className={
-          'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 overflow-hidden'
-        }
+        className={cm.cn(
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('hidden'),
+        )}
       >
         <header
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'center' }),
             cm.sp('px', 6),
             cm.sp('py', 4),
-            'border-b border-outline-variant/40',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('automations.list.headline', {}, { defaultValue: 'Workspace automations' })}
           </h2>
-          <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'automations.list.count',
               { count: items.length },
@@ -365,15 +522,21 @@ export function Automations() {
           </span>
         </header>
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : items.length === 0 ? (
           <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.stack(2))}>
-            <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('automations.empty.headline', {}, { defaultValue: 'No automations yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {workbooks.length === 0
                 ? t(
                     'automations.empty.needsWorkbook',
@@ -388,7 +551,10 @@ export function Automations() {
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-outline-variant/40" data-testid="automations-list">
+          <ul
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}
+            data-testid="automations-list"
+          >
             {items.map((a) => {
               const tint = a.is_active ? HEALTH_TINT.healthy : HEALTH_TINT.paused
               return (
@@ -399,7 +565,9 @@ export function Automations() {
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('px', 6),
                     cm.sp('py', 5),
-                    'group hover:bg-surface-container-low transition-colors',
+                    'group',
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
@@ -407,23 +575,48 @@ export function Automations() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(11),
                       cm.h(11),
-                      'rounded-xl bg-primary-fixed text-primary shrink-0',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary-fixed'),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     <span className="material-symbols-outlined">bolt</span>
                   </span>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                    <p className="font-bold text-on-surface truncate">{a.name}</p>
-                    <p className={'text-sm text-on-surface-variant truncate font-mono'}>
-                      <span className="text-primary">{describeTrigger(a.trigger)}</span>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                    <p
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
+                      {a.name}
+                    </p>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                        cm.fontFamily('mono'),
+                      )}
+                    >
+                      <span className={cm.textColor('primary')}>{describeTrigger(a.trigger)}</span>
                       {' → '}
                       {describeAction(a.action)}
                     </p>
                   </div>
                   <span
                     className={cm.cn(
-                      'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shrink-0',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.flexShrink(0),
                       tint.bg,
                       tint.text,
                     )}
@@ -433,13 +626,28 @@ export function Automations() {
                   <div
                     className={cm.cn(
                       cm.flex({ direction: 'col', align: 'end' }),
-                      'shrink-0 text-right',
+                      cm.flexShrink(0),
+                      cm.textAlign('right'),
                     )}
                   >
-                    <span className={'text-xs font-bold text-on-surface tabular-nums'}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {relativeTime(a.updated_at)}
                     </span>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-widest">
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                      )}
+                    >
                       {t('automations.lastUpdated', {}, { defaultValue: 'Last updated' })}
                     </span>
                   </div>
@@ -455,7 +663,10 @@ export function Automations() {
                   />
                   <ConfirmButton
                     label={
-                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                        aria-hidden="true"
+                      >
                         delete
                       </span>
                     }

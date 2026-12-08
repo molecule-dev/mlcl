@@ -51,32 +51,63 @@ export function Landing() {
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
 
-  const ctaClass = 'bg-primary text-on-primary rounded hover:bg-primary-hover transition-colors'
+  const ctaClass = cm.cn(
+    cm.bgColor('primary'),
+    cm.textColor('on-primary'),
+    cm.cornerRadius('default'),
+    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+    cm.transition('colors'),
+  )
 
   return (
     <div
       className={cm.cn(
-        'bg-surface-muted text-on-surface antialiased selection:bg-primary selection:text-on-primary',
+        cm.bgColor('surface-muted'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor('primary'),
+        cm.when({ part: 'selection' }).textColor('on-primary'),
       )}
     >
       <nav
         className={cm.cn(
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-md border-b border-surface-divider shadow-sm',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.inset(0, 'x'),
+          cm.zIndex(50),
+          cm.bgColor('surface', 90),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface-divider'),
+          cm.shadow('sm'),
         )}
       >
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'max-w-7xl mx-auto')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between' }),
+            cm.maxW('7xl'),
+            cm.sp('mx', 'auto'),
+          )}
         >
           <BrandWordmark size="md" />
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'hidden md:flex gap-6')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'md' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.gap(6),
+            )}
+          >
             <a
               href="#features"
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('nav.features', {}, { defaultValue: 'Features' })}
@@ -86,7 +117,9 @@ export function Landing() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
@@ -96,14 +129,21 @@ export function Landing() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('nav.about', {}, { defaultValue: 'About' })}
             </Link>
           </div>
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex items-center gap-4')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'md' }),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(4),
+            )}
           >
             {isAuthenticated ? (
               <Link
@@ -126,7 +166,11 @@ export function Landing() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'hidden md:block text-on-surface-variant hover:text-primary transition-colors',
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -149,28 +193,46 @@ export function Landing() {
         </div>
       </nav>
 
-      <main className={cm.cn('pt-24 pb-20')}>
+      <main className={cm.cn(cm.sp('pt', 24), cm.sp('pb', 20))}>
         {/* Hero */}
         <section
           className={cm.cn(
             cm.sp('px', 6),
             cm.sp('py', 12),
-            'max-w-7xl mx-auto md:py-24 grid md:grid-cols-2 gap-12 items-center',
+            cm.maxW('7xl'),
+            cm.sp('mx', 'auto'),
+            cm.when({ from: 'md' }).sp('py', 24),
+            cm.display('grid'),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(12),
+            cm.alignItems('center'),
           )}
         >
-          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'max-w-xl')}>
+          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.maxW('xl'))}>
             <h1
               className={cm.cn(
-                'text-5xl md:text-6xl font-extrabold tracking-tight leading-tight text-on-surface',
+                cm.textSize('5xl'),
+                cm.when({ from: 'md' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('forja.landing.hero.title1', {}, { defaultValue: 'Forge your' })}{' '}
-              <span className={cm.cn('text-primary')}>
+              <span className={cm.cn(cm.textColor('primary'))}>
                 {t('forja.landing.hero.title2', {}, { defaultValue: 'strongest' })}
               </span>{' '}
               {t('forja.landing.hero.title3', {}, { defaultValue: 'self.' })}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant mb-8 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 8),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'forja.landing.hero.body',
                 {},
@@ -183,7 +245,9 @@ export function Landing() {
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'md' }),
-                'flex-col sm:flex-row gap-4',
+                cm.flexDirection('col'),
+                cm.when({ from: 'sm' }).flexDirection('row'),
+                cm.gap(4),
               )}
             >
               <Link
@@ -194,7 +258,7 @@ export function Landing() {
                   cm.fontWeight('semibold'),
                   cm.textSize('base'),
                   ctaClass,
-                  'text-center',
+                  cm.textAlign('center'),
                 )}
               >
                 {t('forja.landing.hero.primary', {}, { defaultValue: 'Start your first workout' })}
@@ -207,7 +271,14 @@ export function Landing() {
                   cm.sp('py', 3),
                   cm.fontWeight('medium'),
                   cm.textSize('base'),
-                  'rounded text-center bg-surface border border-outline hover:border-on-surface-variant text-on-surface transition-colors',
+                  cm.cornerRadius('default'),
+                  cm.textAlign('center'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.when({ on: 'hover' }).borderColor('on-surface-variant'),
+                  cm.textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('forja.landing.hero.secondary', {}, { defaultValue: 'See a sample workout' })}
@@ -216,33 +287,61 @@ export function Landing() {
           </div>
 
           {/* Phone mockup — the design's live-workout frame */}
-          <div className="relative flex justify-center">
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.display('flex'),
+              cm.justifyContent('center'),
+            )}
+          >
             <div
-              className="w-full max-w-sm bg-surface rounded-[2rem] shadow-2xl border-8 border-on-surface overflow-hidden relative"
+              className={cm.cn(
+                cm.w('full'),
+                cm.maxW('sm'),
+                cm.bgColor('surface'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.shadow('2xl'),
+                cm.borderWidth(8),
+                cm.borderColor('on-surface'),
+                cm.overflow('hidden'),
+                cm.position('relative'),
+              )}
               style={{ aspectRatio: '9 / 19', maxHeight: 640 }}
               data-mol-id="landing-hero-mockup"
             >
-              <div className="bg-primary text-on-primary p-4 flex justify-between items-center">
+              <div
+                className={cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.sp('p', 4),
+                  cm.display('flex'),
+                  cm.justifyContent('between'),
+                  cm.alignItems('center'),
+                )}
+              >
                 <span className={cm.fontWeight('semibold')}>
                   {t('forja.landing.mock.title', {}, { defaultValue: 'Squat Day' })}
                 </span>
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'flex items-center gap-2 tabular-nums',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.tabularNumbers,
                   )}
                 >
-                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     timer
                   </span>
                   <span>{t('forja.landing.mock.timer', {}, { defaultValue: '01:45' })}</span>
                 </div>
               </div>
-              <div className="p-4 bg-surface-muted">
-                <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'mb-2')}>
+              <div className={cm.cn(cm.sp('p', 4), cm.bgColor('surface-muted'))}>
+                <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.sp('mb', 2))}>
                   {t('forja.landing.mock.exercise', {}, { defaultValue: 'Barbell Back Squat' })}
                 </h3>
-                <div className="space-y-2 mb-6">
+                <div className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.sp('mb', 6))}>
                   {[
                     { set: '1', weight: '315', reps: '5', done: true, pr: false },
                     { set: '2', weight: '315', reps: '5', done: true, pr: false },
@@ -251,45 +350,101 @@ export function Landing() {
                     <div
                       key={s.set}
                       className={cm.cn(
-                        'flex items-center justify-between bg-surface p-3 rounded-lg shadow-sm',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('between'),
+                        cm.bgColor('surface'),
+                        cm.sp('p', 3),
+                        cm.cornerRadius('lg'),
+                        cm.shadow('sm'),
                         s.pr
-                          ? 'border border-primary relative overflow-hidden'
-                          : 'border border-surface-divider',
+                          ? cm.cn(
+                              cm.borderWidth(),
+                              cm.borderColor('primary'),
+                              cm.position('relative'),
+                              cm.overflow('hidden'),
+                            )
+                          : cm.cn(cm.borderWidth(), cm.borderColor('surface-divider')),
                       )}
                     >
                       {s.pr ? (
-                        <span className="absolute top-0 right-0 bg-primary text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-bl">
+                        <span
+                          className={cm.cn(
+                            cm.position('absolute'),
+                            cm.offset('top', 0),
+                            cm.offset('right', 0),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('default', 'bottom-left'),
+                          )}
+                        >
                           {t('forja.landing.mock.pr', {}, { defaultValue: 'PR' })}
                         </span>
                       ) : null}
                       <span
-                        className={cm.cn('text-on-surface-variant font-medium w-6 text-center')}
+                        className={cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.fontWeight('medium'),
+                          cm.w(6),
+                          cm.textAlign('center'),
+                        )}
                       >
                         {s.set}
                       </span>
                       <span
                         className={cm.cn(
-                          'tabular-nums w-12 text-right',
+                          cm.tabularNumbers,
+                          cm.w(12),
+                          cm.textAlign('right'),
                           cm.fontWeight(s.pr ? 'bold' : 'semibold'),
                           // text-safe primary — raw #e05030 is 3.92:1 on white
-                          s.pr ? 'text-primary-text' : '',
+                          s.pr ? cm.textColor('primary-text') : '',
                         )}
                       >
                         {s.weight}
                       </span>
-                      <span className="text-on-surface-variant text-sm">
+                      <span
+                        className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+                      >
                         {t('forja.landing.mock.lbs', {}, { defaultValue: 'lbs' })}
                       </span>
-                      <span className={cm.cn('tabular-nums font-semibold w-8 text-right')}>
+                      <span
+                        className={cm.cn(
+                          cm.tabularNumbers,
+                          cm.fontWeight('semibold'),
+                          cm.w(8),
+                          cm.textAlign('right'),
+                        )}
+                      >
                         {s.reps}
                       </span>
-                      <span className="text-on-surface-variant text-sm">
+                      <span
+                        className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+                      >
                         {t('forja.landing.mock.reps', {}, { defaultValue: 'reps' })}
                       </span>
                       {s.done ? (
-                        <div className="w-6 h-6 rounded bg-primary/20 flex items-center justify-center">
+                        <div
+                          className={cm.cn(
+                            cm.w(6),
+                            cm.h(6),
+                            cm.cornerRadius('default'),
+                            cm.bgColor('primary', 20),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                          )}
+                        >
                           <span
-                            className="material-symbols-outlined text-primary text-sm"
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textColor('primary'),
+                              cm.textSize('sm'),
+                            )}
                             style={{ fontVariationSettings: "'FILL' 1" }}
                             aria-hidden="true"
                           >
@@ -297,12 +452,34 @@ export function Landing() {
                           </span>
                         </div>
                       ) : (
-                        <div className="w-6 h-6 rounded border border-outline" aria-hidden="true" />
+                        <div
+                          className={cm.cn(
+                            cm.w(6),
+                            cm.h(6),
+                            cm.cornerRadius('default'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline'),
+                          )}
+                          aria-hidden="true"
+                        />
                       )}
                     </div>
                   ))}
                 </div>
-                <div className="w-full text-center bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium py-2 rounded text-sm transition-colors">
+                <div
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.textAlign('center'),
+                    cm.bgColor('surface-container-high'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                    cm.textColor('on-surface'),
+                    cm.fontWeight('medium'),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('default'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
+                  )}
+                >
                   {t('forja.landing.mock.addSet', {}, { defaultValue: 'Add Set' })}
                 </div>
               </div>
@@ -311,19 +488,69 @@ export function Landing() {
         </section>
 
         {/* Stat band */}
-        <section className="bg-accent text-on-accent w-full py-12 mb-20">
-          <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+        <section
+          className={cm.cn(
+            cm.bgColor('accent'),
+            cm.textColor('on-accent'),
+            cm.w('full'),
+            cm.sp('py', 12),
+            cm.sp('mb', 20),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.maxW('7xl'),
+              cm.sp('mx', 'auto'),
+              cm.sp('px', 6),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(8),
+              cm.textAlign('center'),
+            )}
+          >
             {[
               { value: '3.2M', key: 'sets', defaultLabel: 'sets logged' },
               { value: '47k', key: 'prs', defaultLabel: 'PRs broken' },
               { value: '128k', key: 'streaks', defaultLabel: 'streaks active' },
             ].map((s) => (
-              <div key={s.key} className="flex flex-col items-center">
-                <span className="font-extrabold text-4xl mb-2 tabular-nums">{s.value}</span>
-                <span className="text-on-accent/70 font-medium text-lg">
+              <div
+                key={s.key}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                )}
+              >
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('extrabold'),
+                    cm.textSize('4xl'),
+                    cm.sp('mb', 2),
+                    cm.tabularNumbers,
+                  )}
+                >
+                  {s.value}
+                </span>
+                <span
+                  className={cm.cn(
+                    cm.textColor('on-accent', 70),
+                    cm.fontWeight('medium'),
+                    cm.textSize('lg'),
+                  )}
+                >
                   {t(`forja.landing.proof.${s.key}`, {}, { defaultValue: s.defaultLabel })}
                 </span>
-                <div className="w-8 h-1 bg-primary rounded-full mt-3" aria-hidden="true" />
+                <div
+                  className={cm.cn(
+                    cm.w(8),
+                    cm.h(1),
+                    cm.bgColor('primary'),
+                    cm.cornerRadius('full'),
+                    cm.sp('mt', 3),
+                  )}
+                  aria-hidden="true"
+                />
               </div>
             ))}
           </div>
@@ -332,22 +559,26 @@ export function Landing() {
         {/* Features */}
         <section
           id="features"
-          className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'bg-surface-muted')}
+          className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), cm.bgColor('surface-muted'))}
         >
-          <div className={cm.cn('max-w-7xl mx-auto')}>
+          <div className={cm.cn(cm.maxW('7xl'), cm.sp('mx', 'auto'))}>
             <div
               className={cm.cn(
                 cm.textCenter,
                 cm.sp('mb', 12),
                 cm.flex({ direction: 'col', gap: 'sm' }),
-                'max-w-2xl mx-auto',
+                cm.maxW('2xl'),
+                cm.sp('mx', 'auto'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   // text-safe primary — #e05030 on #fafafa is 3.75:1 (axe fail)
-                  'font-bold uppercase tracking-[0.32em] text-primary-text',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.32 }),
+                  cm.textColor('primary-text'),
                 )}
               >
                 {t('forja.landing.features.eyebrow', {}, { defaultValue: 'The toolkit' })}
@@ -355,7 +586,10 @@ export function Landing() {
               <h2
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-4xl md:text-5xl tracking-tight text-on-surface',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t(
@@ -364,7 +598,7 @@ export function Landing() {
                   { defaultValue: 'Strength data, no spreadsheets.' },
                 )}
               </h2>
-              <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'forja.landing.features.body',
                   {},
@@ -375,25 +609,45 @@ export function Landing() {
                 )}
               </p>
             </div>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-6')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.gap(6),
+              )}
+            >
               {FEATURES.map((f) => (
                 <div
                   key={f.icon}
                   className={cm.cn(
                     cm.sp('p', 8),
-                    'bg-surface rounded-xl border border-surface-divider shadow-sm hover:border-primary/40 transition-colors group',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface-divider'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.transition('colors'),
+                    'group',
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.sp('mb', 6),
-                      'w-14 h-14 bg-primary/15 rounded-full text-primary group-hover:scale-110 transition-transform',
+                      cm.w(14),
+                      cm.h(14),
+                      cm.bgColor('primary', 15),
+                      cm.cornerRadius('full'),
+                      cm.textColor('primary'),
+                      cm.when({ group: 'hover' }).scale(110),
+                      cm.transition('transform'),
                     )}
                   >
                     <span
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-3xl')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
                     >
                       {f.icon}
                     </span>
@@ -403,12 +657,14 @@ export function Landing() {
                       cm.textSize('xl'),
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(f.titleKey, {}, { defaultValue: f.defaultTitle })}
                   </h3>
-                  <p className={cm.cn('text-on-surface-variant leading-relaxed')}>
+                  <p
+                    className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
+                  >
                     {t(f.bodyKey, {}, { defaultValue: f.defaultBody })}
                   </p>
                 </div>
@@ -419,27 +675,63 @@ export function Landing() {
 
         {/* Closing CTA */}
         <section
-          className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'max-w-4xl mx-auto text-center')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 16),
+            cm.maxW('4xl'),
+            cm.sp('mx', 'auto'),
+            cm.textAlign('center'),
+          )}
         >
           <div
             className={cm.cn(
               cm.sp('p', 12),
-              'bg-accent text-on-accent rounded-xl shadow-xl relative overflow-hidden',
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.cornerRadius('xl'),
+              cm.shadow('xl'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
           >
             <div
               className={cm.cn(
-                'absolute -top-24 -right-24 w-64 h-64 bg-primary/20 rounded-full blur-3xl',
+                cm.position('absolute'),
+                cm.offset('top', -24),
+                cm.offset('right', -24),
+                cm.w(64),
+                cm.h(64),
+                cm.bgColor('primary', 20),
+                cm.cornerRadius('full'),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'relative z-10')}>
+            <div
+              className={cm.cn(
+                cm.flex({ direction: 'col', gap: 'lg' }),
+                cm.position('relative'),
+                cm.zIndex(10),
+              )}
+            >
               <h2
-                className={cm.cn(cm.fontWeight('extrabold'), 'text-4xl md:text-5xl tracking-tight')}
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {t('forja.landing.cta.title', {}, { defaultValue: 'Pick the bar up.' })}
               </h2>
-              <p className={cm.cn(cm.textSize('xl'), 'text-on-accent/80 max-w-xl mx-auto')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.textColor('on-accent', 80),
+                  cm.maxW('xl'),
+                  cm.sp('mx', 'auto'),
+                )}
+              >
                 {t(
                   'forja.landing.cta.body',
                   {},
@@ -457,7 +749,7 @@ export function Landing() {
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
                     ctaClass,
-                    'shadow-lg',
+                    cm.shadow('lg'),
                   )}
                 >
                   {t('forja.landing.cta.primary', {}, { defaultValue: 'Create free account' })}
@@ -469,26 +761,71 @@ export function Landing() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-accent border-t border-on-accent/5">
-        <div className="flex flex-col items-center py-16 px-8 text-center w-full max-w-7xl mx-auto">
+      <footer
+        className={cm.cn(
+          cm.bgColor('accent'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('on-accent', undefined, 5),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.sp('py', 16),
+            cm.sp('px', 8),
+            cm.textAlign('center'),
+            cm.w('full'),
+            cm.maxW('7xl'),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           <span
-            className="wordmark-outline text-8xl font-black tracking-tighter mb-8 block select-none"
+            className={cm.cn(
+              'wordmark-outline',
+              cm.textSize('8xl'),
+              cm.fontWeight('black'),
+              cm.letterSpacing('tighter'),
+              cm.sp('mb', 8),
+              cm.display('block'),
+              cm.userSelect('none'),
+            )}
             aria-hidden="true"
           >
             {APP_NAME.toUpperCase()}
           </span>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-12 w-full text-left md:text-center justify-items-center text-xs uppercase tracking-widest">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(5),
+              cm.gap(8),
+              cm.sp('mb', 12),
+              cm.w('full'),
+              cm.textAlign('left'),
+              cm.when({ from: 'md' }).textAlign('center'),
+              cm.justifyItems('center'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
+          >
             {FOOTER_LINKS.map((l) => (
               <Link
                 key={l.to}
                 to={l.to}
-                className="text-on-accent/60 hover:text-primary transition-colors"
+                className={cm.cn(
+                  cm.textColor('on-accent', 60),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t(l.key, {}, { defaultValue: l.defaultLabel })}
               </Link>
             ))}
           </div>
-          <p className="text-on-accent/50 mt-8 text-xs">
+          <p className={cm.cn(cm.textColor('on-accent', 50), cm.sp('mt', 8), cm.textSize('xs'))}>
             {t(
               'forja.landing.footer.tagline',
               { appName: APP_NAME, tagline: APP_TAGLINE },
@@ -499,7 +836,10 @@ export function Landing() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('medium'),
+              )}
             >
               Molecule.dev
             </a>

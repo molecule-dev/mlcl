@@ -99,22 +99,32 @@ export function Completed() {
   }, [tasks])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('completed.eyebrow', {}, { defaultValue: 'Done & dusted' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('common.completed', {}, { defaultValue: 'Completed' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'completed.subheading',
             {},
@@ -130,7 +140,11 @@ export function Completed() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider tabular-nums',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.tabularNumbers,
               )}
             >
               {t(
@@ -146,7 +160,11 @@ export function Completed() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light text-success uppercase tracking-wider tabular-nums',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.tabularNumbers,
               )}
             >
               {t('completed.last7', { count: last7Days }, { defaultValue: '{{count}} this week' })}
@@ -156,9 +174,9 @@ export function Completed() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : tasks.length === 0 ? (
@@ -168,11 +186,14 @@ export function Completed() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
               cm.sp('mb', 4),
-              'h-16 w-16 mx-auto bg-primary-container/40',
+              cm.h(16),
+              cm.w(16),
+              cm.sp('mx', 'auto'),
+              cm.bgColor('primary-container', 40),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-3xl text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
               aria-hidden="true"
             >
               task_alt
@@ -181,7 +202,7 @@ export function Completed() {
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 1))}>
             {t('completed.emptyHeading', {}, { defaultValue: 'Nothing finished yet' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'completed.empty',
               {},
@@ -190,7 +211,7 @@ export function Completed() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {groups.map((group) => (
             <section key={group.label}>
               <div
@@ -200,8 +221,9 @@ export function Completed() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wide',
-                    'text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {group.label}
@@ -210,7 +232,8 @@ export function Completed() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant tabular-nums',
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {t(

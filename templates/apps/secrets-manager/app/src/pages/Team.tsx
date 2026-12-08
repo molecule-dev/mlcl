@@ -100,29 +100,66 @@ export function Team() {
           onClick={() => setInviting((v) => !v)}
           data-mol-id="team-invite-toggle"
           className={cm.cn(
-            'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-[12px] font-bold text-on-primary transition-colors hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.sp('px', 3),
+            cm.fontFamily('headline'),
+            cm.textSize({ px: 12 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             person_add
           </span>
           {t('team.invite', {}, { defaultValue: 'Invite member' })}
         </button>
       }
     >
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'nav.team',
               { count: members.length },
               { defaultValue: `${members.length} team members` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('team.heading', {}, { defaultValue: 'Team' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'team.subheading',
               {},
@@ -138,12 +175,30 @@ export function Team() {
           <form
             onSubmit={submit}
             className={cm.cn(
-              'flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 md:flex-row md:items-end md:gap-2',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 4),
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.when({ from: 'md' }).alignItems('end'),
+              cm.when({ from: 'md' }).gap(2),
             )}
           >
             <label
               className={cm.cn(
-                'flex flex-1 flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexFactor(1),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -154,13 +209,32 @@ export function Team() {
                 required
                 data-mol-id="team-invite-email"
                 className={cm.cn(
-                  'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               />
             </label>
             <label
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('form.role', {}, { defaultValue: 'Role' })}
@@ -169,7 +243,19 @@ export function Team() {
                 onChange={(e) => setRole(e.target.value as TeamMemberApi['role'])}
                 data-mol-id="team-invite-role"
                 className={cm.cn(
-                  'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               >
                 {ROLES.map((r) => (
@@ -184,7 +270,21 @@ export function Team() {
               disabled={submitting || !email.trim()}
               data-mol-id="team-invite-submit"
               className={cm.cn(
-                'inline-flex h-9 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                cm.display('inline-flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -198,7 +298,15 @@ export function Team() {
           <div
             data-mol-id="team-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 text-center font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('team.loading', {}, { defaultValue: 'Loading team…' })}
@@ -207,7 +315,14 @@ export function Team() {
           <div
             data-mol-id="team-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -216,13 +331,26 @@ export function Team() {
           <div
             data-mol-id="team-empty"
             className={cm.cn(
-              'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 10),
+              cm.textAlign('center'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[28px] text-muted">
+            <span
+              aria-hidden="true"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
+            >
               group_add
             </span>
-            <p className={cm.cn('font-body text-sm text-muted')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
               {t(
                 'team.empty',
                 {},
@@ -231,23 +359,53 @@ export function Team() {
             </p>
           </div>
         ) : (
-          <section className={cm.cn('overflow-hidden rounded-xl border border-border bg-surface')}>
+          <section
+            className={cm.cn(
+              cm.overflow('hidden'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+            )}
+          >
             <header
               className={cm.cn(
-                'flex h-9 items-center gap-3 border-b border-border bg-surface-secondary px-4 font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.bgColor('surface-secondary'),
+                cm.sp('px', 4),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
-              <span className={cm.cn('flex-1')}>
+              <span className={cm.cn(cm.flexFactor(1))}>
                 {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
               </span>
-              <span className={cm.cn('w-24')}>{t('form.role', {}, { defaultValue: 'Role' })}</span>
-              <span className={cm.cn('w-24')}>
+              <span className={cm.cn(cm.w(24))}>
+                {t('form.role', {}, { defaultValue: 'Role' })}
+              </span>
+              <span className={cm.cn(cm.w(24))}>
                 {t('nav.status', {}, { defaultValue: 'Status' })}
               </span>
-              <span className={cm.cn('hidden w-44 text-right md:inline')}>
+              <span
+                className={cm.cn(
+                  cm.display('hidden'),
+                  cm.w(44),
+                  cm.textAlign('right'),
+                  cm.when({ from: 'md' }).display('inline'),
+                )}
+              >
                 {t('team.col.lastActive', {}, { defaultValue: 'Last active' })}
               </span>
-              <span className={cm.cn('w-32 text-right')}>
+              <span className={cm.cn(cm.w(32), cm.textAlign('right'))}>
                 {t('team.col.actions', {}, { defaultValue: '' })}
               </span>
             </header>
@@ -256,30 +414,56 @@ export function Team() {
                 <li
                   key={m.id}
                   className={cm.cn(
-                    'flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('border', undefined, 60),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2.5),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
-                  <span className={cm.cn('flex-1 truncate font-mono text-sm text-text')}>
+                  <span
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.textTruncate,
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      'text-text',
+                    )}
+                  >
                     {m.email}
                   </span>
                   <span
                     className={cm.cn(
-                      'w-24 font-mono text-[11px] uppercase tracking-widest text-muted',
+                      cm.w(24),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      'text-muted',
                     )}
                   >
                     {m.role}
                   </span>
-                  <span className={cm.cn('w-24')}>
+                  <span className={cm.cn(cm.w(24))}>
                     <SecretStatusPill tone={STATUS_TONE[m.status]} label={m.status} compact />
                   </span>
                   <span
                     className={cm.cn(
-                      'hidden w-44 text-right font-mono text-[11px] text-muted md:inline',
+                      cm.display('hidden'),
+                      cm.w(44),
+                      cm.textAlign('right'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      'text-muted',
+                      cm.when({ from: 'md' }).display('inline'),
                     )}
                   >
                     {m.last_active_at ? new Date(m.last_active_at).toLocaleString() : '—'}
                   </span>
-                  <span className={cm.cn('w-32 flex justify-end')}>
+                  <span className={cm.cn(cm.w(32), cm.display('flex'), cm.justifyContent('end'))}>
                     {/* Two-step destructive confirm (arm → "Remove this
                         member?" → commit, 6s auto-disarm, Escape, aria-live)
                         replacing window.confirm; the old icon-only button's

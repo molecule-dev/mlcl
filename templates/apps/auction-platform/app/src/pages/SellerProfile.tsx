@@ -111,7 +111,7 @@ export function SellerProfile() {
         id="top"
         className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.maxW('5xl'), cm.mxAuto, cm.stack(4))}
       >
-        <p className={cm.cn(cm.textCenter, 'text-error')}>
+        <p className={cm.cn(cm.textCenter, cm.textColor('error'))}>
           {error ??
             t(
               'sellerProfile.unavailable',
@@ -121,7 +121,13 @@ export function SellerProfile() {
         </p>
         <Link
           to="/auctions"
-          className={cm.cn(cm.textCenter, 'text-sm font-semibold text-primary hover:underline')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('sellerProfile.backToAuctions', {}, { defaultValue: 'Back to all auctions →' })}
         </Link>
@@ -138,7 +144,11 @@ export function SellerProfile() {
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-3xl text-white shadow-2xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('3xl'),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
         )}
         style={{
           background:
@@ -147,7 +157,14 @@ export function SellerProfile() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -155,7 +172,11 @@ export function SellerProfile() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-24 h-24 rounded-full text-3xl font-extrabold',
+              cm.w(24),
+              cm.h(24),
+              cm.cornerRadius('full'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
             )}
             style={{
               background:
@@ -164,25 +185,40 @@ export function SellerProfile() {
           >
             {data.name.charAt(0)}
           </div>
-          <div className={cm.cn(cm.stack(2), 'flex-1 min-w-0')}>
+          <div className={cm.cn(cm.stack(2), cm.flexFactor(1), cm.minW(0))}>
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
-              <h1 className={cm.cn('text-3xl font-extrabold tracking-tight')}>{data.name}</h1>
+              <h1
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
+                {data.name}
+              </h1>
               {data.verified ? (
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest text-white',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white'),
                   )}
                   style={{ background: 'var(--color-accent)' }}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     verified
                   </span>
                   {t('sellerProfile.verified', {}, { defaultValue: 'Verified' })}
                 </span>
               ) : null}
             </div>
-            <p className={cm.cn('text-sm text-white/70')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 70))}>
               @{data.handle}
               {data.member_since
                 ? ` · ${t('sellerProfile.memberSince', { year: data.member_since.slice(0, 4) }, { defaultValue: 'Member since {{year}}' })}`
@@ -192,25 +228,51 @@ export function SellerProfile() {
               {data.reviews.length > 0 ? (
                 <>
                   <div>
-                    <p className={cm.cn('text-2xl font-extrabold tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('2xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       ★ {data.rating.toFixed(2)}
                     </p>
-                    <p className={cm.cn('text-xs uppercase tracking-widest opacity-70')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.opacity(70),
+                      )}
+                    >
                       {t('sellerProfile.statRating', {}, { defaultValue: 'Buyer rating' })}
                     </p>
                   </div>
                   <div>
-                    <p className={cm.cn('text-2xl font-extrabold tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('2xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {data.positive_pct}%
                     </p>
-                    <p className={cm.cn('text-xs uppercase tracking-widest opacity-70')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.opacity(70),
+                      )}
+                    >
                       {t('sellerProfile.statPositive', {}, { defaultValue: 'Positive feedback' })}
                     </p>
                   </div>
                 </>
               ) : (
                 <div>
-                  <p className={cm.cn('text-sm font-bold opacity-90')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.opacity(90))}>
                     {t(
                       'sellerProfile.noRatingYet',
                       {},
@@ -220,8 +282,23 @@ export function SellerProfile() {
                 </div>
               )}
               <div>
-                <p className={cm.cn('text-2xl font-extrabold tabular-nums')}>{data.total_sales}</p>
-                <p className={cm.cn('text-xs uppercase tracking-widest opacity-70')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
+                >
+                  {data.total_sales}
+                </p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.opacity(70),
+                  )}
+                >
                   {t('sellerProfile.statSales', {}, { defaultValue: 'Items sold' })}
                 </p>
               </div>
@@ -233,7 +310,15 @@ export function SellerProfile() {
                 <span
                   key={b}
                   className={cm.cn(
-                    'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/15 backdrop-blur-md',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('surface', 15),
+                    cm.backdropBlur('md'),
                   )}
                 >
                   {b}
@@ -247,7 +332,8 @@ export function SellerProfile() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'border-b border-outline-variant/40',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
         aria-label={t('sellerProfile.tabsLabel', {}, { defaultValue: 'Profile sections' })}
       >
@@ -266,7 +352,11 @@ export function SellerProfile() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'text-sm font-bold tracking-tight border-b-2 text-primary',
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.textColor('primary'),
                 )}
                 style={{ borderBottomColor: 'var(--mol-color-primary)' }}
               >
@@ -282,8 +372,14 @@ export function SellerProfile() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'text-sm font-bold tracking-tight border-b-2 transition-colors',
-                'text-on-surface-variant border-transparent hover:text-on-surface',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('colors'),
+                cm.textColor('on-surface-variant'),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {label}
@@ -305,7 +401,10 @@ export function SellerProfile() {
           <section
             className={cm.cn(
               cm.grid({ gap: 'md' }),
-              'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.when({ from: 'xl' }).gridColumns(4),
             )}
           >
             {data.active_listings.map((l) => (
@@ -330,25 +429,46 @@ export function SellerProfile() {
           listings, so the default tab carries both (full lists stay on their
           tabs below). */}
       {tab === 'active' ? (
-        <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6')}>
+        <section
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(6),
+          )}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'lg:col-span-5 rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-3',
+              cm.when({ from: 'lg' }).columnSpan(5),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              'stack-y',
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'text-lg font-extrabold tracking-tight',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-primary')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 info
               </span>
               {t('sellerProfile.aboutSellerHeading', {}, { defaultValue: 'About Seller' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {data.bio ||
                 t(
                   'sellerProfile.aboutEmpty',
@@ -358,19 +478,34 @@ export function SellerProfile() {
             </p>
             <dl
               className={cm.cn(
-                'grid grid-cols-2 gap-3 text-sm pt-2 border-t border-outline-variant/40',
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.gap(3),
+                cm.textSize('sm'),
+                cm.sp('pt', 2),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <div>
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('sellerProfile.aboutSales', {}, { defaultValue: 'Sales completed' })}
                 </dt>
-                <dd className={cm.cn('font-extrabold tabular-nums text-lg')}>
+                <dd
+                  className={cm.cn(
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textSize('lg'),
+                  )}
+                >
                   {fmtCount(data.total_sales)}
                 </dd>
               </div>
@@ -378,12 +513,15 @@ export function SellerProfile() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('sellerProfile.aboutMember', {}, { defaultValue: 'Member since' })}
                 </dt>
-                <dd className={cm.cn('font-extrabold text-lg')}>
+                <dd className={cm.cn(cm.fontWeight('extrabold'), cm.textSize('lg'))}>
                   {data.member_since ? new Date(data.member_since).toLocaleDateString() : '—'}
                 </dd>
               </div>
@@ -393,18 +531,26 @@ export function SellerProfile() {
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'lg:col-span-7 rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-3',
+              cm.when({ from: 'lg' }).columnSpan(7),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              'stack-y',
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
             <header className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
               <h3
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'text-lg font-extrabold tracking-tight',
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   reviews
@@ -416,7 +562,12 @@ export function SellerProfile() {
                   type="button"
                   onClick={() => setTab('reviews')}
                   data-mol-id="seller-profile-reviews-view-all"
-                  className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {t('sellerProfile.reviewsViewAll', {}, { defaultValue: 'View all →' })}
                 </button>
@@ -436,16 +587,31 @@ export function SellerProfile() {
                     <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                       <div
                         className={cm.cn(
-                          'w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0',
+                          cm.w(7),
+                          cm.h(7),
+                          cm.cornerRadius('full'),
+                          cm.textColor('white'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.flexShrink(0),
                         )}
                         style={{ background: 'var(--color-accent)' }}
                         aria-hidden="true"
                       >
                         {r.bidder.charAt(0).toUpperCase()}
                       </div>
-                      <span className={cm.cn(cm.textSize('sm'), 'font-bold')}>{r.bidder}</span>
+                      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
+                        {r.bidder}
+                      </span>
                       <span
-                        className={cm.cn(cm.textSize('sm'), 'font-bold tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.tabularNumbers,
+                        )}
                         style={{ color: 'var(--color-ending-soon)' }}
                       >
                         ★ {r.stars.toFixed(1)}
@@ -454,7 +620,9 @@ export function SellerProfile() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed line-clamp-2',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
+                        cm.lineClamp(2),
                       )}
                     >
                       {r.body}
@@ -470,12 +638,17 @@ export function SellerProfile() {
       {tab === 'sold' ? (
         <section className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.stack(2))}>
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant mx-auto')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mx', 'auto'),
+            )}
             aria-hidden="true"
           >
             history
           </span>
-          <p className={cm.cn('font-bold')}>
+          <p className={cm.cn(cm.fontWeight('bold'))}>
             {t(
               'sellerProfile.soldEmpty',
               {},
@@ -498,35 +671,56 @@ export function SellerProfile() {
             {t('sellerProfile.reviewsEmpty', {}, { defaultValue: 'No reviews yet.' })}
           </p>
         ) : (
-          <section className={cm.cn('space-y-3')}>
+          <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {data.reviews.map((r) => (
               <article
                 key={r.id}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-2',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  'stack-y',
+                  cm.spaceBetween(2, 'vertical'),
                 )}
               >
                 <header className={cm.flex({ align: 'center', justify: 'between' })}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <div
                       className={cm.cn(
-                        'w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center',
+                        cm.w(8),
+                        cm.h(8),
+                        cm.cornerRadius('full'),
+                        cm.textColor('white'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
                       )}
                       style={{ background: 'var(--color-accent)' }}
                     >
                       {r.bidder.charAt(0).toUpperCase()}
                     </div>
-                    <span className={cm.cn('font-bold')}>{r.bidder}</span>
+                    <span className={cm.cn(cm.fontWeight('bold'))}>{r.bidder}</span>
                   </div>
                   <span
-                    className={cm.cn('font-bold tabular-nums')}
+                    className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}
                     style={{ color: 'var(--color-ending-soon)' }}
                   >
                     ★ {r.stars.toFixed(1)}
                   </span>
                 </header>
-                <p className={cm.cn('text-sm text-on-surface-variant leading-relaxed')}>{r.body}</p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
+                  {r.body}
+                </p>
                 <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>
                   {new Date(r.when).toLocaleDateString()}
                 </p>
@@ -540,13 +734,30 @@ export function SellerProfile() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-3',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            'stack-y',
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('sellerProfile.aboutHeading', {}, { defaultValue: 'About this seller' })}
           </h2>
-          <p className={cm.cn('text-sm text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {data.bio ||
               t(
                 'sellerProfile.aboutEmpty',
@@ -556,30 +767,46 @@ export function SellerProfile() {
           </p>
           <dl
             className={cm.cn(
-              'grid grid-cols-2 gap-3 text-sm pt-2 border-t border-outline-variant/40',
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(3),
+              cm.textSize('sm'),
+              cm.sp('pt', 2),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <div>
               <dt
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('sellerProfile.aboutSales', {}, { defaultValue: 'Sales completed' })}
               </dt>
-              <dd className={cm.cn('font-extrabold tabular-nums text-lg')}>
+              <dd
+                className={cm.cn(cm.fontWeight('extrabold'), cm.tabularNumbers, cm.textSize('lg'))}
+              >
                 {fmtCount(data.total_sales)}
               </dd>
             </div>
             <div>
               <dt
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('sellerProfile.aboutMember', {}, { defaultValue: 'Member since' })}
               </dt>
-              <dd className={cm.cn('font-extrabold text-lg')}>
+              <dd className={cm.cn(cm.fontWeight('extrabold'), cm.textSize('lg'))}>
                 {data.member_since ? new Date(data.member_since).toLocaleDateString() : '—'}
               </dd>
             </div>

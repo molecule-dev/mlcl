@@ -89,7 +89,7 @@ export function ExpenseDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -98,8 +98,15 @@ export function ExpenseDetail() {
   // trail) renders even when the record is missing — the header carries the
   // "record unavailable" notice and each section shows its zero state.
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/expenses" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/expenses"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('expenseDetail.back', {}, { defaultValue: 'Expenses' })}
       </Link>
 
@@ -117,21 +124,24 @@ export function ExpenseDetail() {
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'tabular-nums text-error',
+              cm.tabularNumbers,
+              cm.textColor('error'),
             )}
           >
             -{fmtUsd(expense.amount_cents)}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {fmtDate(expense.occurred_at)}
           </p>
         </header>
       ) : (
-        <header className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-2')}>
+        <header className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(2, 'vertical'))}>
           <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('expenseDetail.missingHeading', {}, { defaultValue: 'Expense record unavailable' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {error ??
               t(
                 'expenseDetail.missingBody',
@@ -147,7 +157,13 @@ export function ExpenseDetail() {
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <section
-          className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6), 'space-y-3')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.card(),
+            cm.sp('p', 6),
+            cm.spaceBetween(3, 'vertical'),
+          )}
         >
           <h2 className={cm.sectionHeading}>
             {t('expenseDetail.detailsHeading', {}, { defaultValue: 'Transaction details' })}
@@ -190,7 +206,13 @@ export function ExpenseDetail() {
         </section>
 
         <section
-          className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6), 'space-y-3')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+            cm.spaceBetween(3, 'vertical'),
+          )}
         >
           <h2 className={cm.sectionHeading}>
             {t('expenseDetail.receiptHeading', {}, { defaultValue: 'Receipt' })}
@@ -199,18 +221,28 @@ export function ExpenseDetail() {
             <img
               src={expense.receipt_url}
               alt={t('expenseDetail.receiptAlt', {}, { defaultValue: 'Receipt' })}
-              className={cm.cn('w-full max-h-96 object-contain bg-surface-container rounded-md')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.maxH(96),
+                cm.objectFit('contain'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('md'),
+              )}
             />
           ) : (
             <div
               className={cm.cn(
                 cm.sp('py', 16),
                 cm.textCenter,
-                'text-on-surface-variant',
-                'bg-surface-container rounded-md',
+                cm.textColor('on-surface-variant'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('md'),
               )}
             >
-              <span className="material-symbols-outlined text-4xl block" aria-hidden="true">
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.display('block'))}
+                aria-hidden="true"
+              >
                 receipt_long
               </span>
               <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2))}>
@@ -226,20 +258,26 @@ export function ExpenseDetail() {
           {t('expenseDetail.auditHeading', {}, { defaultValue: 'Audit trail' })}
         </h2>
         {(expense?.audit_log ?? []).length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 4), 'text-on-surface-variant', cm.textSize('sm'))}>
+          <p
+            className={cm.cn(cm.sp('py', 4), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+          >
             {t('expenseDetail.auditEmpty', {}, { defaultValue: 'No activity recorded yet.' })}
           </p>
         ) : (
-          <ol className={cm.cn('space-y-2 text-sm')}>
+          <ol className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
             {(expense?.audit_log ?? []).map((ev) => (
               <li key={ev.id} className={cm.flex({ align: 'baseline', gap: 'sm' })}>
                 <span
-                  className={cm.cn('text-on-surface-variant', 'tabular-nums whitespace-nowrap')}
+                  className={cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                    cm.whiteSpace('nowrap'),
+                  )}
                 >
                   {fmtDateTime(ev.occurred_at)}
                 </span>
                 <span className={cm.fontWeight('medium')}>{ev.actor}</span>
-                <span className={'text-on-surface-variant'}>{ev.action}</span>
+                <span className={cm.textColor('on-surface-variant')}>{ev.action}</span>
               </li>
             ))}
           </ol>
@@ -253,8 +291,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-      <dt className={'text-on-surface-variant'}>{label}</dt>
-      <dd className={cm.cn('tabular-nums', cm.fontWeight('medium'))}>{value}</dd>
+      <dt className={cm.textColor('on-surface-variant')}>{label}</dt>
+      <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('medium'))}>{value}</dd>
     </div>
   )
 }

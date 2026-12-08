@@ -27,12 +27,26 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         aria-label={t('userMenu.open', {}, { defaultValue: 'Open account profile' })}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-11 h-11 rounded-full hover:bg-surface-container transition-colors shrink-0',
+          cm.w(11),
+          cm.h(11),
+          cm.cornerRadius('full'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+          cm.transition('colors'),
+          cm.flexShrink(0),
         )}
       >
         <span
           className={cm.cn(
-            'w-8 h-8 rounded-full inline-flex items-center justify-center text-[11px] font-bold uppercase text-white',
+            cm.w(8),
+            cm.h(8),
+            cm.cornerRadius('full'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.textColor('white'),
           )}
           aria-hidden="true"
           style={{
@@ -55,12 +69,25 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         cm.sp('px', 3),
         cm.sp('py', 2),
         cm.w('full'),
-        'rounded-md hover:bg-surface-container transition-colors text-left',
+        cm.cornerRadius('md'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        cm.transition('colors'),
+        cm.textAlign('left'),
       )}
     >
       <span
         className={cm.cn(
-          'w-8 h-8 rounded-full inline-flex items-center justify-center text-[11px] font-bold uppercase text-white shrink-0',
+          cm.w(8),
+          cm.h(8),
+          cm.cornerRadius('full'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.textColor('white'),
+          cm.flexShrink(0),
         )}
         // chart-primary (violet in both modes) keeps the white initials readable —
         // primary-container flips to a pale tint in light mode (white-on-#dcfce7).
@@ -72,18 +99,27 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       >
         {initials}
       </span>
-      <span className={cm.cn('flex-1 min-w-0')}>
+      <span className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <span
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface truncate block',
+            cm.textColor('on-surface'),
+            cm.textTruncate,
+            cm.display('block'),
           )}
         >
           {name}
         </span>
         {user?.email ? (
-          <span className={cm.cn('text-[11px] text-on-surface-variant truncate block')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+              cm.display('block'),
+            )}
+          >
             {user.email}
           </span>
         ) : null}

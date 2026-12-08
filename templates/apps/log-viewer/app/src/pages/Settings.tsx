@@ -269,9 +269,16 @@ export function Settings() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('mb-6')}>
+      <header className={cm.cn(cm.sp('mb', 6))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('settings.eyebrow', {}, { defaultValue: '$ signalink settings' })}
@@ -280,7 +287,8 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -288,9 +296,9 @@ export function Settings() {
       </header>
 
       <div className={cm.grid({ cols: 12, gap: 'lg' })}>
-        <aside className={cm.cn('col-span-12 md:col-span-3')}>
+        <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
           <nav
-            className={cm.cn('space-y-1')}
+            className={cm.cn(cm.spaceBetween(1, 'vertical'))}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -306,10 +314,18 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md font-mono',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
                     isActive
-                      ? 'bg-primary-container text-primary'
-                      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -324,12 +340,22 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={cm.cn('col-span-12 md:col-span-9 space-y-4')}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {section === 'account' ? (
             <form
               onSubmit={saveAccount}
               data-mol-id="settings-account-form"
-              className={cm.cn('rounded-xl p-6 space-y-5')}
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.sp('p', 6),
+                cm.spaceBetween(5, 'vertical'),
+              )}
               style={{
                 backgroundColor: 'var(--color-surface-container)',
                 border: '1px solid var(--color-border)',
@@ -342,7 +368,14 @@ export function Settings() {
                 <label
                   htmlFor="settings-name"
                   className={cm.cn(
-                    'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -351,7 +384,14 @@ export function Settings() {
                   id="settings-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.sp('py', 2.5),
+                    cm.sp('px', 3),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-input-background)',
                     border: '1px solid var(--color-border)',
@@ -363,7 +403,14 @@ export function Settings() {
                 <label
                   htmlFor="settings-email"
                   className={cm.cn(
-                    'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -373,7 +420,14 @@ export function Settings() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.sp('py', 2.5),
+                    cm.sp('px', 3),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-input-background)',
                     border: '1px solid var(--color-border)',
@@ -386,7 +440,14 @@ export function Settings() {
                   <label
                     htmlFor="settings-current-password"
                     className={cm.cn(
-                      'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mb', 2),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -403,7 +464,14 @@ export function Settings() {
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     required={emailChanged}
                     data-mol-id="settings-account-current-password"
-                    className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.sp('py', 2.5),
+                      cm.sp('px', 3),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-input-background)',
                       border: '1px solid var(--color-border)',
@@ -412,19 +480,37 @@ export function Settings() {
                   />
                 </div>
               ) : null}
-              {accountError ? <p className={cm.cn('text-sm text-error')}>{accountError}</p> : null}
+              {accountError ? (
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{accountError}</p>
+              ) : null}
               {accountSaved ? (
-                <p className={cm.cn('text-sm')} style={{ color: BRAND_COLOR }}>
+                <p className={cm.cn(cm.textSize('sm'))} style={{ color: BRAND_COLOR }}>
                   {t('settings.account.saved', {}, { defaultValue: 'Account saved.' })}
                 </p>
               ) : null}
-              <div className={cm.cn('flex items-center justify-end gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('end'),
+                  cm.gap(3),
+                )}
+              >
                 <button
                   type="submit"
                   disabled={accountSaving || !user?.id}
                   data-mol-id="settings-account-save"
                   className={cm.cn(
-                    'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
                 >
@@ -440,7 +526,11 @@ export function Settings() {
             <form
               onSubmit={savePrefs}
               data-mol-id="settings-retention-form"
-              className={cm.cn('rounded-xl p-6 space-y-4')}
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.sp('p', 6),
+                cm.spaceBetween(4, 'vertical'),
+              )}
               style={{
                 backgroundColor: 'var(--color-surface-container)',
                 border: '1px solid var(--color-border)',
@@ -449,19 +539,26 @@ export function Settings() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.retention.heading', {}, { defaultValue: 'Retention' })}
               </h2>
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.retention.body',
                   {},
                   { defaultValue: 'Default per-stream retention. Override on a per-stream basis.' },
                 )}
               </p>
-              <div className={cm.cn('grid grid-cols-2 gap-4')}>
+              <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(4))}>
                 <div>
                   <label
                     htmlFor="settings-hot-retention"
                     className={cm.cn(
-                      'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mb', 2),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.retention.hot', {}, { defaultValue: 'Hot retention (days)' })}
@@ -476,7 +573,14 @@ export function Settings() {
                     onChange={(e) =>
                       setPrefs({ ...prefs, hotRetentionDays: Number(e.target.value) })
                     }
-                    className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.sp('py', 2.5),
+                      cm.sp('px', 3),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-input-background)',
                       border: '1px solid var(--color-border)',
@@ -488,7 +592,14 @@ export function Settings() {
                   <label
                     htmlFor="settings-cold-retention"
                     className={cm.cn(
-                      'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mb', 2),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.retention.cold', {}, { defaultValue: 'Cold retention (days)' })}
@@ -503,7 +614,14 @@ export function Settings() {
                     onChange={(e) =>
                       setPrefs({ ...prefs, coldRetentionDays: Number(e.target.value) })
                     }
-                    className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.sp('py', 2.5),
+                      cm.sp('px', 3),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-input-background)',
                       border: '1px solid var(--color-border)',
@@ -512,9 +630,11 @@ export function Settings() {
                   />
                 </div>
               </div>
-              {prefsError ? <p className={cm.cn('text-sm text-error')}>{prefsError}</p> : null}
+              {prefsError ? (
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{prefsError}</p>
+              ) : null}
               {prefsSaved ? (
-                <p className={cm.cn('text-sm')} style={{ color: BRAND_COLOR }}>
+                <p className={cm.cn(cm.textSize('sm'))} style={{ color: BRAND_COLOR }}>
                   {t(
                     'settings.retention.saved',
                     {},
@@ -522,13 +642,29 @@ export function Settings() {
                   )}
                 </p>
               ) : null}
-              <div className={cm.cn('flex items-center justify-end gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('end'),
+                  cm.gap(3),
+                )}
+              >
                 <button
                   type="submit"
                   disabled={prefsSaving}
                   data-mol-id="settings-retention-save"
                   className={cm.cn(
-                    'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
                 >
@@ -543,7 +679,11 @@ export function Settings() {
           {section === 'language' ? (
             <section
               data-mol-id="settings-language"
-              className={cm.cn('rounded-xl p-6 space-y-4')}
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.sp('p', 6),
+                cm.spaceBetween(4, 'vertical'),
+              )}
               style={{
                 backgroundColor: 'var(--color-surface-container)',
                 border: '1px solid var(--color-border)',
@@ -552,7 +692,7 @@ export function Settings() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h2>
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -566,13 +706,23 @@ export function Settings() {
           {section === 'billing' ? (
             <section
               data-mol-id="settings-billing"
-              className={cm.cn('rounded-xl p-6 space-y-5')}
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.sp('p', 6),
+                cm.spaceBetween(5, 'vertical'),
+              )}
               style={{
                 backgroundColor: 'var(--color-surface-container)',
                 border: '1px solid var(--color-border)',
               }}
             >
-              <div className={cm.cn('flex items-center justify-between')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                )}
+              >
                 <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                   {t('settings.billing', {}, { defaultValue: 'Billing' })}
                 </h2>
@@ -581,25 +731,46 @@ export function Settings() {
                   onClick={() => navigate('/pricing')}
                   data-mol-id="settings-billing-pricing"
                   className={cm.cn(
-                    'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border border-outline-variant hover:bg-surface-container-low',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   {t('settings.billing.viewPricing', {}, { defaultValue: 'View all plans' })}
                 </button>
               </div>
               <div>
-                <p className={cm.cn('text-sm text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
                 </p>
                 <p
                   className={cm.cn(
-                    'mt-1 font-mono text-2xl font-extrabold tracking-tighter text-on-surface',
+                    cm.sp('mt', 1),
+                    cm.fontFamily('mono'),
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {billing?.name ?? '—'}
                 </p>
                 {billing?.limits ? (
-                  <p className={cm.cn('mt-1 text-xs text-on-surface-variant')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'settings.billing.limits',
                       {
@@ -618,9 +789,18 @@ export function Settings() {
                   </p>
                 ) : null}
               </div>
-              {billingError ? <p className={cm.cn('text-sm text-error')}>{billingError}</p> : null}
+              {billingError ? (
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{billingError}</p>
+              ) : null}
               {tiers.length > 0 ? (
-                <ul className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-3')}>
+                <ul
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gap(3),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'md' }).gridColumns(3),
+                  )}
+                >
                   {tiers.map((tier) => {
                     const monthly = tier.prices.find((p) => p.period === 'month')
                     // `/billing/status` returns the entitlements planKey
@@ -631,16 +811,30 @@ export function Settings() {
                     return (
                       <li
                         key={tier.key}
-                        className={cm.cn('rounded-md p-4')}
+                        className={cm.cn(cm.cornerRadius('md'), cm.sp('p', 4))}
                         style={{
                           backgroundColor: 'var(--color-input-background)',
                           border: `1px solid ${isCurrent ? BRAND_COLOR : 'var(--color-border)'}`,
                         }}
                       >
-                        <p className={cm.cn('font-mono text-sm font-bold text-on-surface')}>
+                        <p
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           {tier.name}
                         </p>
-                        <p className={cm.cn('mt-1 font-mono text-xs text-on-surface-variant')}>
+                        <p
+                          className={cm.cn(
+                            cm.sp('mt', 1),
+                            cm.fontFamily('mono'),
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {monthly ? monthly.price : '—'}
                         </p>
                         {monthly?.stripePriceId && !isCurrent ? (
@@ -650,7 +844,18 @@ export function Settings() {
                             disabled={checkoutPending === monthly.stripePriceId}
                             data-mol-id={`settings-billing-checkout-${tier.key}`}
                             className={cm.cn(
-                              'mt-3 w-full px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                              cm.sp('mt', 3),
+                              cm.w('full'),
+                              cm.sp('px', 3),
+                              cm.sp('py', 1.5),
+                              cm.cornerRadius('md'),
+                              cm.fontFamily('mono'),
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.when({ on: 'hover' }).opacity(90),
+                              cm.when({ on: 'disabled' }).opacity(50),
                             )}
                             style={{
                               backgroundColor: BRAND_COLOR,
@@ -672,7 +877,12 @@ export function Settings() {
                         ) : (
                           <p
                             className={cm.cn(
-                              'mt-3 font-mono text-[10px] font-black uppercase tracking-widest',
+                              cm.sp('mt', 3),
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
                             )}
                             style={{
                               color: isCurrent ? BRAND_COLOR : 'var(--color-text-secondary)',
@@ -697,7 +907,7 @@ export function Settings() {
 
           <section
             data-mol-id="settings-appearance"
-            className={cm.cn('rounded-xl p-6 space-y-4')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
             style={{
               backgroundColor: 'var(--color-surface-container)',
               border: '1px solid var(--color-border)',
@@ -707,7 +917,7 @@ export function Settings() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
               </h2>
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.appearance.description',
                   {},

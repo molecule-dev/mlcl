@@ -13,7 +13,10 @@ export function NotFound() {
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-        'min-h-screen text-white relative overflow-hidden',
+        cm.minH('screen'),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{
         backgroundImage:
@@ -23,34 +26,80 @@ export function NotFound() {
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-surface/10 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -24),
+          cm.h(96),
+          cm.w(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-secondary/30 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('left', -16),
+          cm.h(96),
+          cm.w(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 30),
+          cm.blur('3xl'),
         )}
       />
 
-      <div className={cm.cn(cm.stack(6), cm.sp('px', 6), 'relative text-center max-w-xl')}>
+      <div
+        className={cm.cn(
+          cm.stack(6),
+          cm.sp('px', 6),
+          cm.position('relative'),
+          cm.textAlign('center'),
+          cm.maxW('xl'),
+        )}
+      >
         <span
           className={cm.cn(
-            'inline-flex h-16 w-16 rounded-2xl bg-surface/15 backdrop-blur-md mx-auto',
+            cm.display('inline-flex'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.sp('mx', 'auto'),
             cm.flex({ align: 'center', justify: 'center' }),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-3xl')} data-icon="package_2">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} data-icon="package_2">
             package_2
           </span>
         </span>
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.32em] text-white/60')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('white', 60),
+          )}
+        >
           {t('notFound.eyebrow', {}, { defaultValue: 'Lost in the warehouse' })}
         </p>
-        <h1 className={cm.cn('text-7xl md:text-8xl font-extrabold tracking-tighter tabular-nums')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('7xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.tabularNumbers,
+          )}
+        >
           404
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-white/80')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('white', 80))}>
           {t(
             'notFound.body',
             {},
@@ -61,7 +110,10 @@ export function NotFound() {
           )}
         </p>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'sm' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <Link
             to="/dashboard"
@@ -70,11 +122,20 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.h(12),
               cm.fontWeight('bold'),
-              'rounded-xl bg-secondary text-on-secondary shadow-lg shadow-secondary/30 hover:opacity-95 transition-all uppercase tracking-wider text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('secondary'),
+              cm.textColor('on-secondary'),
+              cm.shadow('lg'),
+              cm.shadowColor('secondary', 30),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('all'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textSize('sm'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               data-icon="space_dashboard"
             >
               space_dashboard
@@ -88,7 +149,15 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.h(12),
               cm.fontWeight('semibold'),
-              'rounded-xl border border-surface/30 text-white hover:bg-surface/5 transition-colors uppercase tracking-wider text-sm',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 30),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textSize('sm'),
             )}
           >
             {t('notFound.home', { app: APP_NAME }, { defaultValue: '{{app}} home' })}

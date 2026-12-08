@@ -107,14 +107,14 @@ export function ReleaseDetail() {
         {error ? (
           <p
             role="alert"
-            className={cm.cn('font-mono text-xs')}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
             style={{ color: 'var(--color-severity-critical)' }}
           >
             {error}
           </p>
         ) : (
           <p
-            className={cm.cn('font-mono text-sm')}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('releaseDetail.loading', {}, { defaultValue: 'Loading release…' })}
@@ -136,11 +136,19 @@ export function ReleaseDetail() {
       <Link
         to="/releases"
         className={cm.cn(
-          'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest mb-4 hover:opacity-80',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.sp('mb', 4),
+          cm.when({ on: 'hover' }).opacity(80),
         )}
         style={{ color: BRAND_COLOR }}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('releaseDetail.back', {}, { defaultValue: 'Back to releases' })}
@@ -148,7 +156,11 @@ export function ReleaseDetail() {
 
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-2xl mb-6 p-6',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.sp('mb', 6),
+          cm.sp('p', 6),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{
@@ -161,10 +173,26 @@ export function ReleaseDetail() {
             : 'var(--color-severity-new)',
         }}
       >
-        <div className={cm.cn('flex items-center gap-2 flex-wrap mb-3')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+            cm.sp('mb', 3),
+          )}
+        >
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1.5 font-mono px-3 py-1 rounded-md text-sm font-bold',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.fontFamily('mono'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
             )}
             style={{
               backgroundColor: 'var(--color-surface-overlay)',
@@ -172,7 +200,7 @@ export function ReleaseDetail() {
               border: '1px solid var(--color-severity-new)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               tag
             </span>
             v{release.version}
@@ -180,14 +208,24 @@ export function ReleaseDetail() {
           {isRegressed ? (
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10px] font-black uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1.5),
+                cm.sp('px', 2.5),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-severity-critical-light)',
                 color: 'var(--color-severity-critical)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
                 trending_up
               </span>
               {t('releaseDetail.regressed', {}, { defaultValue: 'Regressed' })}
@@ -195,7 +233,12 @@ export function ReleaseDetail() {
           ) : null}
         </div>
         <h1
-          className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {t(
@@ -205,7 +248,7 @@ export function ReleaseDetail() {
           )}
         </h1>
         <p
-          className={cm.cn('mt-2 font-mono text-sm')}
+          className={cm.cn(cm.sp('mt', 2), cm.fontFamily('mono'), cm.textSize('sm'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t(
@@ -225,7 +268,15 @@ export function ReleaseDetail() {
         </p>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <StatsCounterCard
           eyebrow={t('releaseDetail.metric.regressions', {}, { defaultValue: 'Regressions' })}
           value={String(release.regression_count ?? 0)}
@@ -254,16 +305,35 @@ export function ReleaseDetail() {
         />
       </section>
 
-      <section className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-12 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.sp('mb', 8),
+        )}
+      >
         <div
-          className={cm.cn('lg:col-span-7 rounded-2xl p-6')}
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 6),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t(
@@ -275,7 +345,7 @@ export function ReleaseDetail() {
           {issuesReady && issues.length === 0 ? (
             <p
               data-testid="release-no-issues"
-              className={cm.cn('font-mono text-xs')}
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t(
@@ -285,7 +355,7 @@ export function ReleaseDetail() {
               )}
             </p>
           ) : (
-            <ul data-testid="release-issues" className={cm.cn('space-y-3')}>
+            <ul data-testid="release-issues" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {issues.map((i) => (
                 <li key={i.id}>
                   <IssueRow issue={i} />
@@ -296,14 +366,25 @@ export function ReleaseDetail() {
         </div>
 
         <aside
-          className={cm.cn('lg:col-span-5 rounded-2xl p-6')}
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 6),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('releaseDetail.commitsHeading', {}, { defaultValue: '// shipped commits' })}
@@ -311,7 +392,7 @@ export function ReleaseDetail() {
           {commits.length === 0 ? (
             <p
               data-testid="release-no-commits"
-              className={cm.cn('font-mono text-xs')}
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t(
@@ -321,12 +402,27 @@ export function ReleaseDetail() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {commits.map((c, i) => (
-                <li key={c.sha ?? i} className={cm.cn('flex items-start gap-3 text-sm')}>
+                <li
+                  key={c.sha ?? i}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('start'),
+                    cm.gap(3),
+                    cm.textSize('sm'),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'font-mono text-[11px] font-bold px-2 py-0.5 rounded shrink-0 mt-0.5',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
+                      cm.sp('mt', 0.5),
                     )}
                     style={{
                       backgroundColor: 'color-mix(in srgb, var(--color-info) 10%, transparent)',
@@ -335,15 +431,15 @@ export function ReleaseDetail() {
                   >
                     {(c.sha ?? '').slice(0, 7) || '—'}
                   </span>
-                  <div className={cm.cn('flex-1 min-w-0')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <p
-                      className={cm.cn('font-mono truncate')}
+                      className={cm.cn(cm.fontFamily('mono'), cm.textTruncate)}
                       style={{ color: 'var(--color-text)' }}
                     >
                       {c.message ?? '—'}
                     </p>
                     <p
-                      className={cm.cn('font-mono text-xs mt-0.5')}
+                      className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.sp('mt', 0.5))}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {c.author ?? '—'}
@@ -357,11 +453,18 @@ export function ReleaseDetail() {
       </section>
 
       <section
-        className={cm.cn('rounded-2xl p-6')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
         style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
       >
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('releaseDetail.adoptionHeading', {}, { defaultValue: '// adoption · last 24h' })}
@@ -373,7 +476,7 @@ export function ReleaseDetail() {
           color={BRAND_COLOR}
           spikeColor={BRAND_COLOR}
           mode="line"
-          className={cm.cn('w-full h-auto')}
+          className={cm.cn(cm.w('full'), cm.h('auto'))}
           ariaLabel={t('releaseDetail.adoptionAria', {}, { defaultValue: 'Adoption curve' })}
         />
       </section>

@@ -127,24 +127,47 @@ export function EventDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
     >
       <div
-        className={cm.cn('mb-2 flex items-center gap-2 text-xs font-mono')}
+        className={cm.cn(
+          cm.sp('mb', 2),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+        )}
         style={{ color: 'var(--mol-color-text-tertiary)' }}
       >
-        <Link to="/events" className={cm.cn('hover:underline')}>
+        <Link to="/events" className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}>
           {t('eventDetail.crumb', {}, { defaultValue: 'events' })}
         </Link>
         <span aria-hidden="true">/</span>
         <span style={{ color: 'var(--mol-color-text-secondary)' }}>{eventId}</span>
       </div>
 
-      <div className={cm.cn('flex items-end justify-between gap-4 flex-wrap mb-6')}>
-        <div className={cm.cn('min-w-0 flex-1')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {typeDef
@@ -152,12 +175,21 @@ export function EventDetail() {
               : t('eventDetail.uncataloged', {}, { defaultValue: 'event · uncataloged' })}
           </p>
           <h1
-            className={cm.cn('font-mono text-2xl md:text-3xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--mol-color-text)' }}
           >
             {eventId}
           </h1>
-          <p className={cm.cn('mt-1 text-sm')} style={{ color: 'var(--mol-color-text-secondary)' }}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'))}
+            style={{ color: 'var(--mol-color-text-secondary)' }}
+          >
             {typeDef?.description ??
               t(
                 'eventDetail.subtitleFallback',
@@ -166,13 +198,22 @@ export function EventDetail() {
               )}
           </p>
         </div>
-        <div className={cm.cn('flex items-center gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <button
             type="button"
             onClick={fireTest}
             disabled={firing || !eventId}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
             )}
             style={{
               border: '1px solid var(--mol-color-border)',
@@ -180,7 +221,7 @@ export function EventDetail() {
               opacity: firing ? 0.6 : 1,
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               science
             </span>
             {firing
@@ -192,7 +233,13 @@ export function EventDetail() {
 
       {fireError && (
         <div
-          className={cm.cn('rounded-md px-4 py-2 mb-4 text-sm')}
+          className={cm.cn(
+            cm.cornerRadius('md'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 10%, transparent)',
             border: '1px solid color-mix(in srgb, var(--mol-color-error) 30%, transparent)',
@@ -204,7 +251,14 @@ export function EventDetail() {
       )}
       {fireOk && (
         <div
-          className={cm.cn('rounded-md px-4 py-2 mb-4 text-sm font-mono')}
+          className={cm.cn(
+            cm.cornerRadius('md'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.fontFamily('mono'),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-success) 10%, transparent)',
             border: '1px solid color-mix(in srgb, var(--mol-color-success) 30%, transparent)',
@@ -219,7 +273,15 @@ export function EventDetail() {
         </div>
       )}
 
-      <div className={cm.cn('grid gap-4 mb-6 grid-cols-1 sm:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.sp('mb', 6),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('eventDetail.metric.fired', {}, { defaultValue: 'Fired · 24h' })}
           value={String(fired24h)}
@@ -240,11 +302,25 @@ export function EventDetail() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <section className={cm.cn('lg:col-span-7 flex flex-col gap-6')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <div>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-3')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('eventDetail.schema', {}, { defaultValue: 'JSON schema' })}
@@ -257,7 +333,12 @@ export function EventDetail() {
           </div>
           <div>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-3')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('eventDetail.sample', {}, { defaultValue: 'Sample payload' })}
@@ -270,14 +351,32 @@ export function EventDetail() {
           </div>
         </section>
 
-        <aside className={cm.cn('lg:col-span-5 flex flex-col gap-6')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
           >
-            <div className={cm.cn('flex items-center justify-between mb-4')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('mb', 4),
+              )}
+            >
               <h2
-                className={cm.cn('text-base font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('eventDetail.subscribers', {}, { defaultValue: 'Subscribed endpoints' })}
@@ -285,7 +384,12 @@ export function EventDetail() {
               <Link
                 to="/endpoints"
                 className={cm.cn(
-                  'font-mono text-[10px] font-bold uppercase tracking-widest hover:underline',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
                 style={{ color: BRAND_COLOR }}
               >
@@ -294,7 +398,7 @@ export function EventDetail() {
             </div>
             {subscribers.length === 0 ? (
               <p
-                className={cm.cn('font-mono text-xs')}
+                className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                 style={{ color: 'var(--mol-color-text-tertiary)' }}
               >
                 {t(
@@ -304,12 +408,18 @@ export function EventDetail() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('flex flex-col gap-2')}>
+              <ul className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
                 {subscribers.map((s) => (
                   <li
                     key={s.id}
                     className={cm.cn(
-                      'flex items-center justify-between gap-2 px-3 py-2 rounded-md',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(2),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
                     )}
                     style={{
                       backgroundColor:
@@ -319,7 +429,13 @@ export function EventDetail() {
                   >
                     <Link
                       to={`/endpoints/${s.id}`}
-                      className={cm.cn('font-mono text-xs truncate flex-1 hover:underline')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textTruncate,
+                        cm.flexFactor(1),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       style={{ color: 'var(--mol-color-text)' }}
                       title={s.url}
                     >

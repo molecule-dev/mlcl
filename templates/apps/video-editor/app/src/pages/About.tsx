@@ -59,31 +59,51 @@ export function About() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-[var(--video-input-bg)] text-[var(--video-text-primary)] font-body',
+        cm.bgColor({ var: '--video-input-bg' }),
+        cm.textColor({ var: '--video-text-primary' }),
+        cm.fontFamily('body'),
       )}
     >
       <PublicNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.mxAuto, 'max-w-[860px] w-full', cm.sp('px', 6), cm.sp('py', 16))}
+        className={cm.cn(
+          cm.mxAuto,
+          cm.maxW({ px: 860 }),
+          cm.w('full'),
+          cm.sp('px', 6),
+          cm.sp('py', 16),
+        )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 4),
-            'font-mono uppercase tracking-widest text-[var(--video-link)]',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--video-link' }),
           )}
         >
           {t('about.eyebrow', {}, { defaultValue: '// the studio behind the cut' })}
         </p>
-        <h1 className={cm.cn('font-extrabold tracking-tight text-4xl md:text-5xl leading-[1.0]')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.lineHeight({ ratio: 1 }),
+          )}
+        >
           {t('about.pageTitle', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
         </h1>
         <p
           className={cm.cn(
             cm.textSize('lg'),
             cm.sp('mt', 6),
-            'text-[var(--video-text-muted-alt)] leading-relaxed',
+            cm.textColor({ var: '--video-text-muted-alt' }),
+            cm.lineHeight('relaxed'),
           )}
           data-mol-id="about-intro"
         >
@@ -102,7 +122,10 @@ export function About() {
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
           <p
-            className={cm.cn('text-[var(--video-text-muted-alt)] leading-relaxed')}
+            className={cm.cn(
+              cm.textColor({ var: '--video-text-muted-alt' }),
+              cm.lineHeight('relaxed'),
+            )}
             data-mol-id="about-mission"
           >
             {t(
@@ -122,14 +145,22 @@ export function About() {
           </h2>
           <div
             data-mol-id="about-features"
-            className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(4),
+            )}
           >
             {FEATURES.map((f) => (
               <article
                 key={f.titleKey}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-xl border border-[var(--video-border-subtle)] bg-[var(--video-panel-bg)]',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.bgColor({ var: '--video-panel-bg' }),
                 )}
               >
                 <div
@@ -138,7 +169,11 @@ export function About() {
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.sp('mb', 4),
-                    'rounded-lg bg-gradient-to-br from-[var(--video-cta-from)]/25 to-[var(--video-cta-to)]/25 text-[var(--video-link)]',
+                    cm.cornerRadius('lg'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom({ var: '--video-cta-from' }, 25),
+                    cm.gradientTo({ var: '--video-cta-to' }, 25),
+                    cm.textColor({ var: '--video-link' }),
                   )}
                 >
                   <span className="material-symbols-outlined">{f.icon}</span>
@@ -148,7 +183,7 @@ export function About() {
                     cm.fontWeight('semibold'),
                     cm.textSize('lg'),
                     cm.sp('mb', 2),
-                    'text-[var(--video-text-primary)]',
+                    cm.textColor({ var: '--video-text-primary' }),
                   )}
                 >
                   {t(f.titleKey, {}, { defaultValue: f.defaultTitle })}
@@ -156,7 +191,8 @@ export function About() {
                 <p
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'text-[var(--video-text-muted-alt)] leading-relaxed',
+                    cm.textColor({ var: '--video-text-muted-alt' }),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(f.bodyKey, {}, { defaultValue: f.defaultBody })}
@@ -171,7 +207,10 @@ export function About() {
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
           <p
-            className={cm.cn('text-[var(--video-text-muted-alt)] leading-relaxed')}
+            className={cm.cn(
+              cm.textColor({ var: '--video-text-muted-alt' }),
+              cm.lineHeight('relaxed'),
+            )}
             data-mol-id="about-contact"
           >
             {t(
@@ -193,7 +232,13 @@ export function About() {
               cm.fontWeight('semibold'),
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--video-cta-from' }),
+              cm.gradientTo({ var: '--video-cta-to' }),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
             {t('landing.ctaPrimary', {}, { defaultValue: 'Open the studio' })}
@@ -201,7 +246,10 @@ export function About() {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest text-[var(--video-text-dim)]',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--video-text-dim' }),
             )}
           >
             {APP_TAGLINE}

@@ -38,7 +38,15 @@ export function AgentPersonaCard({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'md' }),
         cm.sp('p', 6),
-        'rounded-2xl bg-surface border border-border hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -47,17 +55,30 @@ export function AgentPersonaCard({
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
-            'h-14 w-14 bg-gradient-to-br from-primary to-secondary text-white text-lg',
+            cm.h(14),
+            cm.w(14),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.textSize('lg'),
           )}
           aria-hidden="true"
         >
           {initials}
         </div>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-          <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'truncate')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
+          <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textTruncate)}>
             {name}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'uppercase tracking-widest')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textMuted,
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
+          >
             {voice}
           </span>
         </div>
@@ -67,22 +88,45 @@ export function AgentPersonaCard({
               cm.roundedFull,
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'px-3 py-1 text-[10px] uppercase tracking-widest bg-success/15 text-success',
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('success', 15),
+              cm.textColor('success'),
             )}
           >
-            <span className={cm.cn(cm.roundedFull, 'h-1.5 w-1.5 bg-success animate-pulse')} />
+            <span
+              className={cm.cn(
+                cm.roundedFull,
+                cm.h(1.5),
+                cm.w(1.5),
+                cm.bgColor('success'),
+                cm.animation('pulse'),
+              )}
+            />
             {t('agentPersonaCard.active', {}, { defaultValue: 'Active' })}
           </span>
         ) : null}
       </div>
-      <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'leading-relaxed')}>{description}</p>
+      <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.lineHeight('relaxed'))}>
+        {description}
+      </p>
       <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xs' }))}>
         {capabilities.map((c) => (
           <span
             key={c}
             className={cm.cn(
               cm.roundedFull,
-              'px-2.5 py-0.5 text-[11px] font-semibold bg-primary/10 text-primary border border-primary/25',
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('semibold'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 25),
             )}
           >
             {c}

@@ -190,7 +190,9 @@ export function SearchResults() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('searchResults.eyebrow', {}, { defaultValue: 'Stays' })}
@@ -200,7 +202,7 @@ export function SearchResults() {
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'leading-tight',
+              cm.lineHeight('tight'),
             )}
             style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
           >
@@ -208,7 +210,9 @@ export function SearchResults() {
               ? t('searchResults.headingForQuery', { q }, { defaultValue: 'Stays for "{{q}}"' })
               : t('searchResults.heading', {}, { defaultValue: 'Curated stays' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {loading
               ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
               : t(
@@ -230,7 +234,7 @@ export function SearchResults() {
           </p>
         </div>
         <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('sm'))}>
-          <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
             {t('searchResults.sortLabel', {}, { defaultValue: 'Sort by' })}
           </span>
           <select
@@ -239,7 +243,11 @@ export function SearchResults() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'bg-surface border border-outline-variant rounded-lg font-semibold',
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('lg'),
+              cm.fontWeight('semibold'),
             )}
           >
             {SORT_OPTIONS.map((o) => (
@@ -264,16 +272,30 @@ export function SearchResults() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center' }),
-              'min-h-10 uppercase tracking-widest rounded-full transition-colors',
+              cm.minH(10),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               priceFilter === p.value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(`searchResults.priceFilter.${p.value}`, {}, { defaultValue: p.label })}
           </button>
         ))}
-        <span aria-hidden="true" className={'h-6 w-px bg-outline-variant mx-2'} />
+        <span
+          aria-hidden="true"
+          className={cm.cn(cm.h(6), cm.w('px'), cm.bgColor('outline-variant'), cm.sp('mx', 2))}
+        />
         {AMENITY_FILTERS.map((a) => (
           <button
             key={a}
@@ -285,10 +307,24 @@ export function SearchResults() {
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center' }),
-              'min-h-10 rounded-full transition-colors',
+              cm.minH(10),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               amenityFilters.has(a)
-                ? 'bg-accent/20 text-primary border border-accent'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(
+                    cm.bgColor('accent', 20),
+                    cm.textColor('primary'),
+                    cm.borderWidth(),
+                    cm.borderColor('accent'),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {a}
@@ -297,16 +333,40 @@ export function SearchResults() {
       </div>
 
       {/* Body — list (left) + map (right) as visual peers per DESIGN.md */}
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8')}>
-        <div className={'lg:col-span-7 xl:col-span-8'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-5')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(5),
+              )}
+            >
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className={cm.cn('aspect-[4/3] rounded-2xl bg-surface-container animate-pulse')}
+                  className={cm.cn(
+                    cm.aspectRatio([4, 3]),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container'),
+                    cm.animation('pulse'),
+                  )}
                 />
               ))}
             </div>
@@ -319,7 +379,11 @@ export function SearchResults() {
               )}
             >
               <span
-                className="material-symbols-outlined text-6xl text-on-surface-variant"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('6xl'),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 travel_explore
@@ -327,7 +391,13 @@ export function SearchResults() {
               <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('searchResults.empty', {}, { defaultValue: 'No properties match your search.' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('sm'),
+                )}
+              >
                 {t(
                   'searchResults.emptyHint',
                   { appName: APP_NAME },
@@ -339,7 +409,14 @@ export function SearchResults() {
               </p>
             </div>
           ) : (
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-5')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(5),
+              )}
+            >
               {visible.map((p) => (
                 <div
                   key={p.id}
@@ -358,15 +435,30 @@ export function SearchResults() {
         </div>
 
         {/* Map peer */}
-        <aside className={'lg:col-span-5 xl:col-span-4'}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
+        >
           <div
             className={cm.cn(
-              'relative aspect-square lg:aspect-auto lg:h-[640px] rounded-2xl overflow-hidden sticky top-24 bg-gradient-to-br from-primary/15 to-accent/15',
+              cm.position('relative'),
+              cm.aspectRatio('square'),
+              cm.when({ from: 'lg' }).aspectRatio('auto'),
+              cm.when({ from: 'lg' }).h({ px: 640 }),
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
+              cm.position('sticky'),
+              cm.offset('top', 24),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 15),
+              cm.gradientTo('accent', 15),
             )}
           >
             {/* Decorative grid + map placeholder */}
             <div
-              className="absolute inset-0 opacity-40"
+              className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(40))}
               aria-hidden="true"
               style={{
                 backgroundImage:
@@ -395,10 +487,23 @@ export function SearchResults() {
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
                     cm.flex({ align: 'center' }),
-                    'min-h-9 absolute rounded-full shadow-md transition-all',
+                    cm.minH(9),
+                    cm.position('absolute'),
+                    cm.cornerRadius('full'),
+                    cm.shadow('md'),
+                    cm.transition('all'),
                     isActive
-                      ? 'bg-accent text-on-accent scale-125 z-20'
-                      : 'bg-surface text-primary hover:scale-110',
+                      ? cm.cn(
+                          cm.bgColor('accent'),
+                          cm.textColor('on-accent'),
+                          cm.scale(125),
+                          cm.zIndex(20),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).scale(110),
+                        ),
                   )}
                   style={{ top: `${top}%`, left: `${left}%` }}
                   aria-label={t(
@@ -413,13 +518,19 @@ export function SearchResults() {
             })}
             <div
               className={cm.cn(
-                'absolute bottom-4 left-4 right-4',
+                cm.position('absolute'),
+                cm.offset('bottom', 4),
+                cm.offset('left', 4),
+                cm.offset('right', 4),
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('p', 3),
-                'bg-surface/95 backdrop-blur-md rounded-xl shadow-lg',
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.shadow('lg'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 map
               </span>
               <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>

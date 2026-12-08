@@ -50,7 +50,13 @@ export function WorkflowStatCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md overflow-hidden',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.overflow('hidden'),
       )}
       style={{
         border: '1px solid var(--color-border)',
@@ -60,7 +66,7 @@ export function WorkflowStatCard({
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), cm.sp('mb', 3))}>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'rounded-xl')}
+          className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.cornerRadius('xl'))}
           style={{
             width: 44,
             height: 44,
@@ -92,7 +98,12 @@ export function WorkflowStatCard({
       </div>
       <div className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.sp('mb', 1))}>{label}</div>
       <div
-        className={cm.cn('text-3xl font-extrabold tracking-tight', cm.sp('mb', 1))}
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.sp('mb', 1),
+        )}
         style={{ color: 'var(--color-foreground)' }}
       >
         {value}

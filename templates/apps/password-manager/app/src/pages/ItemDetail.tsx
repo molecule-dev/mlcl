@@ -89,9 +89,16 @@ export function ItemDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn('p-4 md:p-8', cm.maxW('4xl'), 'mx-auto')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.maxW('4xl'),
+          cm.sp('mx', 'auto'),
+        )}
+      >
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-testid="item-detail-loading"
         >
           {t('itemDetail.loading', {}, { defaultValue: 'Loading item…' })}
@@ -104,16 +111,27 @@ export function ItemDetail() {
     return (
       <div
         className={cm.cn(
-          'p-4 md:p-8',
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
           cm.maxW('4xl'),
-          'mx-auto',
+          cm.sp('mx', 'auto'),
           cm.flex({ direction: 'col', gap: 'sm' }),
         )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-testid="item-detail-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          data-testid="item-detail-error"
+        >
           {fetchError ?? t('itemDetail.notFound', {}, { defaultValue: 'Item not found.' })}
         </p>
-        <Link to="/vault" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/vault"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('itemDetail.backToVault', {}, { defaultValue: 'Back to vault' })}
         </Link>
       </div>
@@ -129,16 +147,22 @@ export function ItemDetail() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('p', 4),
-        'rounded-xl bg-surface-container-low/60 border border-primary-light/20 group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-low', 60),
+        cm.borderWidth(),
+        cm.borderColor('primary-light', undefined, 20),
+        'group',
       )}
       data-testid={`item-detail-field-${keyName}`}
     >
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
         <span
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
@@ -147,8 +171,14 @@ export function ItemDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            mono ? 'font-mono text-on-surface tracking-[0.05em]' : 'text-on-surface',
-            'truncate',
+            mono
+              ? cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing({ em: 0.05 }),
+                )
+              : cm.textColor('on-surface'),
+            cm.textTruncate,
           )}
         >
           {value || '—'}
@@ -163,11 +193,18 @@ export function ItemDetail() {
             cm.sp('px', 3),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'rounded-md py-1.5 bg-surface border border-primary-light/40 text-primary hover:bg-primary-light transition-colors',
+            cm.cornerRadius('md'),
+            cm.sp('py', 1.5),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 40),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
           )}
           data-testid={`item-detail-copy-${keyName}`}
         >
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             {copiedKey === keyName ? 'check' : 'content_copy'}
           </span>
           {copiedKey === keyName
@@ -181,26 +218,33 @@ export function ItemDetail() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'lg' }),
         cm.maxW('4xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/vault" className={cm.cn('hover:text-primary transition-colors')}>
+        <Link
+          to="/vault"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('itemDetail.breadcrumb.vault', {}, { defaultValue: 'Vault' })}
         </Link>
-        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
           chevron_right
         </span>
-        <span className="text-on-surface font-medium" data-testid="item-detail-name">
+        <span
+          className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('medium'))}
+          data-testid="item-detail-name"
+        >
           {item.name}
         </span>
       </nav>
@@ -209,7 +253,13 @@ export function ItemDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('p', 6),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm flex-wrap gap-4',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
@@ -217,7 +267,12 @@ export function ItemDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.fontWeight('bold'),
-              'w-14 h-14 rounded-xl bg-primary-light text-primary-dark text-xl',
+              cm.w(14),
+              cm.h(14),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-light'),
+              cm.textColor('primary-dark'),
+              cm.textSize('xl'),
             )}
             aria-hidden="true"
           >
@@ -228,7 +283,8 @@ export function ItemDetail() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {item.name}
@@ -239,10 +295,22 @@ export function ItemDetail() {
                 cm.sp('px', 2),
                 cm.fontWeight('medium'),
                 cm.textSize('xs'),
-                'self-start rounded-md py-0.5 bg-primary-light text-primary-dark',
+                cm.alignSelf('start'),
+                cm.cornerRadius('md'),
+                cm.sp('py', 0.5),
+                cm.bgColor('primary-light'),
+                cm.textColor('primary-dark'),
               )}
             >
-              <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-primary')} aria-hidden="true" />
+              <span
+                className={cm.cn(
+                  cm.w(1.5),
+                  cm.h(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                )}
+                aria-hidden="true"
+              />
               {category}
             </span>
           </div>
@@ -257,10 +325,17 @@ export function ItemDetail() {
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg py-2 bg-surface border border-primary-light/40 text-on-surface-variant hover:text-primary transition-colors',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('primary-light', undefined, 40),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {item.favorite ? 'star' : 'star_border'}
             </span>
             {item.favorite
@@ -277,10 +352,18 @@ export function ItemDetail() {
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg py-2 bg-error-light border border-red-200/40 text-error hover:bg-error-light transition-colors disabled:opacity-60',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('error-light'),
+              cm.borderWidth(),
+              cm.borderColor('red-200', undefined, 40),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error-light'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               delete
             </span>
             {deleting
@@ -292,7 +375,7 @@ export function ItemDetail() {
 
       {error && (
         <p
-          className={cm.cn(cm.textSize('xs'), 'text-error')}
+          className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
           data-testid="item-detail-action-error"
         >
           {error}
@@ -303,7 +386,11 @@ export function ItemDetail() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ direction: 'col', gap: 'sm' }),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <h2
@@ -311,7 +398,9 @@ export function ItemDetail() {
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
             cm.sp('mb', 1),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('itemDetail.credentialsHeading', {}, { defaultValue: 'Credentials' })}
@@ -328,16 +417,21 @@ export function ItemDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('p', 4),
-              'rounded-xl bg-surface-container-low/60 border border-primary-light/20',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low', 60),
+              cm.borderWidth(),
+              cm.borderColor('primary-light', undefined, 20),
             )}
             data-testid="item-detail-password-row"
           >
-            <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -346,7 +440,10 @@ export function ItemDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'font-mono text-on-surface tracking-[0.08em] truncate',
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing({ em: 0.08 }),
+                  cm.textTruncate,
                 )}
                 data-testid="item-detail-password-value"
               >
@@ -369,10 +466,20 @@ export function ItemDetail() {
                   cm.sp('px', 3),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-md py-1.5 bg-surface border border-primary-light/40 text-primary hover:bg-primary-light transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.sp('py', 1.5),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary-light', undefined, 40),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-light'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   {revealed ? 'visibility_off' : 'visibility'}
                 </span>
                 {revealed
@@ -388,10 +495,20 @@ export function ItemDetail() {
                   cm.sp('px', 3),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-md py-1.5 bg-surface border border-primary-light/40 text-primary hover:bg-primary-light transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.sp('py', 1.5),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary-light', undefined, 40),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-light'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   {copiedKey === 'password' ? 'check' : 'content_copy'}
                 </span>
                 {copiedKey === 'password'
@@ -407,11 +524,12 @@ export function ItemDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'lg' }),
               cm.sp('p', 4),
-              'rounded-xl bg-primary-light/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-light', 40),
             )}
           >
             <PasswordStrengthMeter segments={strength} width="md" />
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'itemDetail.strengthHint',
                 { length: password.length },
@@ -429,14 +547,20 @@ export function ItemDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <h2
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.notes', {}, { defaultValue: 'Notes' })}
@@ -444,7 +568,9 @@ export function ItemDetail() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface leading-relaxed whitespace-pre-line',
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+              cm.whiteSpace('pre-line'),
             )}
             data-testid="item-detail-notes"
           >
@@ -457,11 +583,11 @@ export function ItemDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg' }),
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             schedule
           </span>
           {t(
@@ -471,7 +597,7 @@ export function ItemDetail() {
           )}
         </span>
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             update
           </span>
           {t(

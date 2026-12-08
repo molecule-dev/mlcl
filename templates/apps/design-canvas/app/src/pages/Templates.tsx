@@ -96,20 +96,33 @@ export function Templates() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('p', 6),
-            'rounded-2xl bg-gradient-to-br from-primary/15 to-secondary/15 border border-outline-variant/30',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 15),
+            cm.gradientTo('secondary', 15),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <div className={cm.stack(2)}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-primary',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('templates.heroEyebrow', {}, { defaultValue: 'Curated this week' })}
             </span>
             <h2
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(
                 'templates.heroTitle',
@@ -124,7 +137,9 @@ export function Templates() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant leading-relaxed max-w-xl',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+                cm.maxW('xl'),
               )}
             >
               {t(
@@ -139,7 +154,7 @@ export function Templates() {
           </div>
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {CATEGORIES.map((c) => {
             const active = c.id === activeCategory
             return (
@@ -155,11 +170,25 @@ export function Templates() {
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   active
-                    ? 'bg-primary text-white shadow-sm shadow-primary/30 rounded-xl'
-                    : 'bg-surface-container-lowest text-on-surface-variant rounded-xl border border-outline-variant/30 hover:bg-surface-container transition-colors',
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
+                        cm.shadow('sm'),
+                        cm.shadowColor('primary', 30),
+                        cm.cornerRadius('xl'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.transition('colors'),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[16px]')}>{c.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>{c.icon}</span>
                 {t(`templates.category.${c.id}`, {}, { defaultValue: c.label })}
               </button>
             )
@@ -169,14 +198,14 @@ export function Templates() {
         {loading ? (
           <p
             data-mol-id="templates-loading"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('templates.loading', {}, { defaultValue: 'Loading templates…' })}
           </p>
         ) : error ? (
           <p
             data-mol-id="templates-error"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {error}
           </p>
@@ -196,7 +225,7 @@ export function Templates() {
                 <div
                   key={tpl.id}
                   data-mol-id={`template-${tpl.id}`}
-                  className={cm.cn(cm.flex({ direction: 'col' }), 'relative')}
+                  className={cm.cn(cm.flex({ direction: 'col' }), cm.position('relative'))}
                 >
                   <TemplateCard template={card} onUse={() => void applyTemplate(tpl.id)} />
                   <button
@@ -213,7 +242,15 @@ export function Templates() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'absolute bottom-4 right-4 rounded-lg bg-primary text-white shadow-sm hover:bg-primary-hover disabled:opacity-60',
+                      cm.position('absolute'),
+                      cm.offset('bottom', 4),
+                      cm.offset('right', 4),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.shadow('sm'),
+                      cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {usingId === tpl.id

@@ -127,7 +127,7 @@ export function ImageDetail() {
           subtitle=""
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         </div>
@@ -147,7 +147,7 @@ export function ImageDetail() {
           )}
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{imageState.error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{imageState.error}</p>
         </div>
       </AiImageGeneratorLayout>
     )
@@ -170,7 +170,13 @@ export function ImageDetail() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -181,24 +187,60 @@ export function ImageDetail() {
         }
       />
 
-      <div className={cm.cn(cm.sp('p', 8), 'grid gap-6 lg:grid-cols-12')}>
-        <section className={cm.cn('lg:col-span-8 flex flex-col gap-6')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'aspect-video rounded-3xl bg-gradient-to-br from-primary/30 via-fuchsia-500/30 to-secondary/30 relative overflow-hidden border border-outline-variant/15 shadow-xl shadow-primary/10',
+              cm.aspectRatio('video'),
+              cm.cornerRadius('3xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 30),
+              cm.gradientVia('fuchsia-500', 30),
+              cm.gradientTo('secondary', 30),
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('xl'),
+              cm.shadowColor('primary', 10),
             )}
           >
             {image.thumbnailUrl ? (
               <img
                 src={image.thumbnailUrl}
                 alt={image.prompt}
-                className={cm.cn('absolute inset-0 h-full w-full object-cover')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.objectFit('cover'),
+                )}
               />
             ) : (
               <span
                 className={cm.cn(
-                  'text-white text-sm font-mono uppercase tracking-widest opacity-80',
+                  cm.textColor('white'),
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(80),
                 )}
               >
                 {image.prompt}
@@ -210,7 +252,9 @@ export function ImageDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('p', 3),
-                'rounded-xl bg-primary-container/30 text-primary',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary-container', 30),
+                cm.textColor('primary'),
               )}
               role="status"
             >
@@ -218,7 +262,7 @@ export function ImageDetail() {
             </p>
           )}
           <nav
-            className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}
+            className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}
             aria-label={t('imageDetail.actions', {}, { defaultValue: 'Image actions' })}
           >
             {ACTIONS.map((action) =>
@@ -232,7 +276,12 @@ export function ImageDetail() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 10),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -251,7 +300,13 @@ export function ImageDetail() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-50',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 10),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   onClick={() => runAction(action.id)}
                 >
@@ -270,13 +325,14 @@ export function ImageDetail() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('imageDetail.variations', {}, { defaultValue: 'Variations' })}
             </h2>
             {variations.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'imageDetail.noVariations',
                   {},
@@ -284,12 +340,19 @@ export function ImageDetail() {
                 )}
               </p>
             ) : (
-              <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-4')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(4),
+                  cm.when({ from: 'md' }).gridColumns(4),
+                )}
+              >
                 {variations.map((variation) => (
                   <GenerationCard
                     key={variation.id}
                     generation={variation}
-                    aspectClass="aspect-square"
+                    aspectClass={cm.aspectRatio('square')}
                   />
                 ))}
               </div>
@@ -297,11 +360,25 @@ export function ImageDetail() {
           </article>
         </section>
 
-        <aside className={cm.cn('lg:col-span-4 flex flex-col gap-6')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm flex flex-col gap-4',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(4),
             )}
           >
             <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -309,35 +386,78 @@ export function ImageDetail() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('imageDetail.metadata', {}, { defaultValue: 'Metadata' })}
               </h3>
               <GenerationStatusPill status={image.status} />
             </header>
-            <dl className={cm.cn('grid grid-cols-2 gap-y-3 text-sm font-mono text-on-surface')}>
-              <dt className={cm.cn('text-on-surface-variant uppercase tracking-widest text-xs')}>
+            <dl
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.rowGap(3),
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface'),
+              )}
+            >
+              <dt
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize('xs'),
+                )}
+              >
                 {t('form.model', {}, { defaultValue: 'Model' })}
               </dt>
-              <dd className={cm.cn('text-right')}>{image.model}</dd>
-              <dt className={cm.cn('text-on-surface-variant uppercase tracking-widest text-xs')}>
+              <dd className={cm.cn(cm.textAlign('right'))}>{image.model}</dd>
+              <dt
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize('xs'),
+                )}
+              >
                 {t('imageDetail.fields.seed', {}, { defaultValue: 'Seed' })}
               </dt>
-              <dd className={cm.cn('text-right')}>{image.seed}</dd>
-              <dt className={cm.cn('text-on-surface-variant uppercase tracking-widest text-xs')}>
+              <dd className={cm.cn(cm.textAlign('right'))}>{image.seed}</dd>
+              <dt
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize('xs'),
+                )}
+              >
                 {t('imageDetail.fields.aspect', {}, { defaultValue: 'Aspect' })}
               </dt>
-              <dd className={cm.cn('text-right')}>{image.aspectRatio}</dd>
-              <dt className={cm.cn('text-on-surface-variant uppercase tracking-widest text-xs')}>
+              <dd className={cm.cn(cm.textAlign('right'))}>{image.aspectRatio}</dd>
+              <dt
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textSize('xs'),
+                )}
+              >
                 {t('imageDetail.fields.created', {}, { defaultValue: 'Created' })}
               </dt>
-              <dd className={cm.cn('text-right')}>{image.createdAt}</dd>
+              <dd className={cm.cn(cm.textAlign('right'))}>{image.createdAt}</dd>
             </dl>
             <p
               className={cm.cn(
                 cm.sp('p', 3),
-                'rounded-xl bg-surface-container text-sm text-on-surface leading-relaxed',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {image.prompt}
@@ -346,14 +466,23 @@ export function ImageDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm flex flex-col gap-3',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
             )}
           >
             <h3
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('imageDetail.tipsTitle', {}, { defaultValue: 'Refine the dream' })}
@@ -362,12 +491,12 @@ export function ImageDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <li className={cm.cn('flex items-start gap-2')}>
+              <li className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   style={{ fontSize: 18 }}
                 >
                   tips_and_updates
@@ -381,9 +510,9 @@ export function ImageDetail() {
                   },
                 )}
               </li>
-              <li className={cm.cn('flex items-start gap-2')}>
+              <li className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   style={{ fontSize: 18 }}
                 >
                   tips_and_updates

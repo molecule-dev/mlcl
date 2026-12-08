@@ -138,7 +138,14 @@ function AdminProductsPage() {
 
   return (
     <AdminLayout>
-      <div className={cm.cn('bg-surface-secondary font-body text-foreground min-h-screen')}>
+      <div
+        className={cm.cn(
+          cm.bgColor('surface-secondary'),
+          cm.fontFamily('body'),
+          cm.textColor('foreground'),
+          cm.minH('screen'),
+        )}
+      >
         <AdminProductsHeader
           searchQuery={searchQuery}
           onSearch={(q: string) => listRoute.setFilters({ q: q || undefined, page: '1' })}

@@ -17,18 +17,33 @@ function KnowledgeTopNavBar() {
   const { t } = useTranslation()
   return (
     <ResponsiveAppShell.TopBar
-      className="w-full h-16 px-4 md:px-8 bg-surface/80 backdrop-blur-xl shadow-sm dark:shadow-none"
+      className={cm.cn(
+        cm.w('full'),
+        cm.h(16),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
+      )}
       dataMolId="top-nav-1"
       brand={
         <div
-          className={cm.cn(cm.flex({ align: 'center' }), 'gap-3 md:gap-8 min-w-0')}
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.gap(3),
+            cm.when({ from: 'md' }).gap(8),
+            cm.minW(0),
+          )}
           data-mol-id="top-nav-left"
         >
           <span
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'text-foreground truncate',
+              cm.textColor('foreground'),
+              cm.textTruncate,
             )}
             data-mol-id="top-nav-title"
           >
@@ -47,14 +62,19 @@ function KnowledgeTopNavBar() {
               cm.flex({ align: 'center', gap: 6 }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'hidden md:flex',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
             )}
             data-mol-id="top-nav-links"
           >
             <Link
               className={cm.cn(
                 cm.sp('pb', 5),
-                'text-sky-600 dark:text-sky-400 border-b-2 border-sky-600 dark:border-sky-400',
+                cm.textColor('sky-600'),
+                cm.when({ dark: true }).textColor('sky-400'),
+                cm.borderWidth(2, 'bottom'),
+                cm.borderColor('sky-600'),
+                cm.when({ dark: true }).borderColor('sky-400'),
               )}
               data-mol-id="top-link-articles"
               to="/knowledge-base"
@@ -66,7 +86,7 @@ function KnowledgeTopNavBar() {
       }
       actions={
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'relative')}
+          className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.position('relative'))}
           data-mol-id="top-nav-right"
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
@@ -74,7 +94,9 @@ function KnowledgeTopNavBar() {
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.roundedFull,
-                'text-foreground-secondary hover:bg-surface-secondary transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
               data-mol-id="icon-notif"
               onClick={() => navigate('/notifications')}
@@ -92,7 +114,15 @@ function KnowledgeTopNavBar() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).scale(95),
             )}
             data-mol-id="cta-create-top"
             onClick={() => navigate('/knowledge-base/new')}

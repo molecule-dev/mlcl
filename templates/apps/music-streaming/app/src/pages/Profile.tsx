@@ -109,10 +109,11 @@ export function Profile() {
     }
   }
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
       </p>
     )
@@ -122,11 +123,26 @@ export function Profile() {
   const handleLabel = `@${handle}`
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       {/* Profile hero */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-10 shadow-2xl shadow-on-surface/10',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
         )}
         style={{
           background: 'linear-gradient(135deg, #4c1d95 0%, #6d28d9 50%, #be185d 100%)',
@@ -135,62 +151,148 @@ export function Profile() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute right-12 top-12 w-24 h-24 rounded-full bg-foreground/10 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(24),
+            cm.h(24),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 10),
+            cm.blur('2xl'),
           )}
           aria-hidden="true"
         />
 
         <div
           className={cm.cn(
-            'relative z-10 flex flex-col md:flex-row items-start md:items-end gap-6',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('start'),
+            cm.when({ from: 'md' }).alignItems('end'),
+            cm.gap(6),
           )}
         >
           <div
             className={cm.cn(
-              'w-32 h-32 md:w-40 md:h-40 rounded-full shrink-0 flex items-center justify-center text-5xl md:text-6xl font-extrabold shadow-2xl shadow-black/30',
+              cm.w(32),
+              cm.h(32),
+              cm.when({ from: 'md' }).w(40),
+              cm.when({ from: 'md' }).h(40),
+              cm.cornerRadius('full'),
+              cm.flexShrink(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 30),
             )}
             style={{ background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)' }}
             aria-hidden="true"
           >
             {displayName.charAt(0).toUpperCase()}
           </div>
-          <div className={cm.cn('flex-1 min-w-0')}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/70">
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t('profile.publicProfile', {}, { defaultValue: 'Public profile' })}
             </p>
             <h1
               className={cm.cn(
-                'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mt-1 leading-[1.05]',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.when({ from: 'lg' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 1),
+                cm.lineHeight({ ratio: 1.05 }),
               )}
             >
               {displayName}
             </h1>
-            <p className={cm.cn('text-sm text-white/80 font-mono mt-1')}>{handleLabel}</p>
-            <div className={cm.cn('flex items-center gap-5 mt-4 text-sm text-white/90')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('white', 80),
+                cm.fontFamily('mono'),
+                cm.sp('mt', 1),
+              )}
+            >
+              {handleLabel}
+            </p>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(5),
+                cm.sp('mt', 4),
+                cm.textSize('sm'),
+                cm.textColor('white', 90),
+              )}
+            >
               <span>
-                <span className="font-extrabold tabular-nums">{followedArtists.length}</span>{' '}
+                <span className={cm.cn(cm.fontWeight('extrabold'), cm.tabularNumbers)}>
+                  {followedArtists.length}
+                </span>{' '}
                 {t('profile.artistsFollowed', {}, { defaultValue: 'artists followed' })}
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                <span className="font-extrabold tabular-nums">{publicPlaylists.length}</span>{' '}
+                <span className={cm.cn(cm.fontWeight('extrabold'), cm.tabularNumbers)}>
+                  {publicPlaylists.length}
+                </span>{' '}
                 {t('profile.publicPlaylists', {}, { defaultValue: 'public playlists' })}
               </span>
             </div>
-            <div className={cm.cn('flex items-center gap-3 mt-5')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('mt', 5),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => {
                   void handleShare()
                 }}
                 className={cm.cn(
-                  'px-6 py-2.5 rounded-full text-sm font-bold border border-surface/30 text-white hover:bg-surface/10 transition-colors',
+                  cm.sp('px', 6),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.transition('colors'),
                 )}
               >
                 {copied
@@ -202,16 +304,28 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn('space-y-4')}>
-        <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('profile.topTracksHeading', {}, { defaultValue: 'Top tracks this month' })}
         </h2>
         <TrackTable tracks={topTracks} showAlbum showLiked={false} />
       </section>
 
       {publicPlaylists.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('profile.publicPlaylistsHeading', {}, { defaultValue: 'Public playlists' })}
           </h2>
           <PlaylistGrid playlists={publicPlaylists} />
@@ -219,12 +333,23 @@ export function Profile() {
       )}
 
       {followedArtists.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('common.following', {}, { defaultValue: 'Following' })}
           </h2>
           <ul
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(2),
+              cm.when({ from: 'sm' }).gridColumns(3),
+              cm.when({ from: 'lg' }).gridColumns(6),
+            )}
           >
             {followedArtists.map((a) => {
               const gradient = COVER_GRADIENTS[a.cover_index % COVER_GRADIENTS.length]
@@ -233,19 +358,37 @@ export function Profile() {
                   <Link
                     to={`/artists/${a.id}`}
                     className={cm.cn(
-                      'block bg-surface-container-lowest rounded-2xl p-4 text-center hover:shadow-lg transition-all hover:-translate-y-0.5 group',
+                      cm.display('block'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.cornerRadius('2xl'),
+                      cm.sp('p', 4),
+                      cm.textAlign('center'),
+                      cm.when({ on: 'hover' }).shadow('lg'),
+                      cm.transition('all'),
+                      cm.when({ on: 'hover' }).translateY(-0.5),
+                      'group',
                     )}
                   >
                     <div
                       className={cm.cn(
-                        'w-20 h-20 mx-auto rounded-full flex items-center justify-center',
+                        cm.w(20),
+                        cm.h(20),
+                        cm.sp('mx', 'auto'),
+                        cm.cornerRadius('full'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
                       )}
                       style={{ background: gradient }}
                       aria-hidden="true"
                     >
                       <span
                         className={cm.cn(
-                          'material-symbols-outlined text-[28px] text-white/80 group-hover:scale-110 transition-transform',
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 28 }),
+                          cm.textColor('white', 80),
+                          cm.when({ group: 'hover' }).scale(110),
+                          cm.transition('transform'),
                         )}
                       >
                         person
@@ -253,12 +396,24 @@ export function Profile() {
                     </div>
                     <p
                       className={cm.cn(
-                        'mt-3 text-sm font-extrabold tracking-tight truncate group-hover:text-primary transition-colors',
+                        cm.sp('mt', 3),
+                        cm.textSize('sm'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textTruncate,
+                        cm.when({ group: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {a.name}
                     </p>
-                    <p className="text-[11px] text-on-surface-variant tabular-nums">
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {(a.monthly_listeners / 1_000_000).toFixed(1)}M{' '}
                       {t('profile.monthlyListenersShort', {}, { defaultValue: 'monthly' })}
                     </p>

@@ -56,12 +56,23 @@ export function Signup() {
   return (
     <AuthShell
       footer={
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('signup.haveAccount', {}, { defaultValue: 'Already on the line?' })}{' '}
           <Link
             to="/login"
             className={cm.cn(
-              'font-bold text-primary hover:underline decoration-2 underline-offset-4 ml-1',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.decorationThickness(2),
+              cm.underlineOffset(4),
+              cm.sp('ml', 1),
             )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -73,13 +84,15 @@ export function Signup() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.textCenter,
-          'font-extrabold tracking-tight font-display',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.fontFamily('display'),
         )}
       >
         {t('signup.heading', {}, { defaultValue: 'Open your kitchen' })}
       </h2>
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2')}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))} onSubmit={handleSubmit}>
+        <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(2))}>
           <CompactField
             id="first-name"
             autoComplete="given-name"
@@ -134,7 +147,7 @@ export function Signup() {
         />
 
         {mismatch && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-error font-medium')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.fontWeight('medium'))}>
             {t(
               'auth.signup.passwordsDoNotMatchPeriod',
               {},
@@ -150,7 +163,9 @@ export function Signup() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error.message}
@@ -166,7 +181,15 @@ export function Signup() {
             cm.textSize('lg'),
             cm.sp('mt', 2),
             cm.fontWeight('bold'),
-            'text-on-primary bg-gradient-to-br from-primary to-tertiary hover:shadow-lg hover:shadow-primary/20 active:scale-95 transition-all disabled:opacity-60',
+            cm.textColor('on-primary'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 20),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isPending
@@ -200,14 +223,16 @@ function CompactField({
 }: CompactFieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -216,14 +241,21 @@ function CompactField({
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'relative bg-surface-container-low rounded-t-lg py-3 border-b-2 border-transparent focus-within:border-primary',
+          cm.position('relative'),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('lg', 'top'),
+          cm.sp('py', 3),
+          cm.borderWidth(2, 'bottom'),
+          cm.borderColor('transparent'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
         )}
       >
         <span
           className={cm.cn(
             cm.sp('mr', 3),
             cm.textSize('xl'),
-            'material-symbols-outlined text-outline',
+            cm.iconGlyphFont,
+            cm.textColor('outline'),
           )}
         >
           {icon}
@@ -239,7 +271,11 @@ function CompactField({
             cm.w('full'),
             cm.sp('p', 0),
             cm.fontWeight('medium'),
-            'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('outline', 60),
           )}
         />
       </div>

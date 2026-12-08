@@ -38,7 +38,13 @@ function LessonTopNavBar({
         cm.sp('px', 8),
         cm.w('full'),
         cm.h(16),
-        'sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-border',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 6 })}>
@@ -46,7 +52,10 @@ function LessonTopNavBar({
           onClick={() => navigate(courseId ? `/course/${courseId}` : '/dashboard')}
           className={cm.cn(
             cm.flex({ align: 'center', gap: 2 }),
-            'text-foreground-secondary hover:text-primary transition-all group',
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('all'),
+            'group',
           )}
         >
           <span className={cm.cn('material-symbols-outlined', cm.textSize('xl'))}>arrow_back</span>
@@ -54,23 +63,24 @@ function LessonTopNavBar({
             {t('common.back', {}, { defaultValue: 'Back' })}
           </span>
         </button>
-        <div className={cm.cn(cm.h(8), 'w-px', 'bg-border')}></div>
+        <div className={cm.cn(cm.h(8), cm.w('px'), cm.bgColor('border'))}></div>
         <nav className={cm.flex({ align: 'center', gap: 2 })}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
           >
             {courseName ?? t('nav.course', {}, { defaultValue: 'Course' })}
           </span>
-          <span className={cm.cn('text-foreground-tertiary')}>/</span>
+          <span className={cm.cn(cm.textColor('foreground-tertiary'))}>/</span>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-violet-600 dark:text-violet-400',
+              cm.textColor('violet-600'),
+              cm.when({ dark: true }).textColor('violet-400'),
             )}
           >
             {t('lessonTopNavBar.lessons', {}, { defaultValue: 'Lessons' })}
@@ -82,7 +92,10 @@ function LessonTopNavBar({
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-wider text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {lessonOrder && totalLessons
@@ -102,11 +115,12 @@ function LessonTopNavBar({
               cm.w(32),
               cm.roundedFull,
               cm.h(1.5),
-              'bg-surface-container-highest overflow-hidden',
+              cm.bgColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-primary')}
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
               style={{ width: `${progressPct}%` }}
             ></div>
           </div>
@@ -127,7 +141,10 @@ function LessonTopNavBar({
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'hover:bg-surface-secondary transition-colors text-foreground-secondary disabled:opacity-30',
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'disabled' }).opacity(30),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>chevron_left</span>
@@ -143,7 +160,10 @@ function LessonTopNavBar({
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'hover:bg-surface-secondary transition-colors text-foreground-secondary disabled:opacity-30',
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'disabled' }).opacity(30),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>chevron_right</span>

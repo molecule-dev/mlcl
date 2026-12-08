@@ -38,10 +38,20 @@ export function MeetingHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 8 }),
         cm.sp('p', 10),
-        'min-h-[280px] bg-gradient-to-br from-primary via-primary-dark to-secondary rounded-[2rem] text-on-primary relative overflow-hidden shadow-xl shadow-primary/20',
+        cm.minH({ px: 280 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary-dark'),
+        cm.gradientTo('secondary'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 20),
       )}
     >
-      <div className={cm.cn('relative z-10', cm.stack(3))}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.stack(3))}>
         <div className={cm.flex({ align: 'center', gap: 3 })}>
           <span
             className={cm.cn(
@@ -51,11 +61,22 @@ export function MeetingHeroCard({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             {status === 'live' && (
-              <span className={'w-2 h-2 rounded-full bg-success animate-pulse'} />
+              <span
+                className={cm.cn(
+                  cm.w(2),
+                  cm.h(2),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('success'),
+                  cm.animation('pulse'),
+                )}
+              />
             )}
             {t('status.upNext', {}, { defaultValue: 'Up next' })}
           </span>
@@ -67,7 +88,8 @@ export function MeetingHeroCard({
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-surface/15 backdrop-blur-md',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>schedule</span>
@@ -82,30 +104,58 @@ export function MeetingHeroCard({
                 : startsAtLabel}
           </span>
         </div>
-        <h2 className={cm.cn('text-5xl font-extrabold tracking-tight leading-[1.05]')}>{title}</h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-white/80')}>{startsAtLabel}</p>
+        <h2
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
+          {title}
+        </h2>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80))}>{startsAtLabel}</p>
       </div>
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 6 }),
-          'relative z-10 flex-wrap',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flexWrap('wrap'),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 4 })}>
-          <div className={'flex -space-x-3'}>
+          <div className={cm.cn(cm.display('flex'), cm.spaceBetween(-3, 'horizontal'))}>
             {visibleAttendees.map((a) => (
               <div
                 key={a.id}
-                className={
-                  'w-10 h-10 rounded-full border-2 border-surface/40 bg-surface/20 backdrop-blur-md flex items-center justify-center text-sm font-bold text-white'
-                }
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface', undefined, 40),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                )}
                 title={a.name}
               >
                 {a.avatarUrl ? (
                   <img
                     src={a.avatarUrl}
                     alt=""
-                    className={'w-full h-full rounded-full object-cover'}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.h('full'),
+                      cm.cornerRadius('full'),
+                      cm.objectFit('cover'),
+                    )}
                   />
                 ) : (
                   a.name.charAt(0)
@@ -114,16 +164,32 @@ export function MeetingHeroCard({
             ))}
             {overflow > 0 && (
               <div
-                className={
-                  'w-10 h-10 rounded-full border-2 border-surface/40 bg-surface/20 backdrop-blur-md flex items-center justify-center text-xs font-bold text-white'
-                }
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface', undefined, 40),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                )}
               >
                 +{overflow}
               </div>
             )}
           </div>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-primary/90')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-primary', 90),
+            )}
           >
             {t(
               'meetingHeroCard.attendees',
@@ -142,7 +208,11 @@ export function MeetingHeroCard({
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-surface/15 backdrop-blur-md text-on-primary hover:bg-surface/25 transition-colors',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('surface', 25),
+              cm.transition('colors'),
             )}
           >
             {t('meetingHeroCard.detailsCta', {}, { defaultValue: 'View details' })}
@@ -157,7 +227,12 @@ export function MeetingHeroCard({
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-surface text-primary hover:bg-surface/90 transition-all shadow-lg shadow-black/10',
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('surface', 90),
+              cm.transition('all'),
+              cm.shadow('lg'),
+              cm.shadowColor('black', 10),
             )}
           >
             <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>videocam</span>
@@ -166,19 +241,43 @@ export function MeetingHeroCard({
         </div>
       </div>
       <div
-        className={
-          'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/15 blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
       />
       <div
-        className={
-          'absolute right-16 top-8 w-24 h-24 rounded-full bg-secondary/40 blur-2xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 16),
+          cm.offset('top', 8),
+          cm.w(24),
+          cm.h(24),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 40),
+          cm.blur('2xl'),
+          cm.pointerEvents('none'),
+        )}
       />
       <div
-        className={
-          'absolute -left-12 -top-12 w-40 h-40 rounded-full bg-surface/10 blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -12),
+          cm.offset('top', -12),
+          cm.w(40),
+          cm.h(40),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
       />
     </div>
   )

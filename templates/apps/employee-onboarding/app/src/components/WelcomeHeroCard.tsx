@@ -97,7 +97,12 @@ export function WelcomeHeroCard({
       >
         <div style={{ flex: '1 1 320px' }}>
           <p
-            className="text-[10px] font-black uppercase tracking-[0.2em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+            )}
             style={{ color: 'rgba(255,255,255,0.85)' }}
           >
             {t(
@@ -109,7 +114,7 @@ export function WelcomeHeroCard({
             )}
           </p>
           <h1
-            className="font-extrabold tracking-tight"
+            className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
             style={{ fontSize: 'clamp(28px, 4vw, 44px)', lineHeight: 1.05, marginTop: '8px' }}
           >
             {t(
@@ -195,7 +200,7 @@ export function WelcomeHeroCard({
           </div>
           <div className={cm.textCenter}>
             <p
-              className="font-extrabold tracking-tighter"
+              className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tighter'))}
               style={{
                 fontSize: '40px',
                 lineHeight: 1,
@@ -206,7 +211,12 @@ export function WelcomeHeroCard({
               {Math.round(completionPct)}%
             </p>
             <p
-              className="text-[10px] font-black uppercase tracking-[0.2em]"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+              )}
               style={{ color: 'rgba(255,255,255,0.82)' }}
             >
               {t('welcomeHeroCard.completeLabel', {}, { defaultValue: 'Complete' })}
@@ -219,6 +229,7 @@ export function WelcomeHeroCard({
 }
 
 function PillStat({ label, value }: { label: string; value: string }) {
+  const cm = getClassMap()
   return (
     <div
       style={{
@@ -236,7 +247,11 @@ function PillStat({ label, value }: { label: string; value: string }) {
         {value}
       </span>
       <span
-        className="text-[10px] uppercase tracking-[0.18em]"
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+        )}
         style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 700 }}
       >
         {label}

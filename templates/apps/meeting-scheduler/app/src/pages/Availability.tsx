@@ -173,24 +173,37 @@ export function Availability() {
   }, [http, state, tz, t, saving])
 
   return (
-    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1200px] mx-auto')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}>
       <header
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
       >
         <div className={cm.stack(2)}>
           <p
-            className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('availability.eyebrow', {}, { defaultValue: 'Hours' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('availability.title', {}, { defaultValue: 'Availability' })}
           </h1>
           <p
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant/80 max-w-2xl',
+              cm.textColor('on-surface-variant', 80),
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -209,7 +222,10 @@ export function Availability() {
               data-testid="availability-saved-at"
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-success font-bold uppercase tracking-widest',
+                cm.textColor('success'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t(
@@ -231,7 +247,13 @@ export function Availability() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-full disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {saving
@@ -245,7 +267,7 @@ export function Availability() {
         <p
           role="alert"
           data-testid="availability-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {error}
         </p>
@@ -254,7 +276,7 @@ export function Availability() {
         <p
           role="alert"
           data-testid="availability-save-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {saveError}
         </p>
@@ -264,11 +286,13 @@ export function Availability() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(3),
-          'bg-surface-container-lowest rounded-3xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : null}
@@ -282,7 +306,8 @@ export function Availability() {
                 cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
                 cm.sp('p', 4),
                 cm.accentCard({ tone: 'custom' }),
-                'bg-surface rounded-xl',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
               )}
               style={{
                 ['--mol-accent' as string]: dayState.enabled
@@ -309,8 +334,12 @@ export function Availability() {
                   )}
                   className={cm.cn(
                     cm.w(12),
-                    'h-10 rounded-full relative transition-colors shrink-0',
-                    dayState.enabled ? 'bg-primary' : 'bg-outline-variant',
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.position('relative'),
+                    cm.transition('colors'),
+                    cm.flexShrink(0),
+                    dayState.enabled ? cm.bgColor('primary') : cm.bgColor('outline-variant'),
                   )}
                 >
                   <span
@@ -318,8 +347,12 @@ export function Availability() {
                       cm.w(5),
                       cm.h(5),
                       cm.roundedFull,
-                      'absolute top-2.5 bg-surface shadow-sm transition-transform',
-                      dayState.enabled ? 'translate-x-6' : 'translate-x-1',
+                      cm.position('absolute'),
+                      cm.offset('top', 2.5),
+                      cm.bgColor('surface'),
+                      cm.shadow('sm'),
+                      cm.transition('transform'),
+                      dayState.enabled ? cm.translateX(6) : cm.translateX(1),
                     )}
                   />
                 </button>
@@ -350,10 +383,20 @@ export function Availability() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 3),
-                      'bg-surface-container-low rounded-lg border border-outline-variant focus:border-primary outline-none font-mono tabular-nums text-sm',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.outline('none'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.textSize('sm'),
                     )}
                   />
-                  <span className={'text-on-surface-variant text-sm'}>—</span>
+                  <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
+                    —
+                  </span>
                   <input
                     type="time"
                     data-testid={`availability-end-${day.key}`}
@@ -362,12 +405,26 @@ export function Availability() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 3),
-                      'bg-surface-container-low rounded-lg border border-outline-variant focus:border-primary outline-none font-mono tabular-nums text-sm',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.outline('none'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.textSize('sm'),
                     )}
                   />
                 </div>
               ) : (
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.italic,
+                  )}
+                >
                   {t(
                     'availability.noWindows',
                     {},

@@ -8,12 +8,12 @@ import { getClassMap } from '@molecule/app-ui'
 import { useVaults } from '../lib/api.js'
 
 const ACCENTS = [
-  'bg-emerald-500',
-  'bg-primary',
-  'bg-amber-500',
-  'bg-purple-500',
-  'bg-cyan-500',
-  'bg-pink-500',
+  () => getClassMap().bgColor('emerald-500'),
+  () => getClassMap().bgColor('primary'),
+  () => getClassMap().bgColor('amber-500'),
+  () => getClassMap().bgColor('purple-500'),
+  () => getClassMap().bgColor('cyan-500'),
+  () => getClassMap().bgColor('pink-500'),
 ]
 
 export function SharedVaults() {
@@ -63,27 +63,44 @@ export function SharedVaults() {
     cm.sp('px', 4),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'rounded-lg border border-primary-light/40 bg-surface text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all',
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.borderColor('primary-light', undefined, 40),
+    cm.bgColor('surface'),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 30),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.transition('all'),
   )
 
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('5xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('shared.eyebrow', {}, { defaultValue: 'Vault · Sharing' })}
@@ -92,12 +109,15 @@ export function SharedVaults() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('shared.heading', {}, { defaultValue: 'Shared vaults' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {t(
               'shared.subhead',
               {},
@@ -118,10 +138,15 @@ export function SharedVaults() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-white hover:bg-primary-hover shadow-sm transition-colors',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.shadow('sm'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {showForm ? 'close' : 'add'}
           </span>
           {showForm
@@ -137,10 +162,20 @@ export function SharedVaults() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('shared.formHeading', {}, { defaultValue: 'New shared vault' })}
           </h2>
           <input
@@ -161,7 +196,10 @@ export function SharedVaults() {
             data-testid="shared-form-description"
           />
           {error && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-error')} data-testid="shared-form-error">
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+              data-testid="shared-form-error"
+            >
               {error}
             </p>
           )}
@@ -173,7 +211,14 @@ export function SharedVaults() {
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'self-start rounded-lg py-2 bg-primary text-white hover:bg-primary-hover transition-colors disabled:opacity-60',
+              cm.alignSelf('start'),
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {creating
@@ -185,7 +230,7 @@ export function SharedVaults() {
 
       {vaults.loading && (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-testid="shared-loading"
         >
           {t('shared.loading', {}, { defaultValue: 'Loading vaults…' })}
@@ -199,10 +244,14 @@ export function SharedVaults() {
             cm.sp('p', 6),
             cm.textCenter,
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface rounded-2xl border border-dashed border-primary-light/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('primary-light', undefined, 40),
           )}
         >
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('shared.empty', {}, { defaultValue: 'You have not created any shared vaults yet.' })}
           </span>
         </div>
@@ -210,7 +259,11 @@ export function SharedVaults() {
 
       {!vaults.loading && vaults.data.length > 0 && (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
           data-testid="shared-list"
         >
           {vaults.data.map((v, i) => (
@@ -222,20 +275,34 @@ export function SharedVaults() {
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 6),
                 cm.accentCard({ tone: 'primary' }),
-                'bg-surface rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('all'),
+                'group',
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
-                    className={cm.cn('w-3 h-3 rounded-full', ACCENTS[i % ACCENTS.length])}
+                    className={cm.cn(
+                      cm.w(3),
+                      cm.h(3),
+                      cm.cornerRadius('full'),
+                      ACCENTS[i % ACCENTS.length](),
+                    )}
                     aria-hidden="true"
                   />
                   <h3
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('lg'),
-                      'tracking-tight text-on-surface group-hover:text-primary transition-colors',
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                      cm.when({ group: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {v.name}
@@ -246,14 +313,17 @@ export function SharedVaults() {
                     cm.sp('px', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'rounded-md py-0.5 bg-primary-light text-primary',
+                    cm.cornerRadius('md'),
+                    cm.sp('py', 0.5),
+                    cm.bgColor('primary-light'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('shared.role.owner', {}, { defaultValue: 'Owner' })}
                 </span>
               </div>
               {v.description && (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {v.description}
                 </p>
               )}

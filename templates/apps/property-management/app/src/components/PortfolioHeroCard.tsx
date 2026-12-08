@@ -56,23 +56,40 @@ export function PortfolioHeroCard({ totalCents, changeCents, history }: Portfoli
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="portfolio-hero-card"
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-on-primary/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-primary', 70),
           )}
         >
           {t('portfolioHeroCard.title', {}, { defaultValue: 'Total Rent Collected · This Month' })}
         </h2>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' }))}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtCurrency(totalCents)}
           </span>
           <span
@@ -83,7 +100,8 @@ export function PortfolioHeroCard({ totalCents, changeCents, history }: Portfoli
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span
@@ -99,7 +117,14 @@ export function PortfolioHeroCard({ totalCents, changeCents, history }: Portfoli
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-on-primary/70 max-w-md')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 4),
+            cm.textColor('on-primary', 70),
+            cm.maxW('md'),
+          )}
+        >
           {t(
             'portfolioHeroCard.subtitle',
             {},
@@ -107,7 +132,15 @@ export function PortfolioHeroCard({ totalCents, changeCents, history }: Portfoli
           )}
         </p>
       </div>
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -121,13 +154,27 @@ export function PortfolioHeroCard({ totalCents, changeCents, history }: Portfoli
       {/* Decorative orbs */}
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute right-10 top-10 w-20 h-20 rounded-full bg-secondary/30 blur-2xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 30),
+          cm.blur('2xl'),
         )}
         aria-hidden="true"
       />

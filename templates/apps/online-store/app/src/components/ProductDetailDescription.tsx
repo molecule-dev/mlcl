@@ -5,7 +5,13 @@ function ProductDetailDescription({ description }: { description?: string }) {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <p className={cm.cn(cm.sp('mb', 8), 'text-foreground-secondary leading-relaxed')}>
+    <p
+      className={cm.cn(
+        cm.sp('mb', 8),
+        cm.textColor('foreground-secondary'),
+        cm.lineHeight('relaxed'),
+      )}
+    >
       {description ??
         t(
           'productDetailDescription.features',

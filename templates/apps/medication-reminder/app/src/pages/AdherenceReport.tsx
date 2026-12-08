@@ -52,10 +52,11 @@ export function AdherenceReport() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -64,12 +65,22 @@ export function AdherenceReport() {
   const maxDay = Math.max(...report.daily_30d.map((d) => d.total), 1)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('adherence.heading', {}, { defaultValue: 'Adherence report' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'adherence.subheading',
             {},
@@ -79,7 +90,14 @@ export function AdherenceReport() {
       </header>
 
       {/* 4 KPI tiles cramp to ~80px columns at 390px — 2-up on phones. */}
-      <section className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <Kpi
           label={t('adherence.kpi.current', {}, { defaultValue: 'Adherence' })}
           value={`${Math.round(report.current_adherence * 100)}%`}
@@ -106,8 +124,9 @@ export function AdherenceReport() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 4),
           )}
         >
@@ -158,15 +177,16 @@ export function AdherenceReport() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('adherence.byMedHeading', {}, { defaultValue: 'By medication' })}
         </h2>
         {report.by_medication.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'adherence.byMedEmpty',
               {},
@@ -174,7 +194,7 @@ export function AdherenceReport() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {report.by_medication.map((m) => (
               <li key={m.medication_id}>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -186,7 +206,7 @@ export function AdherenceReport() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.fontWeight('normal'),
                         cm.sp('ml', 2),
                       )}
@@ -200,7 +220,7 @@ export function AdherenceReport() {
                   </span>
                 </div>
                 <div
-                  className={cm.cn('w-full', cm.sp('mt', 1))}
+                  className={cm.cn(cm.w('full'), cm.sp('mt', 1))}
                   style={{
                     height: '6px',
                     backgroundColor: 'var(--color-border)',
@@ -249,9 +269,10 @@ function Kpi({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -261,13 +282,17 @@ function Kpi({
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
         {unit ? (
           <span
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.fontWeight('normal'))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('normal'),
+            )}
           >
             {' '}
             {unit}

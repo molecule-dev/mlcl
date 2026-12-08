@@ -10,7 +10,10 @@ function AppearanceSection() {
     cm.sp('py', 3),
     cm.fontWeight('bold'),
     cm.textSize('sm'),
-    'bg-surface text-success rounded-lg shadow-sm',
+    cm.bgColor('surface'),
+    cm.textColor('success'),
+    cm.cornerRadius('lg'),
+    cm.shadow('sm'),
   )
   const inactiveClass = cm.cn(
     cm.flex1,
@@ -18,18 +21,38 @@ function AppearanceSection() {
     cm.sp('py', 3),
     cm.fontWeight('bold'),
     cm.textSize('sm'),
-    'text-foreground-secondary hover:text-success rounded-lg transition-all',
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).textColor('success'),
+    cm.cornerRadius('lg'),
+    cm.transition('all'),
   )
   return (
     <section
-      className={cm.cn(cm.sp('p', 8), 'rounded-3xl', 'bg-surface-container-lowest ambient-shadow')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        'ambient-shadow',
+      )}
     >
       <h2
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'text-success')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.textColor('success'),
+        )}
       >
         {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
       </h2>
-      <div className={cm.cn(cm.flex({}), cm.sp('p', 1), 'bg-surface-container-low rounded-xl')}>
+      <div
+        className={cm.cn(
+          cm.flex({}),
+          cm.sp('p', 1),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+        )}
+      >
         <button
           className={themeName === 'light' ? activeClass : inactiveClass}
           onClick={() => setTheme('light')}

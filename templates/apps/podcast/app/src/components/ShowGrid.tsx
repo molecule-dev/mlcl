@@ -52,7 +52,14 @@ export function ShowGrid({ shows, limit }: ShowGridProps) {
 
   if (visible.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('showGrid.empty', {}, { defaultValue: 'No shows in this category yet.' })}
       </p>
     )
@@ -62,33 +69,65 @@ export function ShowGrid({ shows, limit }: ShowGridProps) {
     <div
       className={cm.cn(
         cm.grid({ gap: 'lg' }),
-        'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
+        cm.gridColumns(2),
+        cm.when({ from: 'sm' }).gridColumns(3),
+        cm.when({ from: 'lg' }).gridColumns(4),
+        cm.when({ from: 'xl' }).gridColumns(5),
       )}
     >
       {visible.map((show) => {
         const gradient = coverBackground(show.cover_index)
         return (
-          <Link key={show.id} to={`/shows/${show.id}`} className="group block">
-            <div className="relative">
+          <Link
+            key={show.id}
+            to={`/shows/${show.id}`}
+            className={cm.cn('group', cm.display('block'))}
+          >
+            <div className={cm.position('relative')}>
               <div
-                className={
-                  'aspect-square rounded-2xl shadow-md group-hover:shadow-2xl group-hover:shadow-on-surface/15 transition-all overflow-hidden flex items-center justify-center relative'
-                }
+                className={cm.cn(
+                  cm.aspectRatio('square'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('md'),
+                  cm.when({ group: 'hover' }).shadow('2xl'),
+                  cm.when({ group: 'hover' }).shadowColor('on-surface', 15),
+                  cm.transition('all'),
+                  cm.overflow('hidden'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.position('relative'),
+                )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
                 <span
-                  className={
-                    'material-symbols-outlined text-[72px] text-white/40 group-hover:scale-110 transition-transform'
-                  }
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 72 }),
+                    cm.textColor('white', 40),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
+                  )}
                 >
                   graphic_eq
                 </span>
                 {show.subscribed && (show.unplayed_count ?? 0) > 0 && (
                   <span
-                    className={
-                      'absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums bg-surface text-on-surface shadow-md'
-                    }
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('right', 2),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                      cm.shadow('md'),
+                    )}
                   >
                     {t(
                       'common.countNew',
@@ -99,32 +138,78 @@ export function ShowGrid({ shows, limit }: ShowGridProps) {
                 )}
                 {show.trending && (
                   <span
-                    className={
-                      'absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-foreground/40 backdrop-blur-md text-white'
-                    }
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('left', 2),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('foreground', 40),
+                      cm.backdropBlur('md'),
+                      cm.textColor('white'),
+                    )}
                   >
                     {t('showGrid.trendingBadge', {}, { defaultValue: 'Trending' })}
                   </span>
                 )}
                 <div
-                  className={
-                    'absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3'
-                  }
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.inset(0, 'x'),
+                    cm.offset('bottom', 0),
+                    cm.h(16),
+                    cm.gradientDirection('t'),
+                    cm.gradientFrom('black', 40),
+                    cm.gradientTo('transparent'),
+                    cm.opacity(0),
+                    cm.when({ group: 'hover' }).opacity(100),
+                    cm.transition('opacity'),
+                    cm.display('flex'),
+                    cm.alignItems('end'),
+                    cm.justifyContent('center'),
+                    cm.sp('pb', 3),
+                  )}
                 >
                   <div
-                    className={
-                      'w-12 h-12 rounded-full bg-surface shadow-lg flex items-center justify-center'
-                    }
+                    className={cm.cn(
+                      cm.w(12),
+                      cm.h(12),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface'),
+                      cm.shadow('lg'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                    )}
                   >
-                    <span className="material-symbols-outlined text-[28px] text-on-surface">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 28 }),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       play_arrow
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-            <div className={'mt-3'}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+            <div className={cm.sp('mt', 3)}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   `discover.category.${show.category}`,
                   {},
@@ -132,31 +217,66 @@ export function ShowGrid({ shows, limit }: ShowGridProps) {
                 )}
               </p>
               <h3
-                className={
-                  'text-sm font-extrabold tracking-tight text-on-surface line-clamp-1 mt-0.5 group-hover:text-primary transition-colors'
-                }
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineClamp(1),
+                  cm.sp('mt', 0.5),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {show.title}
               </h3>
-              <p className={'text-xs text-on-surface-variant truncate mt-0.5'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTruncate,
+                  cm.sp('mt', 0.5),
+                )}
+              >
                 {show.publisher ?? ''}
               </p>
-              <div className={'flex items-center gap-2 mt-1.5 text-[11px] text-on-surface-variant'}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('mt', 1.5),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {typeof show.rating === 'number' && (
                   <>
-                    <span className={'inline-flex items-center gap-0.5'}>
+                    <span
+                      className={cm.cn(
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(0.5),
+                      )}
+                    >
                       <span
-                        className="material-symbols-outlined text-[12px] text-warning"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 12 }),
+                          cm.textColor('warning'),
+                        )}
                         aria-hidden="true"
                       >
                         star
                       </span>
-                      <span className="font-semibold tabular-nums">{show.rating.toFixed(1)}</span>
+                      <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                        {show.rating.toFixed(1)}
+                      </span>
                     </span>
                     <span aria-hidden="true">·</span>
                   </>
                 )}
-                <span className="tabular-nums">
+                <span className={cm.tabularNumbers}>
                   {t(
                     'showGrid.episodesCount',
                     { count: show.episodes_count ?? show.episode_count ?? 0 },
@@ -166,7 +286,7 @@ export function ShowGrid({ shows, limit }: ShowGridProps) {
                 {show.subscribed && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-primary font-bold">
+                    <span className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
                       {t('showGrid.subscribedLabel', {}, { defaultValue: 'Subscribed' })}
                     </span>
                   </>

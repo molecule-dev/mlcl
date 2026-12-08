@@ -53,8 +53,8 @@ export function OccupancyKpiQuad({
       defaultSublabel: '{{occupied}} of {{total}} units',
       icon: 'home',
       accentVar: 'var(--color-emerald-500)',
-      accentText: 'text-success',
-      iconBg: 'bg-success-light text-success',
+      accentText: cm.textColor('success'),
+      iconBg: cm.cn(cm.bgColor('success-light'), cm.textColor('success')),
     },
     {
       to: '/properties?filter=vacancies',
@@ -64,8 +64,8 @@ export function OccupancyKpiQuad({
       defaultSublabel: 'ready to list',
       icon: 'meeting_room',
       accentVar: 'var(--color-amber-500)',
-      accentText: 'text-warning',
-      iconBg: 'bg-warning-light text-warning',
+      accentText: cm.textColor('warning'),
+      iconBg: cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
     },
     {
       to: '/finances?filter=overdue',
@@ -75,8 +75,8 @@ export function OccupancyKpiQuad({
       defaultSublabel: 'rent payments late',
       icon: 'warning',
       accentVar: 'var(--color-red-500)',
-      accentText: 'text-error',
-      iconBg: 'bg-error-light text-error',
+      accentText: cm.textColor('error'),
+      iconBg: cm.cn(cm.bgColor('error-light'), cm.textColor('error')),
     },
     {
       to: '/leases?filter=expiring',
@@ -86,14 +86,19 @@ export function OccupancyKpiQuad({
       defaultSublabel: 'within 60 days',
       icon: 'event',
       accentVar: 'var(--color-violet-500)',
-      accentText: 'text-tertiary',
-      iconBg: 'bg-tertiary-container text-on-tertiary-container',
+      accentText: cm.textColor('tertiary'),
+      iconBg: cm.cn(cm.bgColor('tertiary-container'), cm.textColor('on-tertiary-container')),
     },
   ]
 
   return (
     <section
-      className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       data-mol-id="occupancy-kpi-quad"
     >
       {cards.map((c) => (
@@ -104,7 +109,12 @@ export function OccupancyKpiQuad({
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 6),
             cm.accentCard({ tone: 'custom' }),
-            'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('all'),
           )}
           style={{ ['--mol-accent' as string]: c.accentVar }}
         >
@@ -128,12 +138,22 @@ export function OccupancyKpiQuad({
             </span>
           </div>
           <span
-            className={cm.cn('text-4xl font-extrabold tabular-nums tracking-tight', c.accentText)}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              c.accentText,
+            )}
           >
             {c.value}
           </span>
           <span
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t(
               `occupancyKpiQuad.${c.key}.sublabel`,

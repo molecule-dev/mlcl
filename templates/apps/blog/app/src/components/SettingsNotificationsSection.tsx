@@ -23,15 +23,25 @@ function SettingsNotificationsSection({
     <section
       className={cm.cn(
         cm.grid({ cols: 1, gap: 'none' }),
-        'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+        cm.when({ from: 'md' }).gridColumns(12),
+        cm.alignItems('start'),
+        cm.columnGap(10),
+        cm.rowGap(6),
       )}
     >
       <div className={cm.fvf71e6921}>
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+        <h3
+          className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.fontFamily('headline'))}
+        >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h3>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant font-label')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('label'),
+          )}
         >
           {t(
             'settingsNotificationsSection.sectionDescription',
@@ -44,25 +54,35 @@ function SettingsNotificationsSection({
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(6),
-          'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+          cm.when({ from: 'md' }).columnSpan(8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          'editorial-shadow',
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('py', 2),
-            'border-b border-surface-container-low',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container-low'),
           )}
         >
           <div>
-            <p className={cm.cn(cm.fontWeight('medium'), 'font-label text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'settingsNotificationsSection.newFollowers',
                 {},
                 { defaultValue: 'New Followers' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsNotificationsSection.newFollowersDescription',
                 {},
@@ -87,14 +107,21 @@ function SettingsNotificationsSection({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('py', 2),
-            'border-b border-surface-container-low',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container-low'),
           )}
         >
           <div>
-            <p className={cm.cn(cm.fontWeight('medium'), 'font-label text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settingsNotificationsSection.comments', {}, { defaultValue: 'Comments' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsNotificationsSection.commentsDescription',
                 {},
@@ -117,10 +144,16 @@ function SettingsNotificationsSection({
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}>
           <div>
-            <p className={cm.cn(cm.fontWeight('medium'), 'font-label text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settingsNotificationsSection.mentions', {}, { defaultValue: 'Mentions' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsNotificationsSection.mentionsDescription',
                 {},

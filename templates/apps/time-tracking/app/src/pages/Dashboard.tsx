@@ -180,13 +180,18 @@ export function Dashboard() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(8), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="dashboard"
     >
       <section className={cm.flex({ justify: 'between', align: 'end', wrap: 'wrap' })}>
         <div className={cm.stack(2)}>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
             data-test="dashboard-greeting"
           >
             {t(
@@ -195,7 +200,7 @@ export function Dashboard() {
               { defaultValue: 'Good day, {{name}}' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'dashboard.subtitle',
               { hours: formatHourMinute(stats.trackedToday) },
@@ -211,7 +216,13 @@ export function Dashboard() {
               cm.sp('py', 2.5),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
           >
             {t('dashboard.viewTimesheet', {}, { defaultValue: 'View timesheet' })}
@@ -224,7 +235,11 @@ export function Dashboard() {
               cm.sp('py', 2.5),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('inverse-surface'),
+              cm.textColor('inverse-on-surface'),
+              cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>analytics</span>
@@ -233,8 +248,16 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6 items-start')}>
-        <div className={cm.cn('lg:col-span-7')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <TimerHeroCard
             trackedToday={formatHms(stats.trackedToday)}
             billableToday={formatHourMinute(stats.billableToday)}
@@ -242,7 +265,15 @@ export function Dashboard() {
             weekly={sparkSeries}
           />
         </div>
-        <div className={cm.cn('lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.gap(4),
+          )}
+        >
           <DurationKpiCard
             label={t('status.thisWeek', {}, { defaultValue: 'This week' })}
             value={formatHourMinute(stats.trackedWeek)}
@@ -271,21 +302,44 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6 items-start')}>
-        <div className={cm.cn('lg:col-span-7 bg-surface rounded-2xl shadow-sm overflow-hidden')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 5),
-              'border-b border-border',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('border'),
             )}
           >
             <div>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('foreground'),
+                )}
+              >
                 {t('dashboard.recentEntries', {}, { defaultValue: 'Recent entries' })}
               </h2>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'dashboard.recentEntriesSubtitle',
                   {},
@@ -300,20 +354,21 @@ export function Dashboard() {
                 cm.fontWeight('semibold'),
                 cm.sp('px', 2),
                 cm.sp('py', 2),
-                'text-blue-600 hover:underline',
+                cm.textColor('blue-600'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAll', {}, { defaultValue: 'View all' })}
             </Link>
           </div>
-          <div className={cm.cn('divide-y divide-border')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
             {loading ? (
               <p
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('dashboard.loading', {}, { defaultValue: 'Loading entries…' })}
@@ -324,7 +379,7 @@ export function Dashboard() {
                   cm.sp('p', 8),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
                 data-test="dashboard-empty"
               >
@@ -343,7 +398,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.textSize('xs'),
-                'text-error bg-rose-50 border-t border-rose-100',
+                cm.textColor('error'),
+                cm.bgColor('rose-50'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('rose-100'),
               )}
             >
               {t(
@@ -355,16 +413,31 @@ export function Dashboard() {
           )}
         </div>
 
-        <div className={cm.cn('lg:col-span-5 bg-surface rounded-2xl shadow-sm overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 5),
-              'border-b border-border',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('border'),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground'),
+              )}
+            >
               {t('dashboard.activeProjects', {}, { defaultValue: 'Active projects' })}
             </h2>
             <Link
@@ -374,7 +447,8 @@ export function Dashboard() {
                 cm.fontWeight('semibold'),
                 cm.sp('px', 2),
                 cm.sp('py', 2),
-                'text-blue-600 hover:underline',
+                cm.textColor('blue-600'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.manage', {}, { defaultValue: 'Manage' })}
@@ -386,7 +460,7 @@ export function Dashboard() {
                 cm.sp('p', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
               data-test="dashboard-projects-empty"
             >
@@ -408,31 +482,42 @@ export function Dashboard() {
                       cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                       cm.sp('px', 6),
                       cm.sp('py', 4),
-                      'hover:bg-surface-secondary transition-colors border-b border-border last:border-b-0',
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('border'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
-                        'min-w-0',
+                        cm.minW(0),
                         cm.flex1,
                       )}
                     >
                       <span
-                        className={cm.cn(cm.w(2.5), cm.h(2.5), cm.roundedFull, 'shrink-0')}
+                        className={cm.cn(cm.w(2.5), cm.h(2.5), cm.roundedFull, cm.flexShrink(0))}
                         style={{ backgroundColor: p.color }}
                       />
-                      <div className={cm.cn('min-w-0')}>
+                      <div className={cm.cn(cm.minW(0))}>
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-foreground truncate',
+                            cm.textColor('foreground'),
+                            cm.textTruncate,
                           )}
                         >
                           {p.name}
                         </p>
-                        <p className={cm.cn('text-[11px] text-foreground-secondary truncate')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('foreground-secondary'),
+                            cm.textTruncate,
+                          )}
+                        >
                           {p.client_id
                             ? t('dashboard.projectClient', {}, { defaultValue: 'Client project' })
                             : t('dashboard.projectInternal', {}, { defaultValue: 'Internal' })}
@@ -442,7 +527,10 @@ export function Dashboard() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'tabular-nums font-mono font-bold text-foreground',
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('foreground'),
                       )}
                     >
                       {formatHourMinute(seconds)}

@@ -63,8 +63,8 @@ function BrandRow({ size }: { size: 'sidebar' | 'drawer' }) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('px', 2),
-        size === 'sidebar' ? cm.sp('py', 3) : 'py-2',
-        'text-white',
+        size === 'sidebar' ? cm.sp('py', 3) : cm.sp('py', 2),
+        cm.textColor('white'),
       )}
     >
       <BrandWordmark as="span" size={size === 'sidebar' ? 'md' : 'sm'} invert />
@@ -111,8 +111,16 @@ export function PayrollManagerLayout() {
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-lg transition-all duration-150',
-          isActive ? 'font-bold text-white' : 'font-medium text-slate-400 hover:text-white',
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
+          cm.duration(150),
+          isActive
+            ? cm.cn(cm.fontWeight('bold'), cm.textColor('white'))
+            : cm.cn(
+                cm.fontWeight('medium'),
+                cm.textColor('slate-400'),
+                cm.when({ on: 'hover' }).textColor('white'),
+              ),
         )}
         style={{ backgroundColor: isActive ? 'var(--color-sidebar-active)' : 'transparent' }}
       >
@@ -127,7 +135,11 @@ export function PayrollManagerLayout() {
             className={cm.cn(
               cm.sp('px', 2),
               cm.fontWeight('bold'),
-              'ml-auto rounded-full text-[9px] uppercase tracking-widest',
+              cm.sp('ml', 'auto'),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 9 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               backgroundColor: 'var(--mol-color-secondary-dark)',
@@ -147,7 +159,10 @@ export function PayrollManagerLayout() {
           shell renders the menu trigger itself. */}
       <ResponsiveAppShell.TopBar
         mobileOnly
-        className="bg-[var(--color-sidebar)] border-outline-variant/40"
+        className={cm.cn(
+          cm.bgColor({ var: '--color-sidebar' }),
+          cm.borderColor('outline-variant', undefined, 40),
+        )}
         brand={<BrandRow size="drawer" />}
         actions={<UserMenu />}
       />
@@ -157,7 +172,7 @@ export function PayrollManagerLayout() {
           user menu + theme toggle in the styled footer row. */}
       <ResponsiveAppShell.Sidebar
         navLabel={navLabel}
-        className={cm.cn(cm.sp('p', 4), 'bg-[var(--color-sidebar)]')}
+        className={cm.cn(cm.sp('p', 4), cm.bgColor({ var: '--color-sidebar' }))}
         footer={
           /* Sidebar bottom bar — styled to match the navy sidebar. Without
              this, UserMenu + ThemeToggle render as bare browser controls
@@ -165,13 +180,30 @@ export function PayrollManagerLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -188,19 +220,36 @@ export function PayrollManagerLayout() {
           destination stays reachable. */}
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
-        className="h-full bg-[var(--color-sidebar)]"
+        className={cm.cn(cm.h('full'), cm.bgColor({ var: '--color-sidebar' }))}
         header={<BrandRow size="drawer" />}
         footer={
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>

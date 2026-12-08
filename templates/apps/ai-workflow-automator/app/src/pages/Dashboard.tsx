@@ -181,7 +181,7 @@ export function Dashboard() {
         <div
           role="alert"
           data-mol-id="dashboard-error"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -219,7 +219,16 @@ export function Dashboard() {
       </div>
 
       {/* KPI quartet */}
-      <div className={'grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-8'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <WorkflowStatCard
           label={t('dashboard.kpi.activeWorkflows', {}, { defaultValue: 'Active workflows' })}
           value={String(summary.active_workflows)}
@@ -254,12 +263,14 @@ export function Dashboard() {
       {/* Recent workflows */}
       <section className={cm.sp('mb', 8)}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.recentWorkflows.title', {}, { defaultValue: 'Recently run' })}
           </h2>
           <Link
             to="/workflows"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'transition-colors')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.transition('colors'))}
             style={{ color: 'var(--color-accent-violet)' }}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -267,7 +278,12 @@ export function Dashboard() {
         </div>
         {summary.recent_workflows.length === 0 ? (
           <div
-            className={cm.cn(cm.sp('p', 8), cm.textCenter, 'rounded-xl bg-surface')}
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.textCenter,
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+            )}
             data-mol-id="recent-workflows-empty"
             style={{ border: '1px dashed var(--color-border)' }}
           >
@@ -284,7 +300,7 @@ export function Dashboard() {
                 cm.sp('mt', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'inline-block',
+                cm.display('inline-block'),
               )}
               style={{ color: 'var(--color-accent-violet)' }}
             >
@@ -292,7 +308,15 @@ export function Dashboard() {
             </Link>
           </div>
         ) : (
-          <div className={'grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {summary.recent_workflows.map((w) => (
               <WorkflowCard key={w.id} workflow={summaryToWorkflowSummary(w)} />
             ))}
@@ -303,7 +327,9 @@ export function Dashboard() {
       {/* Recent runs feed */}
       <section>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.recentRuns.title', {}, { defaultValue: 'Recent runs' })}
           </h2>
           <Link
@@ -316,7 +342,12 @@ export function Dashboard() {
         </div>
         {summary.recent_runs.length === 0 ? (
           <div
-            className={cm.cn(cm.sp('p', 8), cm.textCenter, 'rounded-xl bg-surface')}
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.textCenter,
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+            )}
             data-mol-id="recent-runs-empty"
             style={{ border: '1px dashed var(--color-border)' }}
           >
@@ -330,11 +361,11 @@ export function Dashboard() {
           </div>
         ) : (
           <div
-            className={cm.cn('rounded-xl bg-surface overflow-hidden')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.bgColor('surface'), cm.overflow('hidden'))}
             style={{ border: '1px solid var(--color-border)' }}
           >
-            <div className="overflow-x-auto">
-              <table className={'w-full'}>
+            <div className={cm.overflow('auto', 'x')}>
+              <table className={cm.w('full')}>
                 <thead style={{ background: 'var(--color-background-secondary)' }}>
                   <tr>
                     {[
@@ -351,7 +382,10 @@ export function Dashboard() {
                           cm.sp('py', 3),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-left whitespace-nowrap',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textAlign('left'),
+                          cm.whiteSpace('nowrap'),
                         )}
                         style={{ color: 'var(--color-foreground-secondary)' }}
                       >
@@ -360,20 +394,26 @@ export function Dashboard() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
+                <tbody className={cm.divider('y')} style={{ borderColor: 'var(--color-border)' }}>
                   {summary.recent_runs.map((r) => (
-                    <tr key={r.id} className={'hover:bg-background/30 transition-colors'}>
+                    <tr
+                      key={r.id}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('background', 30),
+                        cm.transition('colors'),
+                      )}
+                    >
                       <td
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'font-mono',
+                          cm.fontFamily('mono'),
                         )}
                       >
                         <Link
                           to={`/executions/${r.id}`}
-                          className={'hover:underline'}
+                          className={cm.when({ on: 'hover' }).textDecoration('underline')}
                           style={{ color: 'var(--color-accent-violet)' }}
                         >
                           #{r.id.slice(0, 8)}
@@ -394,7 +434,7 @@ export function Dashboard() {
                           cm.sp('px', 5),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'font-mono',
+                          cm.fontFamily('mono'),
                         )}
                         style={{ color: 'var(--color-foreground-secondary)' }}
                       >

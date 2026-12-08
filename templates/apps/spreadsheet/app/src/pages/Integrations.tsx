@@ -67,15 +67,51 @@ const PROVIDERS: ProviderMeta[] = [
 ]
 
 const STATUS_TINT: Record<string, { bg: string; text: string; label: string }> = {
-  connected: { bg: 'bg-success-light', text: 'text-success', label: 'Connected' },
-  pending: { bg: 'bg-warning-light', text: 'text-warning', label: 'Pending' },
+  connected: {
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    label: 'Connected',
+  },
+  pending: {
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+    label: 'Pending',
+  },
   available: {
-    bg: 'bg-surface-container-high',
-    text: 'text-on-surface-variant',
+    get bg() {
+      return getClassMap().bgColor('surface-container-high')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
     label: 'Available',
   },
-  revoked: { bg: 'bg-rose-100', text: 'text-error', label: 'Revoked' },
-  error: { bg: 'bg-rose-100', text: 'text-error', label: 'Error' },
+  revoked: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Revoked',
+  },
+  error: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Error',
+  },
 }
 
 const CATEGORY_LABEL: Record<ProviderMeta['category'], string> = {
@@ -152,7 +188,15 @@ export function Integrations() {
   return (
     <WorkbenchLayout>
       <div>
-        <p className={cm.cn('text-[10px] uppercase tracking-[0.25em] font-bold text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+          )}
+        >
           {t(
             'integrations.eyebrow',
             { name: APP_NAME },
@@ -162,13 +206,21 @@ export function Integrations() {
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface mt-1',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.sp('mt', 1),
           )}
         >
           {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
         </h1>
         <p
-          className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'integrations.subhead',
@@ -184,14 +236,20 @@ export function Integrations() {
       {error && (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'text-sm text-error bg-error-container/40 rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.bgColor('error-container', 40),
+            cm.cornerRadius('2xl'),
+          )}
         >
           {error}
         </div>
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -207,7 +265,18 @@ export function Integrations() {
                 data-testid={`integration-${provider.id}`}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 hover:-translate-y-1 hover:shadow-md transition-all duration-300 flex flex-col gap-4',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'hover' }).translateY(-1),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
+                  cm.duration(300),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(4),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -216,17 +285,25 @@ export function Integrations() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(11),
                       cm.h(11),
-                      'rounded-xl bg-primary-fixed text-primary',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary-fixed'),
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-[20px]">{provider.glyph}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                      {provider.glyph}
+                    </span>
                   </span>
                   <span
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'rounded-full text-[10px] font-black uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       tint.bg,
                       tint.text,
                     )}
@@ -238,7 +315,9 @@ export function Integrations() {
                   <h3
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'font-extrabold tracking-tight text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {provider.name}
@@ -247,7 +326,8 @@ export function Integrations() {
                     className={cm.cn(
                       cm.sp('mt', 1),
                       cm.textSize('sm'),
-                      'text-on-surface-variant leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {provider.description}
@@ -256,10 +336,21 @@ export function Integrations() {
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
-                    'mt-auto pt-3 border-t border-outline-variant/40',
+                    cm.sp('mt', 'auto'),
+                    cm.sp('pt', 3),
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {CATEGORY_LABEL[provider.category]}
                   </span>
                   {isConnected && connection ? (
@@ -268,7 +359,17 @@ export function Integrations() {
                       disabled={busyProvider === provider.id}
                       type="button"
                       data-testid={`disconnect-${provider.id}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-on-surface-variant hover:text-error transition-colors disabled:opacity-50"
+                      className={cm.cn(
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
+                      )}
                     >
                       {t('common.disconnect', {}, { defaultValue: 'Disconnect' })}
                     </button>
@@ -278,12 +379,24 @@ export function Integrations() {
                       disabled={busyProvider === provider.id}
                       type="button"
                       data-testid={`connect-${provider.id}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline disabled:opacity-50"
+                      className={cm.cn(
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                        cm.when({ on: 'disabled' }).opacity(50),
+                      )}
                     >
                       {busyProvider === provider.id
                         ? t('integrations.connecting', {}, { defaultValue: 'Connecting…' })
                         : t('common.connect', {}, { defaultValue: 'Connect' })}
-                      <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                        aria-hidden="true"
+                      >
                         arrow_forward
                       </span>
                     </button>

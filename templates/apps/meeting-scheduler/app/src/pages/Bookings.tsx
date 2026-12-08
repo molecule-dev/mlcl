@@ -120,19 +120,34 @@ export function Bookings() {
   )
 
   return (
-    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1200px] mx-auto')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}>
       <header className={cm.cn(cm.stack(2))}>
-        <p className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('bookings.title', {}, { defaultValue: 'Bookings' })}
         </h1>
         <p
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant/80 max-w-2xl',
+            cm.textColor('on-surface-variant', 80),
+            cm.maxW('2xl'),
           )}
         >
           {t(
@@ -150,7 +165,10 @@ export function Bookings() {
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('p', 1),
-          'gap-1 bg-surface-container-low rounded-full self-start',
+          cm.gap(1),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('full'),
+          cm.alignSelf('start'),
         )}
       >
         {FILTERS.map((f) => (
@@ -164,10 +182,16 @@ export function Bookings() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'rounded-full uppercase tracking-widest transition-colors',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'text-on-surface-variant hover:text-on-surface',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`bookings.filter.${f.key}`, {}, { defaultValue: f.label })}
@@ -179,31 +203,46 @@ export function Bookings() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(3),
-          'bg-surface-container-lowest rounded-3xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
         )}
       >
         {error ? (
           <p
             role="alert"
             data-testid="bookings-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
         ) : null}
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('bookings.loading', {}, { defaultValue: 'Loading bookings…' })}
           </p>
         ) : visible.length === 0 ? (
           <div data-testid="bookings-empty" className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
-            <span className="material-symbols-outlined text-5xl text-on-surface-variant/40">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant', 40),
+              )}
+            >
               event_note
             </span>
-            <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 4), 'font-bold text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.sp('mt', 4),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('bookings.empty.title', {}, { defaultValue: 'Nothing here yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'bookings.empty.body',
                 {},

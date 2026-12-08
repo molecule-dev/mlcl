@@ -70,7 +70,7 @@ export function SourceDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('sourceDetail.loading', {}, { defaultValue: 'Loading source…' })}
       </p>
     )
@@ -79,10 +79,19 @@ export function SourceDetail() {
   if (!source) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-headline font-bold')}>
+        <h1 className={cm.cn(cm.textSize('2xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
           {t('sourceDetail.notFound', {}, { defaultValue: 'Source not found.' })}
         </h1>
-        <Link to="/sources" className={'text-primary font-bold hover:underline mt-4 inline-block'}>
+        <Link
+          to="/sources"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+          )}
+        >
           {t('sourceDetail.allSources', {}, { defaultValue: 'See all sources' })}
         </Link>
       </div>
@@ -96,7 +105,10 @@ export function SourceDetail() {
           cm.sp('p', 8),
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.accentCard({ tone: 'custom' }),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
         style={{ ['--mol-accent' as string]: accent }}
       >
@@ -106,28 +118,47 @@ export function SourceDetail() {
               cm.w(14),
               cm.h(14),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-xl bg-surface text-primary shadow-sm overflow-hidden',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.shadow('sm'),
+              cm.overflow('hidden'),
             )}
           >
             {source.icon_url ? (
-              <img src={source.icon_url} alt="" className={'w-full h-full object-contain'} />
+              <img
+                src={source.icon_url}
+                alt=""
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('contain'))}
+              />
             ) : (
-              <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
                 rss_feed
               </span>
             )}
           </div>
-          <div className={'flex-1 min-w-0'}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             <p className={cm.accentCardLabel({ tone: 'custom' })}>
               {t('sourceDetail.eyebrow', {}, { defaultValue: 'Source profile' })}
             </p>
             <h1
-              className={cm.cn(cm.textSize('4xl'), 'font-headline font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontFamily('headline'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {source.name}
             </h1>
             {source.description && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {source.description}
               </p>
             )}
@@ -142,10 +173,18 @@ export function SourceDetail() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'transition-colors',
+              cm.transition('colors'),
               following
-                ? 'bg-primary text-on-primary hover:bg-primary/90'
-                : 'bg-on-surface text-surface hover:bg-on-surface/90',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  )
+                : cm.cn(
+                    cm.bgColor('on-surface'),
+                    cm.textColor('surface'),
+                    cm.when({ on: 'hover' }).bgColor('on-surface', 90),
+                  ),
             )}
             aria-pressed={following}
           >
@@ -155,7 +194,13 @@ export function SourceDetail() {
           </button>
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-2 md:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+          )}
+        >
           {[
             {
               key: 'factual',
@@ -193,23 +238,38 @@ export function SourceDetail() {
               key={stat.key}
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-surface border border-outline-variant/40 shadow-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-primary mb-1')}>
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <div
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 'xs' }),
+                  cm.textColor('primary'),
+                  cm.sp('mb', 1),
+                )}
+              >
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   {stat.icon}
                 </span>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(`sourceDetail.stat.${stat.key}`, {}, { defaultValue: stat.label })}
                 </p>
               </div>
-              <p className={cm.cn(cm.textSize('lg'), 'font-extrabold tabular-nums')}>
+              <p
+                className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {stat.value}
               </p>
             </div>
@@ -221,7 +281,10 @@ export function SourceDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 2),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('sourceDetail.spectrumLabel', {}, { defaultValue: 'Position on the bias spectrum' })}
@@ -231,11 +294,11 @@ export function SourceDetail() {
       </header>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-headline font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
           {t('sourceDetail.recentHeading', {}, { defaultValue: 'Recent stories from this source' })}
         </h2>
         {stories.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('sourceDetail.empty', {}, { defaultValue: 'No recent coverage from this source.' })}
           </p>
         ) : (
@@ -262,7 +325,12 @@ export function SourceDetail() {
 
       {/* Editorial corrections log — the design's transparency sidebar section */}
       <section
-        className={cm.cn(cm.stack(4), cm.sp('p', 6), 'rounded-xl bg-surface-container-lowest')}
+        className={cm.cn(
+          cm.stack(4),
+          cm.sp('p', 6),
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+        )}
         data-mol-id="recent-corrections"
       >
         <h3
@@ -270,10 +338,12 @@ export function SourceDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             history_edu
           </span>
           {t('sourceDetail.correctionsHeading', {}, { defaultValue: 'Recent Corrections' })}
@@ -321,12 +391,17 @@ export function SourceDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wider text-on-surface-variant whitespace-nowrap',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('nowrap'),
                 )}
               >
                 {c.date}
               </span>
-              <span className="text-on-surface-variant leading-relaxed">{c.body}</span>
+              <span className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}>
+                {c.body}
+              </span>
             </li>
           ))}
         </ol>

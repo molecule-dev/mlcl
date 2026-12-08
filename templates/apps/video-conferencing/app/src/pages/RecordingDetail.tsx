@@ -48,10 +48,12 @@ export function RecordingDetail() {
           cm.flex({ align: 'center', gap: 1 }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-primary transition-colors',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('recordings.title', {}, { defaultValue: 'Recordings' })}
       </button>
 
@@ -60,19 +62,28 @@ export function RecordingDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('recordingDetail.title', {}, { defaultValue: 'Recording' })} · {id}
         </span>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           Pricing kickoff with Acme Corp
         </h1>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 4 }),
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>Sarah Kim · 8 attendees</span>
@@ -82,63 +93,140 @@ export function RecordingDetail() {
       </header>
 
       <div
-        className={
-          'relative aspect-video w-full bg-gradient-to-br from-primary via-primary-dark to-secondary rounded-3xl overflow-hidden shadow-xl shadow-primary/30'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio('video'),
+          cm.w('full'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-dark'),
+          cm.gradientTo('secondary'),
+          cm.cornerRadius('3xl'),
+          cm.overflow('hidden'),
+          cm.shadow('xl'),
+          cm.shadowColor('primary', 30),
+        )}
       >
         <div
-          className={
-            'absolute -right-24 -bottom-24 w-96 h-96 rounded-full bg-surface/15 blur-3xl pointer-events-none'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(96),
+            cm.h(96),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
+          )}
         />
         <div
-          className={
-            'absolute left-12 top-12 w-32 h-32 rounded-full bg-secondary/30 blur-2xl pointer-events-none'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('left', 12),
+            cm.offset('top', 12),
+            cm.w(32),
+            cm.h(32),
+            cm.cornerRadius('full'),
+            cm.bgColor('secondary', 30),
+            cm.blur('2xl'),
+            cm.pointerEvents('none'),
+          )}
         />
-        <div className={'absolute inset-0 flex items-center justify-center'}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
+        >
           <button
             type="button"
             aria-label={t('recordingDetail.playAria', {}, { defaultValue: 'Play recording' })}
-            className={
-              'w-20 h-20 rounded-full bg-surface/95 backdrop-blur-md flex items-center justify-center shadow-2xl hover:scale-110 transition-transform'
-            }
+            className={cm.cn(
+              cm.w(20),
+              cm.h(20),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 95),
+              cm.backdropBlur('md'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('2xl'),
+              cm.when({ on: 'hover' }).scale(110),
+              cm.transition('transform'),
+            )}
             // TODO: wire video player play handler
             onClick={() => {}}
           >
-            <span className="material-symbols-outlined text-5xl text-primary">play_arrow</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}>
+              play_arrow
+            </span>
           </button>
         </div>
         <div
-          className={
-            'absolute bottom-6 left-6 right-6 h-1.5 bg-surface/20 rounded-full overflow-hidden'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('bottom', 6),
+            cm.offset('left', 6),
+            cm.offset('right', 6),
+            cm.h(1.5),
+            cm.bgColor('surface', 20),
+            cm.cornerRadius('full'),
+            cm.overflow('hidden'),
+          )}
         >
-          <div className={'h-full w-1/3 bg-surface rounded-full'} />
+          <div
+            className={cm.cn(
+              cm.h('full'),
+              cm.w('1/3'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('full'),
+            )}
+          />
         </div>
         <div
-          className={
-            'absolute bottom-10 left-6 right-6 flex items-center justify-between text-white text-xs font-bold tracking-widest uppercase'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('bottom', 10),
+            cm.offset('left', 6),
+            cm.offset('right', 6),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.textColor('white'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
+          )}
         >
           <span>14:08</span>
           <span>42:00</span>
         </div>
       </div>
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'xl:grid-cols-3')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'xl' }).gridColumns(3))}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <h3
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('recordingDetail.chapters', {}, { defaultValue: 'Chapters' })}
@@ -152,7 +240,11 @@ export function RecordingDetail() {
                     cm.flex({ align: 'start', gap: 3 }),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full text-left rounded-xl hover:bg-primary-container/30 transition-colors',
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('primary-container', 30),
+                    cm.transition('colors'),
                   )}
                   // TODO: wire jump-to-chapter playback handler
                   onClick={() => {}}
@@ -161,7 +253,11 @@ export function RecordingDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-primary tabular-nums min-w-[50px]',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
+                      cm.tabularNumbers,
+                      cm.minW({ px: 50 }),
                     )}
                   >
                     {chapter.time}
@@ -179,7 +275,10 @@ export function RecordingDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface-container-lowest rounded-2xl shadow-sm xl:col-span-2',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.when({ from: 'xl' }).columnSpan(2),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -187,7 +286,9 @@ export function RecordingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('recordingDetail.transcript', {}, { defaultValue: 'Transcript' })}
@@ -197,7 +298,8 @@ export function RecordingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               // TODO: wire transcript-search flow
               onClick={() => {}}
@@ -212,7 +314,12 @@ export function RecordingDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest tabular-nums text-primary min-w-[50px] mt-1',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.tabularNumbers,
+                    cm.textColor('primary'),
+                    cm.minW({ px: 50 }),
+                    cm.sp('mt', 1),
                   )}
                 >
                   {turn.time}
@@ -222,12 +329,20 @@ export function RecordingDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {turn.speaker}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                      cm.lineHeight('relaxed'),
+                    )}
+                  >
                     {turn.text}
                   </p>
                 </div>
@@ -241,7 +356,16 @@ export function RecordingDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('p', 4),
-          'sticky bottom-4 mx-auto max-w-4xl bg-surface backdrop-blur-xl rounded-2xl shadow-lg border border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('bottom', 4),
+          cm.sp('mx', 'auto'),
+          cm.maxW('4xl'),
+          cm.bgColor('surface'),
+          cm.backdropBlur('xl'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <input
@@ -252,7 +376,15 @@ export function RecordingDetail() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-xl bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none transition-all',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 30),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.transition('all'),
           )}
         />
         <button
@@ -264,12 +396,19 @@ export function RecordingDetail() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-md shadow-primary/25 hover:shadow-lg transition-all',
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 25),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
           // TODO: wire post-comment endpoint
           onClick={() => {}}
         >
-          <span className={'material-symbols-outlined text-lg'}>content_cut</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>content_cut</span>
           {t('recordingDetail.addClip', {}, { defaultValue: 'Add clip' })}
         </button>
       </footer>

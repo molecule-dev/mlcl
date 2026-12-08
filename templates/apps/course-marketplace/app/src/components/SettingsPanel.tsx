@@ -29,7 +29,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <h3 className={cm.cn(cm.sectionHeading, cm.sp('mb', 3))}>
           {t('footer.language', {}, { defaultValue: 'Language' })}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'common.chooseTheLanguage',
             {},

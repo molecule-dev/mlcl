@@ -45,16 +45,24 @@ const TILES: Tile[] = [
     name: 'Liam Bennett',
     cameraOff: true,
     initials: 'LB',
-    avatarBg: 'bg-primary-container',
-    avatarText: 'text-on-primary-container',
+    get avatarBg() {
+      return getClassMap().bgColor('primary-container')
+    },
+    get avatarText() {
+      return getClassMap().textColor('on-primary-container')
+    },
   },
   { name: 'Noor Hadid', muted: true, imageSeed: 'aula-tile-6' },
   {
     name: 'Tomás Reyes',
     cameraOff: true,
     initials: 'TR',
-    avatarBg: 'bg-secondary/40',
-    avatarText: 'text-on-secondary',
+    get avatarBg() {
+      return getClassMap().bgColor('secondary', 40)
+    },
+    get avatarText() {
+      return getClassMap().textColor('on-secondary')
+    },
   },
   { name: 'Eva Lindberg', imageSeed: 'aula-tile-8' },
 ]
@@ -77,12 +85,23 @@ export function ClassroomStage({
   return (
     <div
       className={cm.cn(
-        'relative rounded-3xl overflow-hidden bg-[var(--aula-video-grid)] text-white shadow-2xl',
+        cm.position('relative'),
+        cm.cornerRadius('3xl'),
+        cm.overflow('hidden'),
+        cm.bgColor({ var: '--aula-video-grid' }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute inset-0 bg-gradient-to-b from-primary/10 via-transparent to-black/40 pointer-events-none',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('b'),
+          cm.gradientFrom('primary', 10),
+          cm.gradientVia('transparent'),
+          cm.gradientTo('black', 40),
+          cm.pointerEvents('none'),
         )}
       ></div>
       <div
@@ -90,7 +109,11 @@ export function ClassroomStage({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'relative bg-foreground/30 backdrop-blur-md border-b border-surface/10',
+          cm.position('relative'),
+          cm.bgColor('foreground', 30),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface', undefined, 10),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
@@ -101,28 +124,39 @@ export function ClassroomStage({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'rounded-full bg-error/90 text-on-error text-[10px] uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.bgColor('error', 90),
+                cm.textColor('on-error'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               <span
-                className={cm.cn('h-2 w-2 rounded-full bg-surface animate-pulse')}
+                className={cm.cn(
+                  cm.h(2),
+                  cm.w(2),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.animation('pulse'),
+                )}
                 aria-hidden="true"
               ></span>
               {t('classroomStage.recording', {}, { defaultValue: 'Rec · 14:21' })}
             </span>
           )}
           <div>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'leading-tight')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.lineHeight('tight'))}>
               {heading}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'opacity-70')}>{course}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.opacity(70))}>{course}</p>
           </div>
         </div>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('xs'), 'opacity-90')}
+          className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('xs'), cm.opacity(90))}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')}>group</span>
-          <span className={cm.cn('font-semibold tabular-nums')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>group</span>
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
             {t(
               'classroomStage.participants',
               { count: participantCount },
@@ -133,16 +167,27 @@ export function ClassroomStage({
       </div>
       <div
         className={cm.cn(
-          'relative grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-1 p-1 bg-[var(--aula-video-grid)]',
+          cm.position('relative'),
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(1),
+          cm.sp('p', 1),
+          cm.bgColor({ var: '--aula-video-grid' }),
         )}
       >
         {TILES.slice(0, participantCount).map((tile) => (
           <div
             key={tile.name}
             className={cm.cn(
-              'relative aspect-video overflow-hidden rounded-md bg-[var(--mol-color-text)]',
-              tile.speaking && 'ring-2 ring-primary',
-              tile.presenter && 'col-span-2 row-span-2',
+              cm.position('relative'),
+              cm.aspectRatio('video'),
+              cm.overflow('hidden'),
+              cm.cornerRadius('md'),
+              cm.bgColor({ var: '--mol-color-text' }),
+              tile.speaking && cm.cn(cm.ring(2), cm.ringColor('primary')),
+              tile.presenter && cm.cn(cm.columnSpan(2), cm.rowSpan(2)),
             )}
           >
             {tile.cameraOff ? (
@@ -155,9 +200,16 @@ export function ClassroomStage({
               >
                 <div
                   className={cm.cn(
-                    'h-16 w-16 rounded-full flex items-center justify-center text-lg font-bold',
-                    tile.avatarBg ?? 'bg-primary-container',
-                    tile.avatarText ?? 'text-on-primary-container',
+                    cm.h(16),
+                    cm.w(16),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    tile.avatarBg ?? cm.bgColor('primary-container'),
+                    tile.avatarText ?? cm.textColor('on-primary-container'),
                   )}
                 >
                   {tile.initials}
@@ -167,18 +219,26 @@ export function ClassroomStage({
               <img
                 alt={tile.name}
                 src={`https://picsum.photos/seed/${tile.imageSeed}/900/600`}
-                className={cm.cn('h-full w-full object-cover')}
+                className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
               />
             )}
             <div
               className={cm.cn(
-                'absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10 pointer-events-none',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.gradientDirection('t'),
+                cm.gradientFrom('black', 60),
+                cm.gradientVia('transparent'),
+                cm.gradientTo('black', 10),
+                cm.pointerEvents('none'),
               )}
             ></div>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
-                'absolute inset-x-2 bottom-2',
+                cm.position('absolute'),
+                cm.inset(2, 'x'),
+                cm.offset('bottom', 2),
               )}
             >
               <span
@@ -186,14 +246,23 @@ export function ClassroomStage({
                   cm.sp('px', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'py-0.5 rounded-md bg-foreground/60 text-white truncate max-w-[70%]',
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('foreground', 60),
+                  cm.textColor('white'),
+                  cm.textTruncate,
+                  cm.maxW({ percent: 70 }),
                 )}
               >
                 {tile.name}
                 {tile.role ? (
                   <span
                     className={cm.cn(
-                      'ml-1.5 text-[9px] uppercase tracking-widest text-secondary-light',
+                      cm.sp('ml', 1.5),
+                      cm.textSize({ px: 9 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('secondary-light'),
                     )}
                   >
                     {tile.role}
@@ -204,21 +273,37 @@ export function ClassroomStage({
                 {tile.muted && (
                   <span
                     className={cm.cn(
-                      'h-6 w-6 rounded-full bg-error/80 text-on-error flex items-center justify-center',
+                      cm.h(6),
+                      cm.w(6),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('error', 80),
+                      cm.textColor('on-error'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                     aria-label={t('classroomStage.muted', {}, { defaultValue: 'Muted' })}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[14px]')}>mic_off</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
+                      mic_off
+                    </span>
                   </span>
                 )}
                 {tile.cameraOff && (
                   <span
                     className={cm.cn(
-                      'h-6 w-6 rounded-full bg-foreground/70 text-white flex items-center justify-center',
+                      cm.h(6),
+                      cm.w(6),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('foreground', 70),
+                      cm.textColor('white'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                     aria-label={t('classroomStage.cameraOff', {}, { defaultValue: 'Camera off' })}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                       videocam_off
                     </span>
                   </span>
@@ -228,11 +313,22 @@ export function ClassroomStage({
             {tile.raisedHand && (
               <span
                 className={cm.cn(
-                  'absolute top-2 left-2 h-7 w-7 rounded-full bg-warning/90 text-[var(--color-on-warning,#2a1c00)] flex items-center justify-center shadow-lg',
+                  cm.position('absolute'),
+                  cm.offset('top', 2),
+                  cm.offset('left', 2),
+                  cm.h(7),
+                  cm.w(7),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('warning', 90),
+                  cm.textColor({ var: '--color-on-warning', fallback: '#2a1c00' }),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.shadow('lg'),
                 )}
                 aria-label={t('classroomStage.handRaised', {}, { defaultValue: 'Hand raised' })}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>front_hand</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>front_hand</span>
               </span>
             )}
             {tile.presenter && (
@@ -241,7 +337,15 @@ export function ClassroomStage({
                   cm.sp('px', 2),
                   cm.sp('py', 1),
                   cm.fontWeight('bold'),
-                  'absolute top-3 left-3 rounded-full bg-success/90 text-[var(--color-on-success,#002200)] text-[10px] uppercase tracking-widest',
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('left', 3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('success', 90),
+                  cm.textColor({ var: '--color-on-success', fallback: '#002200' }),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('classroomStage.presenting', {}, { defaultValue: 'Presenting' })}
@@ -253,7 +357,11 @@ export function ClassroomStage({
       <div
         className={cm.cn(
           cm.flex({ justify: 'center' }),
-          'absolute inset-x-0 bottom-6 z-10 pointer-events-none',
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 6),
+          cm.zIndex(10),
+          cm.pointerEvents('none'),
         )}
       >
         <div
@@ -261,7 +369,13 @@ export function ClassroomStage({
             cm.flex({ align: 'center', gap: 1 }),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-full bg-[var(--mol-color-text)]/95 backdrop-blur-md border border-surface/10 shadow-2xl pointer-events-auto',
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--mol-color-text' }, 95),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 10),
+            cm.shadow('2xl'),
+            cm.pointerEvents('auto'),
           )}
         >
           {[
@@ -280,14 +394,35 @@ export function ClassroomStage({
               onClick={() => {}}
               // TODO: wire to media
               className={cm.cn(
-                'h-11 w-11 rounded-full flex items-center justify-center transition-colors',
-                btn.tone === 'destructive' && 'bg-error text-on-error hover:bg-error/90',
-                btn.tone === 'accent' && 'bg-secondary text-on-secondary hover:bg-secondary-dark',
-                btn.tone === 'default' && 'bg-surface/10 text-white hover:bg-surface/20',
+                cm.h(11),
+                cm.w(11),
+                cm.cornerRadius('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.transition('colors'),
+                btn.tone === 'destructive' &&
+                  cm.cn(
+                    cm.bgColor('error'),
+                    cm.textColor('on-error'),
+                    cm.when({ on: 'hover' }).bgColor('error', 90),
+                  ),
+                btn.tone === 'accent' &&
+                  cm.cn(
+                    cm.bgColor('secondary'),
+                    cm.textColor('on-secondary'),
+                    cm.when({ on: 'hover' }).bgColor('secondary-dark'),
+                  ),
+                btn.tone === 'default' &&
+                  cm.cn(
+                    cm.bgColor('surface', 10),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 20),
+                  ),
               )}
               aria-label={btn.label}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>{btn.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>{btn.icon}</span>
             </button>
           ))}
         </div>

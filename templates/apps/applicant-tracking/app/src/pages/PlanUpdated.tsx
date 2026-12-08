@@ -73,7 +73,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -81,7 +86,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'planUpdated.body',
             {},
@@ -99,7 +104,14 @@ export function PlanUpdated() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'mx-auto inline-flex items-center rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20',
+            cm.sp('mx', 'auto'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           {t('planUpdated.returnHome', {}, { defaultValue: 'Return to dashboard' })}

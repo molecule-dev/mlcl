@@ -10,7 +10,9 @@ function ProductNameHeader({ name }: { name?: string }) {
         className={cm.cn(
           cm.textSize('4xl'),
           cm.sp('mb', 2),
-          'font-black text-foreground tracking-tight',
+          cm.fontWeight('black'),
+          cm.textColor('foreground'),
+          cm.letterSpacing('tight'),
         )}
       >
         {name ?? t('nav.product', {}, { defaultValue: 'Product' })}

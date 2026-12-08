@@ -245,15 +245,24 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('status.today', {}, { defaultValue: 'Today' })}
         </span>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('dashboard.title', {}, { defaultValue: 'Welcome back' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subtitle',
             {},
@@ -269,10 +278,13 @@ export function Dashboard() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 4 }),
             cm.sp('p', 4),
-            'rounded-xl bg-error/10 border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {t(
               'dashboard.loadError',
               {},
@@ -288,7 +300,10 @@ export function Dashboard() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-error text-on-error hover:bg-error-active transition-colors',
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.when({ on: 'hover' }).bgColor('error-active'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -317,7 +332,9 @@ export function Dashboard() {
         />
       )}
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(3))}
+      >
         <button
           type="button"
           onClick={startInstantMeeting}
@@ -325,22 +342,42 @@ export function Dashboard() {
             cm.flex({ align: 'start', gap: 4 }),
             cm.sp('p', 6),
             cm.accentCard({ tone: 'primary' }),
-            'group text-left bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+            'group',
+            cm.textAlign('left'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('all'),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-12 h-12 rounded-xl bg-primary-container/40 text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors',
+              cm.w(12),
+              cm.h(12),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-container', 40),
+              cm.textColor('primary'),
+              cm.when({ group: 'hover' }).bgColor('primary'),
+              cm.when({ group: 'hover' }).textColor('on-primary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined')}>videocam</span>
           </div>
           <div className={cm.stack(1)}>
-            <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dashboard.startMeeting', {}, { defaultValue: 'Start instant meeting' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.startMeetingHint',
                 {},
@@ -354,20 +391,32 @@ export function Dashboard() {
             cm.flex({ align: 'start', gap: 4 }),
             cm.sp('p', 6),
             cm.accentCard({ tone: 'custom' }),
-            'bg-surface-container-lowest rounded-xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-12 h-12 rounded-xl bg-secondary/15 text-secondary',
+              cm.w(12),
+              cm.h(12),
+              cm.cornerRadius('xl'),
+              cm.bgColor('secondary', 15),
+              cm.textColor('secondary'),
             )}
           >
             <span className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined')}>login</span>
           </div>
           <div className={cm.cn(cm.stack(2), cm.flex1)}>
-            <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dashboard.joinMeeting', {}, { defaultValue: 'Join with code' })}
             </h3>
             <div className={cm.stack(2)}>
@@ -385,7 +434,17 @@ export function Dashboard() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full min-w-0 rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none transition-all',
+                  cm.w('full'),
+                  cm.minW(0),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('all'),
                 )}
               />
               <button
@@ -397,7 +456,11 @@ export function Dashboard() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'self-start bg-secondary text-on-secondary hover:bg-secondary-hover transition-colors',
+                  cm.alignSelf('start'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.when({ on: 'hover' }).bgColor('secondary-hover'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.join', {}, { defaultValue: 'Join' })}
@@ -407,7 +470,7 @@ export function Dashboard() {
               <p
                 role="alert"
                 data-testid="join-error"
-                className={cm.cn(cm.textSize('xs'), 'text-error')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
               >
                 {joinError}
               </p>
@@ -421,37 +484,61 @@ export function Dashboard() {
             cm.flex({ align: 'start', gap: 4 }),
             cm.sp('p', 6),
             cm.accentCard({ tone: 'custom' }),
-            'group text-left bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+            'group',
+            cm.textAlign('left'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('all'),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-tertiary)' }}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-12 h-12 rounded-xl bg-tertiary/15 text-tertiary group-hover:bg-tertiary group-hover:text-on-tertiary transition-colors',
+              cm.w(12),
+              cm.h(12),
+              cm.cornerRadius('xl'),
+              cm.bgColor('tertiary', 15),
+              cm.textColor('tertiary'),
+              cm.when({ group: 'hover' }).bgColor('tertiary'),
+              cm.when({ group: 'hover' }).textColor('on-tertiary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined')}>event</span>
           </div>
           <div className={cm.stack(1)}>
-            <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dashboard.schedule', {}, { defaultValue: 'Schedule a meeting' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('dashboard.scheduleHint', {}, { defaultValue: 'Plan, invite, and run on-time.' })}
             </p>
           </div>
         </button>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'xl:grid-cols-3')}>
-        <div className={cm.cn(cm.stack(4), 'xl:col-span-2')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'xl' }).gridColumns(3))}
+      >
+        <div className={cm.cn(cm.stack(4), cm.when({ from: 'xl' }).columnSpan(2))}>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.upcoming', {}, { defaultValue: 'Upcoming meetings' })}
@@ -462,20 +549,21 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAll', {}, { defaultValue: 'View all' })}
             </button>
           </div>
           {loading && meetings.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : meetings.length === 0 ? (
             <p
               data-testid="no-meetings"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t('dashboard.noMeetings', {}, { defaultValue: 'No upcoming meetings yet.' })}
             </p>
@@ -513,7 +601,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.activity', {}, { defaultValue: 'Workspace activity' })}
@@ -524,7 +614,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -533,7 +624,7 @@ export function Dashboard() {
           {activity.length === 0 ? (
             <p
               data-testid="no-activity"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t('dashboard.noActivity', {}, { defaultValue: 'No workspace activity yet.' })}
             </p>
@@ -561,7 +652,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.recentRecordings', {}, { defaultValue: 'Recent recordings' })}
@@ -572,7 +665,8 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -581,12 +675,18 @@ export function Dashboard() {
         {recordings.length === 0 ? (
           <p
             data-testid="no-recordings"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('dashboard.noRecordings', {}, { defaultValue: 'No recordings yet.' })}
           </p>
         ) : (
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 xl:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {recordings.map((recording) => (
               <RecordingTile
                 key={recording.id}

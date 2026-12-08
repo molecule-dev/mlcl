@@ -56,7 +56,10 @@ function Signup() {
         cm.minH('screen'),
         cm.sp('p', 6),
         cm.sp('py', 16),
-        'bg-background text-on-background selection:bg-primary-fixed selection:text-primary',
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('primary'),
       )}
     >
       <main
@@ -70,7 +73,10 @@ function Signup() {
         <div
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'xl' }),
-            'lg:grid-cols-2 w-full max-w-5xl items-center',
+            cm.when({ from: 'lg' }).gridColumns(2),
+            cm.w('full'),
+            cm.maxW('5xl'),
+            cm.alignItems('center'),
           )}
         >
           <div className={cm.flex({ direction: 'col', align: 'center' })}>
@@ -83,13 +89,29 @@ function Signup() {
             aria-label={t('signup.deploy.panelLabel', {}, { defaultValue: 'Getting started' })}
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl bg-primary-container text-on-primary-container space-y-5 max-w-[540px] w-full mx-auto',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.spaceBetween(5, 'vertical'),
+              cm.maxW({ px: 540 }),
+              cm.w('full'),
+              cm.sp('mx', 'auto'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
                 aria-hidden="true"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg brand-gradient text-on-primary shrink-0"
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('lg'),
+                  'brand-gradient',
+                  cm.textColor('on-primary'),
+                  cm.flexShrink(0),
+                )}
               >
                 <span
                   className="material-symbols-outlined"
@@ -102,7 +124,8 @@ function Signup() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t(
@@ -112,19 +135,31 @@ function Signup() {
                 )}
               </p>
             </div>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t(
                 'signup.deploy.heading',
                 {},
                 { defaultValue: 'Deploy Groundwork on your next pour or project' },
               )}
             </h2>
-            <ul className="space-y-4">
+            <ul className={cm.spaceBetween(4, 'vertical')}>
               {setupPoints.map((p) => (
                 <li key={p.key} className={cm.flex({ gap: 'sm', align: 'start' })}>
                   <span
                     aria-hidden="true"
-                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface text-on-surface shrink-0"
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.w(8),
+                      cm.h(8),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                      cm.flexShrink(0),
+                    )}
                   >
                     <span className={cm.cn('material-symbols-outlined', cm.textSize('sm'))}>
                       {p.icon}

@@ -44,10 +44,11 @@ export function Queue() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -57,13 +58,23 @@ export function Queue() {
   const queued = items.filter((i) => i.origin === 'queue')
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('queue.heading', {}, { defaultValue: 'Queue' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'queue.subheading',
               { count: items.length },
@@ -87,7 +98,10 @@ export function Queue() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'border border-outline-variant rounded-md disabled:opacity-50',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('queue.clearLabel', {}, { defaultValue: 'Clear queue' })}
@@ -95,19 +109,20 @@ export function Queue() {
       </header>
 
       {items.length === 0 && (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('queue.empty', {}, { defaultValue: 'Your queue is empty.' })}
         </p>
       )}
 
       {nowPlaying && (
-        <section className={cm.cn('space-y-2')}>
+        <section className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('queue.nowPlayingHeading', {}, { defaultValue: 'Now playing' })}
@@ -117,18 +132,19 @@ export function Queue() {
       )}
 
       {nextUp.length > 0 && (
-        <section className={cm.cn('space-y-2')}>
+        <section className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('queue.nextUpHeading', {}, { defaultValue: 'Next up' })}
           </h2>
-          <ul className={cm.cn('space-y-1')}>
+          <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             {nextUp.map((it) => (
               <li key={it.id}>
                 <QueueRow item={it} />
@@ -139,18 +155,19 @@ export function Queue() {
       )}
 
       {queued.length > 0 && (
-        <section className={cm.cn('space-y-2')}>
+        <section className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('queue.queuedHeading', {}, { defaultValue: 'Coming up' })}
           </h2>
-          <ul className={cm.cn('space-y-1')}>
+          <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             {queued.map((it) => (
               <li key={it.id}>
                 <QueueRow item={it} />
@@ -171,31 +188,41 @@ function QueueRow({ item, active }: { item: QueueItem; active?: boolean }) {
         cm.sp('px', 3),
         cm.sp('py', 2),
         cm.flex({ align: 'center', gap: 'md' }),
-        'rounded hover:bg-surface-container',
-        active ? 'bg-primary-container/30' : '',
+        cm.cornerRadius('default'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        active ? cm.bgColor('primary-container', 30) : '',
       )}
     >
       <div
-        className={cm.cn(cm.h(10), cm.w(10), 'rounded shrink-0')}
+        className={cm.cn(cm.h(10), cm.w(10), cm.cornerRadius('default'), cm.flexShrink(0))}
         style={{ background: `var(--color-cover-${item.cover_index})` }}
         aria-hidden="true"
       />
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
         <p
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'truncate',
+            cm.textTruncate,
             active ? cm.textPrimary : '',
           )}
         >
           {item.title}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {item.artist} · {item.album}
         </p>
       </div>
-      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0 font-mono')}>
+      <span
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.flexShrink(0),
+          cm.fontFamily('mono'),
+        )}
+      >
         {Math.floor(item.duration_seconds / 60)}:
         {(item.duration_seconds % 60).toString().padStart(2, '0')}
       </span>

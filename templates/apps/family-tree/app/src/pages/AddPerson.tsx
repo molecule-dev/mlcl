@@ -59,7 +59,12 @@ export function AddPerson() {
 
   return (
     <div
-      className={cm.cn(cm.maxW('2xl'), cm.mxAuto, cm.sp('p', 6), 'lg:p-8')}
+      className={cm.cn(
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.sp('p', 6),
+        cm.when({ from: 'lg' }).sp('p', 8),
+      )}
       data-mol-id="page-add-person"
     >
       <Link
@@ -68,10 +73,14 @@ export function AddPerson() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary hover:underline mb-3',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.sp('mb', 3),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('addPerson.back', {}, { defaultValue: 'All people' })}
       </Link>
 
@@ -79,13 +88,13 @@ export function AddPerson() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
           cm.sp('mb', 1),
         )}
       >
         {t('addPerson.title', {}, { defaultValue: 'Record a New Soul into the Ledger' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}>
         {t(
           'addPerson.subtitle',
           {},
@@ -98,7 +107,12 @@ export function AddPerson() {
 
       <form
         onSubmit={handleSubmit}
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <PersonForm
           value={form}
@@ -113,7 +127,9 @@ export function AddPerson() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -122,7 +138,7 @@ export function AddPerson() {
                     { defaultValue: '3. Kinship & Lineage Placement' },
                   )}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'addPerson.section.kinshipBody',
                     {},
@@ -140,7 +156,9 @@ export function AddPerson() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -149,7 +167,7 @@ export function AddPerson() {
                     { defaultValue: '4. Keepsakes, Evidence & Biometric Media' },
                   )}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'addPerson.section.keepsakesBody',
                     {},
@@ -172,7 +190,9 @@ export function AddPerson() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.textSize('sm'),
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error}
@@ -187,7 +207,11 @@ export function AddPerson() {
               cm.fontWeight('semibold'),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-xl border border-outline-variant/50 hover:bg-surface-container transition-colors',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -201,7 +225,12 @@ export function AddPerson() {
               cm.fontWeight('bold'),
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'text-white rounded-xl hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
           >
@@ -213,16 +242,30 @@ export function AddPerson() {
       </form>
 
       {/* Live dossier preview + custody note */}
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2', cm.sp('mt', 6))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.sp('mt', 6),
+        )}
+      >
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="add-person-preview"
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
@@ -238,7 +281,11 @@ export function AddPerson() {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-wider font-bold tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
               cm.sp('mt', 1),
             )}
           >
@@ -247,7 +294,13 @@ export function AddPerson() {
               : t('addPerson.previewEmptyYears', {}, { defaultValue: 'Dates unknown' })}
           </p>
           {form.birth_place.trim() && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 2),
+              )}
+            >
               {t(
                 'addPerson.previewBornPlace',
                 { place: form.birth_place.trim() },
@@ -258,19 +311,32 @@ export function AddPerson() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('addPerson.custodyTitle', {}, { defaultValue: 'Custody & Privacy Protocol' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'addPerson.custodyBody',
               {},

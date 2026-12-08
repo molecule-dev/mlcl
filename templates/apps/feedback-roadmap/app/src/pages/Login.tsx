@@ -72,7 +72,14 @@ export function Login() {
       footer={
         <span>
           {t('login.noAccount', {}, { defaultValue: 'New here?' })}{' '}
-          <Link to="/signup" className={cm.cn('font-semibold text-primary hover:underline')}>
+          <Link
+            to="/signup"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.signup.createYourAccount', {}, { defaultValue: 'Create your account' })}
           </Link>
         </span>
@@ -84,7 +91,9 @@ export function Login() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -104,7 +113,16 @@ export function Login() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('base'),
-              'rounded-lg border border-outline-variant/60 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
@@ -115,13 +133,21 @@ export function Login() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
             <Link
               to="/forgot-password"
-              className={cm.cn('text-primary hover:underline normal-case tracking-normal text-xs')}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.textTransform('normal'),
+                cm.letterSpacing('normal'),
+                cm.textSize('xs'),
+              )}
             >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
             </Link>
@@ -137,7 +163,16 @@ export function Login() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('base'),
-              'rounded-lg border border-outline-variant/60 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
@@ -147,7 +182,9 @@ export function Login() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {twoFactorRequired
@@ -165,11 +202,26 @@ export function Login() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('base'),
-              'rounded-lg border border-outline-variant/60 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
           {twoFactorRequired && (
-            <span className={cm.cn(cm.textSize('xs'), 'normal-case text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('normal'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'login.twoFactorRequiredHint',
                 {},
@@ -188,7 +240,11 @@ export function Login() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
             )}
             role="alert"
           >
@@ -204,7 +260,12 @@ export function Login() {
             cm.textSize('sm'),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'rounded-full bg-primary text-on-primary disabled:opacity-60 hover:bg-primary-active transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'hover' }).bgColor('primary-active'),
+            cm.transition('colors'),
           )}
         >
           {isLoggingIn

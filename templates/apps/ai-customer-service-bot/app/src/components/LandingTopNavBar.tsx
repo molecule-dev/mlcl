@@ -26,7 +26,7 @@ export function LandingTopNavBar() {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('px', 6),
         cm.sp('py', 4),
-        'md:px-12',
+        cm.when({ from: 'md' }).sp('px', 12),
       )}
     >
       <Link
@@ -34,29 +34,50 @@ export function LandingTopNavBar() {
         to="/"
         className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}
       >
-        <span className={'material-symbols-outlined text-primary text-2xl'}>graphic_eq</span>
-        <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'tracking-tight')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('2xl'))}>
+          graphic_eq
+        </span>
+        <span
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.letterSpacing('tight'))}
+        >
           {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </span>
       </Link>
       <nav
-        className={cm.cn(cm.flex({ align: 'center', gap: 6 }), cm.textSize('sm'), 'hidden md:flex')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 6 }),
+          cm.textSize('sm'),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+        )}
       >
         <a
           href="/#features"
-          className={'text-on-surface-variant hover:text-on-surface transition-colors'}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
         >
           {t('nav.features', {}, { defaultValue: 'Features' })}
         </a>
         <a
           href="/#testimonials"
-          className={'text-on-surface-variant hover:text-on-surface transition-colors'}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
         >
           {t('landing.nav.customers', {}, { defaultValue: 'Customers' })}
         </a>
         <Link
           to="/pricing"
-          className={'text-on-surface-variant hover:text-on-surface transition-colors'}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
         >
           {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
         </Link>
@@ -72,7 +93,11 @@ export function LandingTopNavBar() {
               cm.fontWeight('semibold'),
               cm.sp('px', 5),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary hover:scale-[1.02] transition-transform',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.transition('transform'),
             )}
           >
             {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -87,7 +112,9 @@ export function LandingTopNavBar() {
                 cm.fontWeight('medium'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'text-on-surface hover:text-primary transition-colors',
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -100,7 +127,14 @@ export function LandingTopNavBar() {
                 cm.fontWeight('medium'),
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-lg btn-gradient text-on-primary hover:scale-[1.03] transition-transform duration-300 ease-out shadow-ambient',
+                cm.cornerRadius('lg'),
+                'btn-gradient',
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.03 }),
+                cm.transition('transform'),
+                cm.duration(300),
+                cm.ease('out'),
+                'shadow-ambient',
               )}
             >
               {t('common.startFree', {}, { defaultValue: 'Start free' })}

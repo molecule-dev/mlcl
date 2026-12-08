@@ -92,8 +92,17 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           active
-            ? 'bg-primary-light text-primary-dark rounded-lg'
-            : 'text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors',
+            ? cm.cn(
+                cm.bgColor('primary-light'),
+                cm.textColor('primary-dark'),
+                cm.cornerRadius('lg'),
+              )
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.cornerRadius('lg'),
+                cm.transition('colors'),
+              ),
         )}
       >
         <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')} aria-hidden="true">
@@ -109,7 +118,9 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col', gap: 'lg' }),
-        'flex-1 min-h-0 overflow-y-auto',
+        cm.flexFactor(1),
+        cm.minH(0),
+        cm.overflow('auto', 'y'),
       )}
     >
       <Link
@@ -117,7 +128,9 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.fontWeight('bold'),
-          'text-[22px] tracking-tight text-primary',
+          cm.textSize({ px: 22 }),
+          cm.letterSpacing('tight'),
+          cm.textColor('primary'),
         )}
       >
         <BrandWordmark as="span" size="md" />
@@ -125,14 +138,19 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
 
       <form
         onSubmit={submitSearch}
-        className={cm.cn('relative')}
+        className={cm.cn(cm.position('relative'))}
         role="search"
         data-testid="vault-search-form"
       >
         <span
           className={cm.cn(
             cm.textSize('lg'),
-            'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 3),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('on-surface-variant'),
           )}
           aria-hidden="true"
         >
@@ -152,12 +170,34 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
             cm.sp('pl', 10),
             cm.sp('pr', 12),
             cm.textSize('sm'),
-            'bg-surface-container-low border border-primary-light/40 rounded-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all',
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 40),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 30),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.transition('all'),
           )}
         />
         <span
           className={cm.cn(
-            'absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-on-surface-variant bg-surface px-1.5 py-0.5 rounded border border-primary-light/40',
+            cm.position('absolute'),
+            cm.offset('right', 2),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textSize({ px: 10 }),
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface'),
+            cm.sp('px', 1.5),
+            cm.sp('py', 0.5),
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 40),
           )}
           aria-hidden="true"
         >
@@ -180,7 +220,10 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
             cm.sp('px', 3),
             cm.sp('mb', 1),
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('vaultSidebar.categoriesHeading', {}, { defaultValue: 'Categories' })}
@@ -194,14 +237,21 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('sm'),
-              'text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors group',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
+              'group',
             )}
           >
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-              <span className={cm.cn('w-2 h-2 rounded-full', cat.dotClass)} aria-hidden="true" />
+              <span
+                className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'), cat.dotClass)}
+                aria-hidden="true"
+              />
               {t(cat.labelKey, {}, { defaultValue: cat.defaultLabel })}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant/70')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant', 70))}>
               {cat.count}
             </span>
           </Link>
@@ -214,7 +264,10 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
             cm.sp('px', 3),
             cm.sp('mb', 1),
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('vaultSidebar.foldersHeading', {}, { defaultValue: 'Folders' })}
@@ -228,11 +281,18 @@ export function VaultSidebarContent({ categories, folders }: VaultSidebarContent
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('sm'),
-              'text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[16px] text-on-surface-variant/70')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.textColor('on-surface-variant', 70),
+              )}
               aria-hidden="true"
             >
               folder
@@ -258,16 +318,22 @@ export function VaultSidebarFooter({ vaultStrength }: VaultSidebarFooterProps) {
   const ringDash = `${ringPct}, 100`
 
   return (
-    <div className={cm.cn(cm.sp('p', 3), 'bg-surface-container-low rounded-lg')}>
+    <div
+      className={cm.cn(cm.sp('p', 3), cm.bgColor('surface-container-low'), cm.cornerRadius('lg'))}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-        <div className={cm.cn('relative w-8 h-8')}>
-          <svg className={cm.cn('w-8 h-8 -rotate-90')} viewBox="0 0 36 36" aria-hidden="true">
+        <div className={cm.cn(cm.position('relative'), cm.w(8), cm.h(8))}>
+          <svg
+            className={cm.cn(cm.w(8), cm.h(8), cm.rotate(-90))}
+            viewBox="0 0 36 36"
+            aria-hidden="true"
+          >
             <path
               d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               fill="none"
               stroke="currentColor"
               strokeWidth="3"
-              className="text-primary-light"
+              className={cm.textColor('primary-light')}
             />
             <path
               d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -275,23 +341,36 @@ export function VaultSidebarFooter({ vaultStrength }: VaultSidebarFooterProps) {
               stroke="currentColor"
               strokeWidth="3"
               strokeDasharray={ringDash}
-              className="text-success"
+              className={cm.textColor('success')}
             />
           </svg>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute inset-0 flex items-center justify-center text-success text-[14px]',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('success'),
+              cm.textSize({ px: 14 }),
             )}
             aria-hidden="true"
           >
             shield
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
-          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('vaultSidebar.secured', {}, { defaultValue: 'Vault secured' })}
           </span>
-          <span className={cm.cn('text-[10px] text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
             {t(
               'vaultSidebar.strength',
               { strength: vaultStrength },

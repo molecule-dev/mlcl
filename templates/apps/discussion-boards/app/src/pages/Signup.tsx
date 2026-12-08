@@ -76,7 +76,11 @@ export function Signup() {
           )}{' '}
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
@@ -89,7 +93,10 @@ export function Signup() {
             htmlFor="signup-name"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -107,7 +114,15 @@ export function Signup() {
             )}
             className={cm.cn(
               cm.sp('p', 3),
-              'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 text-base',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.textSize('base'),
             )}
           />
         </div>
@@ -116,7 +131,10 @@ export function Signup() {
             htmlFor="signup-email"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -131,17 +149,30 @@ export function Signup() {
             placeholder={t('signup.emailPlaceholder', {}, { defaultValue: 'you@stoa.community' })}
             className={cm.cn(
               cm.sp('p', 3),
-              'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 text-base',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.textSize('base'),
             )}
           />
         </div>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           <div className={cm.stack(2)}>
             <label
               htmlFor="signup-password"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -157,7 +188,15 @@ export function Signup() {
               placeholder="••••••••"
               className={cm.cn(
                 cm.sp('p', 3),
-                'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 text-base',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
+                cm.textSize('base'),
               )}
             />
           </div>
@@ -166,7 +205,10 @@ export function Signup() {
               htmlFor="signup-confirm"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('signup.confirm', {}, { defaultValue: 'Confirm' })}
@@ -182,17 +224,25 @@ export function Signup() {
               placeholder="••••••••"
               className={cm.cn(
                 cm.sp('p', 3),
-                'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 text-base',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
+                cm.textSize('base'),
               )}
             />
           </div>
         </div>
         {(mismatchError || error) && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {mismatchError || error?.message}
           </p>
         )}
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'signup.terms',
             {},
@@ -210,13 +260,23 @@ export function Signup() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'inline-flex items-center justify-center gap-2 bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm shadow-primary/30 disabled:opacity-60',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isSigningUp ? (
             <>
               <span
-                className={cm.cn('material-symbols-outlined text-base animate-spin')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.animation('spin'))}
                 aria-hidden
               >
                 progress_activity
@@ -230,21 +290,31 @@ export function Signup() {
           ) : (
             <>
               {t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                 arrow_forward
               </span>
             </>
           )}
         </button>
       </form>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-on-surface-variant')}>
-        <span className={cm.cn('h-px flex-1 bg-outline-variant/40')} />
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
+        <span className={cm.cn(cm.h('px'), cm.flexFactor(1), cm.bgColor('outline-variant', 40))} />
         <span
-          className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
         >
           {t('signup.orContinueWith', {}, { defaultValue: 'or continue with' })}
         </span>
-        <span className={cm.cn('h-px flex-1 bg-outline-variant/40')} />
+        <span className={cm.cn(cm.h('px'), cm.flexFactor(1), cm.bgColor('outline-variant', 40))} />
       </div>
       <OAuthButtons />
     </AuthShell>

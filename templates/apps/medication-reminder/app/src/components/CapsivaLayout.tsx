@@ -70,9 +70,22 @@ function MobileShell() {
   const { t } = useTranslation()
   const navItems = useNavItems()
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <header
-        className={cm.cn('sticky top-0 z-40 bg-surface shadow-sm')}
+        className={cm.cn(
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface'),
+          cm.shadow('sm'),
+        )}
         data-mol-id="capsiva-mobile-header"
       >
         <div
@@ -99,7 +112,9 @@ function MobileShell() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 2),
-            'w-full overflow-x-auto pb-2',
+            cm.w('full'),
+            cm.overflow('auto', 'x'),
+            cm.sp('pb', 2),
           )}
           style={{ scrollbarWidth: 'none' }}
         >
@@ -115,14 +130,22 @@ function MobileShell() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'shrink-0 whitespace-nowrap rounded-full transition-colors min-h-[40px]',
+                  cm.flexShrink(0),
+                  cm.whiteSpace('nowrap'),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
+                  cm.minH({ px: 40 }),
                   isActive
                     ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-                    : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+                    : cm.cn(
+                        cm.textMuted,
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )
               }
             >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {item.icon}
               </span>
               <span>{item.label}</span>

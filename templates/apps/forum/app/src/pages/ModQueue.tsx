@@ -200,15 +200,25 @@ export function ModQueue() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('modQueue.eyebrow', {}, { defaultValue: 'Moderation' })}
         </span>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('modQueue.title', {}, { defaultValue: 'Mod queue' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'modQueue.subtitle',
             {},
@@ -220,14 +230,24 @@ export function ModQueue() {
         </p>
       </div>
 
-      <div className={cm.cn('grid gap-3 grid-cols-2 md:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(3),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         {stats.map((stat) => (
           <div
             key={stat.labelKey}
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 5),
-              'rounded-xl bg-surface-container-low/40 transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low', 40),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
               cm.accentCard({ tone: 'custom' }),
             )}
             style={{ ['--mol-accent' as string]: stat.tone }}
@@ -236,7 +256,7 @@ export function ModQueue() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.accentCardLabel({ tone: 'custom' }),
-                'tracking-widest',
+                cm.letterSpacing('widest'),
               )}
             >
               {t(stat.labelKey, {}, { defaultValue: stat.defaultLabel })}
@@ -244,7 +264,10 @@ export function ModQueue() {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-3xl font-extrabold tabular-nums text-on-surface',
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
               )}
             >
               {stat.value}
@@ -256,7 +279,9 @@ export function ModQueue() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center' }),
-          'border-b border-outline-variant/30 flex-wrap',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.flexWrap('wrap'),
         )}
       >
         {TABS.map((current) => {
@@ -272,13 +297,22 @@ export function ModQueue() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'transition-colors',
+                cm.transition('colors'),
                 isActive
-                  ? 'text-primary border-b-2 border-primary'
-                  : 'text-on-surface-variant border-b-2 border-transparent hover:text-on-surface',
+                  ? cm.cn(
+                      cm.textColor('primary'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>{current.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{current.icon}</span>
               {t(current.labelKey, {}, { defaultValue: current.defaultLabel })}
             </button>
           )
@@ -288,7 +322,7 @@ export function ModQueue() {
       {tab === 'reports' && (
         <>
           {loading && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('modQueue.loading', {}, { defaultValue: 'Loading reports…' })}
             </p>
           )}
@@ -297,10 +331,15 @@ export function ModQueue() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
                 cm.sp('p', 8),
-                'rounded-lg border border-dashed border-outline-variant/60 text-on-surface-variant text-center',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t('modQueue.notAuthorized', {}, { defaultValue: 'Moderator access required.' })}
               </p>
               <p className={cm.cn(cm.textSize('sm'))}>
@@ -312,9 +351,9 @@ export function ModQueue() {
               </p>
             </div>
           )}
-          {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+          {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
           {!loading && !forbidden && reports.length === 0 && !error && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('modQueue.empty', {}, { defaultValue: 'Inbox zero. Nothing pending.' })}
             </p>
           )}
@@ -325,7 +364,8 @@ export function ModQueue() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{
@@ -338,11 +378,12 @@ export function ModQueue() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'flex-wrap text-on-surface-variant',
+                    cm.flexWrap('wrap'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span
-                    className={cm.cn('rounded-full px-2.5 py-0.5')}
+                    className={cm.cn(cm.cornerRadius('full'), cm.sp('px', 2.5), cm.sp('py', 0.5))}
                     style={{
                       backgroundColor: 'var(--color-moderator-light, var(--color-moderator-light))',
                       color: 'var(--color-moderator, var(--color-moderator))',
@@ -359,27 +400,32 @@ export function ModQueue() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('base'),
-                    'text-on-surface leading-snug',
+                    cm.textColor('on-surface'),
+                    cm.lineHeight('snug'),
                   )}
                 >
                   {r.reason}
                 </h3>
                 {r.description && (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                     style={{ fontFamily: 'var(--font-family-serif)' }}
                   >
                     {r.description}
                   </p>
                 )}
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('modQueue.targetIdLabel', {}, { defaultValue: 'Target ID' })}:{' '}
                   <code>{r.target_id}</code>
                 </span>
                 <footer
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'end', gap: 'xs' }),
-                    'flex-wrap',
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   {ACTIONS.map((action) => (
@@ -394,17 +440,34 @@ export function ModQueue() {
                         cm.textSize('xs'),
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'rounded-full border border-outline-variant/40 hover:bg-surface-container-low/60 transition-colors disabled:opacity-50',
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                         action.tone === 'error'
-                          ? 'text-error hover:border-error/40'
+                          ? cm.cn(
+                              cm.textColor('error'),
+                              cm.when({ on: 'hover' }).borderColor('error', undefined, 40),
+                            )
                           : action.tone === 'warning'
-                            ? 'text-warning hover:border-warning/40'
+                            ? cm.cn(
+                                cm.textColor('warning'),
+                                cm.when({ on: 'hover' }).borderColor('warning', undefined, 40),
+                              )
                             : action.tone === 'success'
-                              ? 'text-success hover:border-success/40'
-                              : 'text-primary hover:border-primary/40',
+                              ? cm.cn(
+                                  cm.textColor('success'),
+                                  cm.when({ on: 'hover' }).borderColor('success', undefined, 40),
+                                )
+                              : cm.cn(
+                                  cm.textColor('primary'),
+                                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                                ),
                       )}
                     >
-                      <span className={cm.cn('material-symbols-outlined text-sm')}>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                         {action.icon}
                       </span>
                       {t(`modQueue.action_${action.id}`, {}, { defaultValue: action.label })}
@@ -422,13 +485,18 @@ export function ModQueue() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 6),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('modQueue.automodTitle', {}, { defaultValue: 'Auto-mod activity (last 24h)' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'modQueue.automodEmpty',
               {},
@@ -443,30 +511,38 @@ export function ModQueue() {
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('modQueue.logTitle', {}, { defaultValue: 'Mod log' })}
           </h2>
           {logLoading && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('modQueue.logLoading', {}, { defaultValue: 'Loading log…' })}
             </p>
           )}
           {forbidden && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('modQueue.notAuthorized', {}, { defaultValue: 'Moderator access required.' })}
             </p>
           )}
           {!logLoading && !forbidden && logEntries.length === 0 && !error && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('modQueue.logEmpty', {}, { defaultValue: 'No moderation actions yet.' })}
             </p>
           )}
           <ul
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'rounded-xl border border-outline-variant/40 bg-surface divide-y divide-outline-variant/30',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 30),
             )}
           >
             {logEntries.map((entry) => (
@@ -474,12 +550,18 @@ export function ModQueue() {
                 key={entry.id}
                 className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('p', 4))}
               >
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                <div
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                >
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-full px-2 py-0.5 uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={
                       entry.status === 'dismissed'
@@ -501,21 +583,33 @@ export function ModQueue() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {entry.target_type === 'thread'
                       ? t('modQueue.kindThread', {}, { defaultValue: 'Thread' })
                       : t('common.reply', {}, { defaultValue: 'Reply' })}{' '}
-                    <code className={cm.cn('text-on-surface-variant')}>
+                    <code className={cm.cn(cm.textColor('on-surface-variant'))}>
                       {entry.target_id.slice(0, 8)}
                     </code>
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant ml-auto')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('ml', 'auto'),
+                    )}
+                  >
                     {formatRelativeTime(entry.resolved_at ?? entry.created_at)}
                   </span>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   <span className={cm.cn(cm.fontWeight('semibold'))}>{entry.reason}</span>
                   {entry.description ? ` — ${entry.description}` : ''}
                 </p>

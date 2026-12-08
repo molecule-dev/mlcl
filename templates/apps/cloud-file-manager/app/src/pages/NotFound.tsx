@@ -17,18 +17,39 @@ export function NotFound() {
         cm.minH('screen'),
         cm.sp('p', 8),
         cm.textCenter,
-        'bg-gradient-to-br from-surface-bright to-surface-dim text-on-surface relative overflow-hidden',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('surface-bright'),
+        cm.gradientTo('surface-dim'),
+        cm.textColor('on-surface'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -top-[10%] -left-[10%] w-[40%] h-[40%] rounded-full bg-primary-fixed opacity-30 blur-[100px]',
+          cm.position('absolute'),
+          cm.offset('top', { percent: -10 }),
+          cm.offset('left', { percent: -10 }),
+          cm.w({ percent: 40 }),
+          cm.h({ percent: 40 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-fixed'),
+          cm.opacity(30),
+          cm.blur({ px: 100 }),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -bottom-[10%] -right-[10%] w-[50%] h-[50%] rounded-full bg-tertiary-fixed opacity-25 blur-[120px]',
+          cm.position('absolute'),
+          cm.offset('bottom', { percent: -10 }),
+          cm.offset('right', { percent: -10 }),
+          cm.w({ percent: 50 }),
+          cm.h({ percent: 50 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('tertiary-fixed'),
+          cm.opacity(25),
+          cm.blur({ px: 120 }),
         )}
         aria-hidden="true"
       />
@@ -36,7 +57,9 @@ export function NotFound() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'lg' }),
-          'relative z-10 max-w-xl',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW('xl'),
         )}
       >
         <NimbusBrandMark size="md" showIcon />
@@ -47,12 +70,17 @@ export function NotFound() {
             cm.h(20),
             cm.roundedFull,
             cm.sp('mt', 4),
-            'bg-gradient-to-br from-primary-container/40 to-tertiary-container/40 backdrop-blur-md border border-outline-variant/30',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 40),
+            cm.gradientTo('tertiary-container', 40),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
           aria-hidden="true"
         >
           <span
-            className="material-symbols-outlined text-5xl text-primary"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             cloud_off
@@ -60,15 +88,25 @@ export function NotFound() {
         </span>
         <h1
           className={cm.cn(
-            'text-7xl md:text-8xl font-extrabold tracking-tight bg-gradient-to-br from-primary to-tertiary-container bg-clip-text text-transparent',
+            cm.textSize('7xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-container'),
+            cm.bgClip('text'),
+            cm.textColor('transparent'),
           )}
         >
           {t('notFound.code', {}, { defaultValue: '404' })}
         </h1>
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h2
+          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+        >
           {t('notFound.heading', {}, { defaultValue: 'This file is not in your archive.' })}
         </h2>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {t(
             'notFound.body',
             {},
@@ -79,7 +117,11 @@ export function NotFound() {
           )}
         </p>
         <div
-          className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.sp('mt', 4), 'sm:flex-row')}
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.sp('mt', 4),
+            cm.when({ from: 'sm' }).flexDirection('row'),
+          )}
         >
           <Link
             to="/files"
@@ -88,7 +130,15 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity shadow-lg shadow-primary/20',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('tertiary-container'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 20),
             )}
           >
             <span className="material-symbols-outlined">folder_open</span>
@@ -101,7 +151,11 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}

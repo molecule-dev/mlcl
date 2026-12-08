@@ -26,13 +26,20 @@ function AdminDashboardTopProducts() {
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <h5
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
-          'text-foreground',
+          cm.textColor('foreground'),
         )}
       >
         {t('adminDashboardTopProducts.heading', {}, { defaultValue: 'Top Products' })}
@@ -47,12 +54,14 @@ function AdminDashboardTopProducts() {
                   cm.w(12),
                   cm.h(12),
                   cm.shrink0,
-                  'rounded-lg bg-surface-secondary overflow-hidden',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-secondary'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <img
                   alt={label}
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   src={`https://picsum.photos/seed/${product.id ?? i}/120/120`}
                 />
               </div>
@@ -61,14 +70,21 @@ function AdminDashboardTopProducts() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-foreground truncate',
+                    cm.textColor('foreground'),
+                    cm.textTruncate,
                   )}
                 >
                   {label}
                 </p>
               </div>
               <div className={cm.textRight}>
-                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-foreground')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('foreground'),
+                  )}
+                >
                   {fmt(product.price || 0)}
                 </p>
               </div>
@@ -79,7 +95,17 @@ function AdminDashboardTopProducts() {
       <Link
         to="/admin/products"
         className={cm.cn(
-          'w-full mt-6 py-2 border border-border rounded-lg text-sm font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors',
+          cm.w('full'),
+          cm.sp('mt', 6),
+          cm.sp('py', 2),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.cornerRadius('lg'),
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+          cm.transition('colors'),
         )}
       >
         {t(

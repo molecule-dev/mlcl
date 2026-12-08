@@ -54,7 +54,7 @@ export function PlanUpdated() {
     // pair (message + thank-you) — passing them here too put the same
     // confirmation on screen twice and broke getByText strict mode.
     <ContentPageShell dataMolId="page-plan-updated" bare containerSize="md">
-      <div className="space-y-10">
+      <div className={cm.spaceBetween(10, 'vertical')}>
         <PlanUpdatedPage
           messageKey="planUpdated.heading"
           messageDefault={heading}
@@ -67,21 +67,37 @@ export function PlanUpdated() {
         {/* What the plan revision means for the jobsites already running */}
         <section
           data-mol-id="plan-updated-next"
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('semibold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'planRevision.heading',
               {},
               { defaultValue: 'Plan revision conformed across your jobsites' },
             )}
           </h2>
-          <ul className="space-y-4">
+          <ul className={cm.spaceBetween(4, 'vertical')}>
             {nextSteps.map((step) => (
               <li key={step.key} className={cm.flex({ gap: 'md', align: 'start' })}>
                 <span
                   aria-hidden="true"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary-container text-on-primary-container shrink-0"
+                  className={cm.cn(
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.w(9),
+                    cm.h(9),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.flexShrink(0),
+                  )}
                 >
                   <span
                     className={cm.cn('material-symbols-outlined', cm.textSize('sm'))}
@@ -95,7 +111,11 @@ export function PlanUpdated() {
                     {t(step.key, {}, { defaultValue: step.def })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(step.bodyKey, {}, { defaultValue: step.bodyDef })}
                   </p>

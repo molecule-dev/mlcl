@@ -30,7 +30,9 @@ function ConfidenceMeter({ value, label, hideValue = false }: ConfidenceMeterPro
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'tracking-wide uppercase text-on-surface-variant',
+            cm.letterSpacing('wide'),
+            cm.textTransform('uppercase'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {display}
@@ -40,7 +42,9 @@ function ConfidenceMeter({ value, label, hideValue = false }: ConfidenceMeterPro
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'font-mono text-on-surface tabular-nums',
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
             )}
           >
             {Math.round(pct * 100)}%
@@ -52,14 +56,21 @@ function ConfidenceMeter({ value, label, hideValue = false }: ConfidenceMeterPro
           cm.h(2),
           cm.w('full'),
           cm.roundedFull,
-          'bg-surface-container-high overflow-hidden',
+          cm.bgColor('surface-container-high'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
             cm.h('full'),
             cm.roundedFull,
-            'bg-gradient-to-r from-[var(--color-confidence-low)] via-[var(--color-confidence-mid)] to-[var(--color-confidence-high)] transition-[width] duration-500 ease-out',
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--color-confidence-low' }),
+            cm.gradientVia({ var: '--color-confidence-mid' }),
+            cm.gradientTo({ var: '--color-confidence-high' }),
+            cm.transition('width'),
+            cm.duration(500),
+            cm.ease('out'),
           )}
           style={{ width: `${pct * 100}%` }}
         />

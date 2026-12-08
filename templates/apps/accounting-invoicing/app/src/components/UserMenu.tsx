@@ -15,21 +15,28 @@ export function UserMenu() {
   const user = auth.user
 
   return (
-    <div data-mol-id="user-menu" className={cm.cn(cm.sp('p', 2), 'space-y-2')}>
+    <div data-mol-id="user-menu" className={cm.cn(cm.sp('p', 2), cm.spaceBetween(2, 'vertical'))}>
       <div className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.textSize('sm'))}>
-        <span className={cm.cn(cm.fontWeight('semibold'), 'block truncate')}>
+        <span className={cm.cn(cm.fontWeight('semibold'), cm.display('block'), cm.textTruncate)}>
           {user?.name ??
             user?.email ??
             t('userMenu.guestName', {}, { defaultValue: 'Account holder' })}
         </span>
         {user?.email ? (
-          <span className={cm.cn(cm.textSize('xs'), 'block truncate text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.display('block'),
+              cm.textTruncate,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {user.email}
           </span>
         ) : null}
       </div>
       <nav
-        className={cm.cn('space-y-1')}
+        className={cm.cn(cm.spaceBetween(1, 'vertical'))}
         aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
       >
         <SafeLink
@@ -38,7 +45,9 @@ export function UserMenu() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -52,7 +61,12 @@ export function UserMenu() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block w-full text-left rounded-md hover:bg-surface-container text-error',
+            cm.display('block'),
+            cm.w('full'),
+            cm.textAlign('left'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.textColor('error'),
           )}
         >
           {t('settings.logOut', {}, { defaultValue: 'Sign out' })}

@@ -76,7 +76,9 @@ export function ApiKeysPage() {
               })}
             </strong>
           </p>
-          <code className={cm.cn(cm.textSize('sm'), 'font-mono')}>{justCreated.plaintext}</code>
+          <code className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
+            {justCreated.plaintext}
+          </code>
           <button
             onClick={() => setJustCreated(null)}
             className={cm.button({ variant: 'outline', size: 'sm' })}

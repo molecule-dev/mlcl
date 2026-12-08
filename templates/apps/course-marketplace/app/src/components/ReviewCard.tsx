@@ -28,11 +28,15 @@ function StarRow({ rating }: { rating: number }) {
   }
   return (
     <div
-      className={cm.cn('flex items-center text-[var(--market-star)]')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.textColor({ var: '--market-star' }),
+      )}
       aria-label={`${rating} of 5 stars`}
     >
       {stars.map((name, i) => (
-        <span key={i} className={cm.cn('material-symbols-outlined filled-icon text-[14px]')}>
+        <span key={i} className={cm.cn(cm.iconGlyphFont, 'filled-icon', cm.textSize({ px: 14 }))}>
           {name}
         </span>
       ))}
@@ -48,21 +52,33 @@ export function ReviewCard(props: ReviewCardProps) {
     <article
       className={cm.cn(
         cm.sp('py', 6),
-        'border-b border-outline-variant/20 last:border-0 flex gap-4',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.when({ last: true }).borderWidth(0),
+        cm.display('flex'),
+        cm.gap(4),
       )}
       data-mol-id="review-card"
     >
       <img
         src={`https://i.pravatar.cc/80?u=${seed}`}
         alt={props.authorName}
-        className={cm.cn('w-10 h-10 rounded-full object-cover flex-shrink-0')}
+        className={cm.cn(
+          cm.w(10),
+          cm.h(10),
+          cm.cornerRadius('full'),
+          cm.objectFit('cover'),
+          cm.flexShrink(0),
+        )}
       />
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 1))}>
-          <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}>
+          <span
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('on-surface'))}
+          >
             {props.authorName}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {props.postedAt}
           </span>
         </div>
@@ -71,7 +87,10 @@ export function ReviewCard(props: ReviewCardProps) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 2),
-              'text-on-surface-variant uppercase tracking-widest font-medium',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('medium'),
             )}
           >
             {props.authorRole}
@@ -79,14 +98,24 @@ export function ReviewCard(props: ReviewCardProps) {
         )}
         <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 2))}>
           <StarRow rating={props.rating} />
-          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {props.rating.toFixed(1)}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('reviewCard.outOf5', {}, { defaultValue: '/ 5' })}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>{props.body}</p>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'), cm.lineHeight('relaxed'))}
+        >
+          {props.body}
+        </p>
       </div>
     </article>
   )

@@ -44,29 +44,65 @@ export function KnowledgeHeroCard({
     <section
       className={cm.cn(
         cm.sp('p', 10),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-secondary text-white shadow-md',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo('secondary'),
+        cm.textColor('white'),
+        cm.shadow('md'),
       )}
     >
       <div
         className={cm.cn(
-          'pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-surface/15 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-surface/10 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('left', -16),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'sm' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <div className={cm.flex({ align: 'center', gap: 'xs' })}>
           <span
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 1),
-              'rounded-full bg-surface/20 backdrop-blur-md text-[10px] font-black uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t(
@@ -78,11 +114,17 @@ export function KnowledgeHeroCard({
         </div>
 
         <h1
-          className={cm.cn(cm.sp('mt', 2), 'text-6xl font-extrabold tracking-tighter leading-none')}
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight('none'),
+          )}
         >
           {pageCount.toLocaleString()}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'font-medium text-white/85')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('medium'), cm.textColor('white', 85))}>
           {t(
             'knowledgeHeroCard.subtitle',
             { contributors: contributorCount },
@@ -100,16 +142,27 @@ export function KnowledgeHeroCard({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('sm'),
-                'rounded-full bg-surface/15 backdrop-blur-md font-medium text-white/90',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.fontWeight('medium'),
+                cm.textColor('white', 90),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined align-middle text-[14px] mr-1')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.verticalAlign('middle'),
+                  cm.textSize({ px: 14 }),
+                  cm.sp('mr', 1),
+                )}
+              >
                 edit_note
               </span>
               {lastEditedLabel}
             </span>
           ) : null}
-          <svg viewBox="0 0 100 40" className={cm.cn('h-10 w-40')} aria-hidden="true">
+          <svg viewBox="0 0 100 40" className={cm.cn(cm.h(10), cm.w(40))} aria-hidden="true">
             <polygon points={areaPath} fill="rgba(255,255,255,0.25)" />
             <polyline
               points={points}

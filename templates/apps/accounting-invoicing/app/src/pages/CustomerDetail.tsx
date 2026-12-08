@@ -33,11 +33,27 @@ const TABS = ['invoices', 'payments', 'activity', 'notes'] as const
 type Tab = (typeof TABS)[number]
 
 const STATUS_COLOR: Record<CustomerInvoice['status'], string> = {
-  draft: 'bg-surface-container',
-  sent: 'bg-info/15 text-info',
-  paid: 'bg-success/15 text-success',
-  overdue: 'bg-error/15 text-error',
-  void: 'bg-surface-container line-through',
+  get draft() {
+    return getClassMap().bgColor('surface-container')
+  },
+  get sent() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get paid() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get void() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textDecoration('line-through'),
+    )
+  },
 }
 
 function fmtUsd(cents: number): string {
@@ -93,7 +109,7 @@ export function CustomerDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -102,8 +118,15 @@ export function CustomerDetail() {
   // even when the record is missing — the header carries the
   // "record unavailable" notice and the sections show their zero states.
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/customers" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/customers"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('customerDetail.back', {}, { defaultValue: 'All customers' })}
       </Link>
 
@@ -111,7 +134,7 @@ export function CustomerDetail() {
         <header className={cm.cn(cm.card(), cm.sp('p', 6))}>
           <>
             <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>{profile.company}</h1>
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 2), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 2), cm.flexWrap('wrap'))}>
               {profile.tags.map((tag) => (
                 <span
                   key={tag}
@@ -120,7 +143,7 @@ export function CustomerDetail() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'bg-primary-container',
+                    cm.bgColor('primary-container'),
                     cm.textPrimary,
                   )}
                 >
@@ -140,7 +163,13 @@ export function CustomerDetail() {
                 { defaultValue: 'Customer record unavailable' },
               )}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {error ??
                 t(
                   'customerDetail.missingBody',
@@ -151,7 +180,13 @@ export function CustomerDetail() {
                   },
                 )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'customerDetail.missingHelp',
                 {},
@@ -166,7 +201,13 @@ export function CustomerDetail() {
       )}
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8 space-y-6')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <div className={cm.grid({ cols: 3, gap: 'md' })}>
             <Stat
               label={t(
@@ -194,12 +235,17 @@ export function CustomerDetail() {
             />
           </div>
 
-          <div className={cm.cn(cm.card(), 'overflow-hidden')}>
+          <div className={cm.cn(cm.card(), cm.overflow('hidden'))}>
             <h2 className={cm.cn(cm.sectionHeading, cm.sp('p', 4), cm.sp('pb', 0))}>
               {t('customerDetail.recentInvoicesHeading', {}, { defaultValue: 'Recent invoices' })}
             </h2>
             <nav
-              className={cm.cn('flex border-b border-outline-variant', cm.sp('mt', 2))}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+                cm.sp('mt', 2),
+              )}
               aria-label={t('customerDetail.tabsLabel', {}, { defaultValue: 'Customer tabs' })}
             >
               {TABS.map((tk) => (
@@ -212,13 +258,13 @@ export function CustomerDetail() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'border-b-2',
+                    cm.borderWidth(2, 'bottom'),
                     tab === tk
-                      ? cm.cn('border-primary', cm.textPrimary)
+                      ? cm.cn(cm.borderColor('primary'), cm.textPrimary)
                       : cm.cn(
-                          'border-transparent',
-                          'text-on-surface-variant',
-                          'hover:text-on-surface',
+                          cm.borderColor('transparent'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
                         ),
                   )}
                 >
@@ -233,11 +279,17 @@ export function CustomerDetail() {
 
             {tab === 'invoices' &&
               (invoices.length === 0 ? (
-                <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('py', 12),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('customerDetail.noInvoices', {}, { defaultValue: 'No invoices yet.' })}
                 </p>
               ) : (
-                <ul className="divide-y divide-outline-variant">
+                <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                   {invoices.map((i) => (
                     <li key={i.id}>
                       <Link
@@ -246,14 +298,16 @@ export function CustomerDetail() {
                           cm.sp('px', 4),
                           cm.sp('py', 3),
                           cm.flex({ align: 'center', justify: 'between' }),
-                          'hover:bg-surface-container',
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
                         )}
                       >
                         <div>
-                          <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>
+                          <p className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>
                             {i.number}
                           </p>
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {t(
                               'customerDetail.invoiceMeta',
                               { issued: fmtDate(i.issued_at), due: fmtDate(i.due_date) },
@@ -273,7 +327,7 @@ export function CustomerDetail() {
                           >
                             {i.status}
                           </span>
-                          <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+                          <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                             {fmtUsd(i.amount_cents)}
                           </span>
                         </div>
@@ -283,17 +337,35 @@ export function CustomerDetail() {
                 </ul>
               ))}
             {tab === 'payments' && (
-              <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('py', 12),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('customerDetail.paymentsEmpty', {}, { defaultValue: 'No payments recorded.' })}
               </p>
             )}
             {tab === 'activity' && (
-              <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('py', 12),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('customerDetail.activityEmpty', {}, { defaultValue: 'No activity yet.' })}
               </p>
             )}
             {tab === 'notes' && (
-              <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('py', 12),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('customerDetail.notesEmpty', {}, { defaultValue: 'No notes yet.' })}
               </p>
             )}
@@ -302,19 +374,22 @@ export function CustomerDetail() {
 
         <aside
           className={cm.cn(
-            'col-span-12 lg:col-span-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
             cm.card(),
             cm.sp('p', 6),
-            'space-y-3 sticky top-24',
+            cm.spaceBetween(3, 'vertical'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
           )}
         >
           <h2 className={cm.sectionHeading}>{t('nav.contact', {}, { defaultValue: 'Contact' })}</h2>
           <p className={cm.fontWeight('semibold')}>{profile?.contact_name || '—'}</p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {profile?.contact_email || '—'}
           </p>
           {profile?.contact_phone ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {profile.contact_phone}
             </p>
           ) : null}
@@ -322,14 +397,15 @@ export function CustomerDetail() {
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('customerDetail.billingAddress', {}, { defaultValue: 'Billing address' })}
             </h3>
             {(profile?.address ?? []).length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>—</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>—</p>
             ) : (
               (profile?.address ?? []).map((line, i) => (
                 <p key={i} className={cm.cn(cm.textSize('sm'))}>
@@ -342,8 +418,9 @@ export function CustomerDetail() {
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('customerDetail.billingTerms', {}, { defaultValue: 'Billing terms' })}
@@ -364,14 +441,20 @@ function Stat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide',
-          'text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mt', 1), 'tabular-nums')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
+          cm.tabularNumbers,
+        )}
       >
         {value}
       </p>

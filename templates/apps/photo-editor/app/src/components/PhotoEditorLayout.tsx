@@ -142,16 +142,28 @@ export function PhotoEditorLayout({
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.minH('screen'),
-          'bg-[var(--photo-background)] text-[var(--photo-text)] font-body',
+          cm.bgColor({ var: '--photo-background' }),
+          cm.textColor({ var: '--photo-text' }),
+          cm.fontFamily('body'),
         )}
         data-mol-id="lustra-mobile-shell"
       >
-        <header className="sticky top-0 z-40 border-b border-[var(--photo-border)] bg-[var(--photo-surface)]/90 backdrop-blur-md">
+        <header
+          className={cm.cn(
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(40),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }, 90),
+            cm.backdropBlur('md'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-14',
+              cm.h(14),
             )}
           >
             <BrandWordmark size="sm" to="/library" />
@@ -160,7 +172,18 @@ export function PhotoEditorLayout({
                 data-mol-id="lustra-account-plan"
                 data-plan-key={billing?.planKey ?? 'unknown'}
                 className={cm.cn(
-                  'px-2 py-1 rounded-full text-[9px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-highlight)] bg-[var(--photo-accent)]/15 border border-[var(--photo-accent)]/30',
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--photo-panel-text-highlight' }),
+                  cm.bgColor({ var: '--photo-accent' }, 15),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--photo-accent' }, undefined, 30),
                 )}
               >
                 {planLabel}
@@ -172,10 +195,19 @@ export function PhotoEditorLayout({
                 aria-label={t('settings.logOut', {}, { defaultValue: 'Sign out' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-10 h-10 rounded-md text-[var(--photo-text-muted)] hover:text-[var(--photo-text)] hover:bg-[var(--photo-surface-elevated)] transition-colors',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('md'),
+                  cm.textColor({ var: '--photo-text-muted' }),
+                  cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                  cm.when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[20px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                  aria-hidden="true"
+                >
                   logout
                 </span>
               </button>
@@ -187,7 +219,8 @@ export function PhotoEditorLayout({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 3),
-              'pb-2 overflow-x-auto',
+              cm.sp('pb', 2),
+              cm.overflow('auto', 'x'),
             )}
           >
             <NavLink
@@ -200,10 +233,14 @@ export function PhotoEditorLayout({
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'whitespace-nowrap text-white bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)]',
+                cm.whiteSpace('nowrap'),
+                cm.textColor('white'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--photo-accent' }),
+                cm.gradientTo({ var: '--photo-danger' }),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 add_a_photo
               </span>
               {t('photoEditorLayout.newEdit', {}, { defaultValue: 'New edit' })}
@@ -224,14 +261,24 @@ export function PhotoEditorLayout({
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
                     cm.roundedFull,
-                    'whitespace-nowrap border transition-colors',
+                    cm.whiteSpace('nowrap'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-[var(--photo-accent)]/20 text-[var(--photo-panel-text-highlight)] border-[var(--photo-accent)]/60'
-                      : 'bg-transparent text-[var(--photo-text-muted)] border-[var(--photo-border)]',
+                      ? cm.cn(
+                          cm.bgColor({ var: '--photo-accent' }, 20),
+                          cm.textColor({ var: '--photo-panel-text-highlight' }),
+                          cm.borderColor({ var: '--photo-accent' }, undefined, 60),
+                        )
+                      : cm.cn(
+                          cm.bgColor('transparent'),
+                          cm.textColor({ var: '--photo-text-muted' }),
+                          cm.borderColor({ var: '--photo-border' }),
+                        ),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     aria-hidden="true"
                   >
                     {item.icon}
@@ -247,16 +294,19 @@ export function PhotoEditorLayout({
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'border-t border-[var(--photo-border)]',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor({ var: '--photo-border' }),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                 {title && (
                   <h1
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'tracking-tight text-[var(--photo-text)] truncate',
+                      cm.letterSpacing('tight'),
+                      cm.textColor({ var: '--photo-text' }),
+                      cm.textTruncate,
                     )}
                   >
                     {title}
@@ -264,14 +314,14 @@ export function PhotoEditorLayout({
                 )}
               </div>
               {toolbar && (
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+                <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
                   {toolbar}
                 </div>
               )}
             </div>
           )}
         </header>
-        <main className={cm.cn(cm.flex1, 'min-w-0', fullBleed ? '' : cm.sp('p', 4))}>
+        <main className={cm.cn(cm.flex1, cm.minW(0), fullBleed ? '' : cm.sp('p', 4))}>
           {children}
         </main>
       </div>
@@ -283,21 +333,32 @@ export function PhotoEditorLayout({
       className={cm.cn(
         cm.flex({ direction: 'row' }),
         cm.minH('screen'),
-        'bg-[var(--photo-background)] text-[var(--photo-text)] font-body',
+        cm.bgColor({ var: '--photo-background' }),
+        cm.textColor({ var: '--photo-text' }),
+        cm.fontFamily('body'),
       )}
     >
       <aside
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.sp('py', 6),
-          'w-[260px] border-r border-[var(--photo-border)] bg-[var(--photo-surface)] shrink-0',
+          cm.w({ px: 260 }),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor({ var: '--photo-border' }),
+          cm.bgColor({ var: '--photo-surface' }),
+          cm.flexShrink(0),
         )}
       >
         <div className={cm.cn(cm.sp('px', 6), cm.sp('mb', 8))}>
           <BrandWordmark size="md" to="/library" />
           <p
             className={cm.cn(
-              'mt-1 font-mono text-[10px] uppercase tracking-widest text-[var(--photo-text-muted)]',
+              cm.sp('mt', 1),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
           >
             {t('photoEditorLayout.tagline', {}, { defaultValue: 'Light bends to your will' })}
@@ -314,10 +375,16 @@ export function PhotoEditorLayout({
             cm.sp('mb', 6),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-lg text-white bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] hover:opacity-90 transition-opacity',
+            cm.cornerRadius('lg'),
+            cm.textColor('white'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--photo-accent' }),
+            cm.gradientTo({ var: '--photo-danger' }),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add_a_photo
           </span>
           <span>{t('photoEditorLayout.newEdit', {}, { defaultValue: 'New edit' })}</span>
@@ -337,13 +404,26 @@ export function PhotoEditorLayout({
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-[var(--photo-accent)]/15 text-[var(--photo-panel-text-highlight)] border-l-2 border-[var(--photo-accent)]'
-                    : 'text-[var(--photo-text-muted)] hover:bg-[var(--photo-surface-elevated)] hover:text-[var(--photo-text)]',
+                    ? cm.cn(
+                        cm.bgColor({ var: '--photo-accent' }, 15),
+                        cm.textColor({ var: '--photo-panel-text-highlight' }),
+                        cm.borderWidth(2, 'left'),
+                        cm.borderColor({ var: '--photo-accent' }),
+                      )
+                    : cm.cn(
+                        cm.textColor({ var: '--photo-text-muted' }),
+                        cm.when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   {item.icon}
                 </span>
                 <span className={cm.fontWeight('medium')}>
@@ -359,7 +439,8 @@ export function PhotoEditorLayout({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('pt', 4),
-              'border-t border-[var(--photo-border)]',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor({ var: '--photo-border' }),
             )}
           >
             <div
@@ -367,18 +448,25 @@ export function PhotoEditorLayout({
                 cm.w(8),
                 cm.h(8),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full bg-gradient-to-br from-[var(--photo-accent)] to-[var(--photo-danger)] text-white font-bold text-sm',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom({ var: '--photo-accent' }),
+                cm.gradientTo({ var: '--photo-danger' }),
+                cm.textColor('white'),
+                cm.fontWeight('bold'),
+                cm.textSize('sm'),
               )}
               aria-hidden="true"
             >
               {userInitial}
             </div>
-            <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0', 'flex-1')}>
+            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.flexFactor(1))}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-[var(--photo-text)] truncate',
+                  cm.textColor({ var: '--photo-text' }),
+                  cm.textTruncate,
                 )}
                 data-mol-id="lustra-account-email"
               >
@@ -386,7 +474,11 @@ export function PhotoEditorLayout({
               </span>
               <span
                 className={cm.cn(
-                  'text-[10px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)]',
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--photo-text-muted' }),
                 )}
                 data-mol-id="lustra-account-plan"
                 data-plan-key={billing?.planKey ?? 'unknown'}
@@ -401,11 +493,17 @@ export function PhotoEditorLayout({
               aria-label={t('settings.logOut', {}, { defaultValue: 'Sign out' })}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-7 h-7 rounded-md text-[var(--photo-text-muted)] hover:text-[var(--photo-text)] hover:bg-[var(--photo-surface-elevated)] transition-colors',
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('md'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                cm.when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+                cm.transition('colors'),
               )}
               title={t('settings.logOut', {}, { defaultValue: 'Sign out' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 logout
               </span>
             </button>
@@ -413,12 +511,16 @@ export function PhotoEditorLayout({
         </div>
       </aside>
 
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
         <header
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 6),
-            'h-14 border-b border-[var(--photo-border)] bg-[var(--photo-surface)]/85 backdrop-blur-md',
+            cm.h(14),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }, 85),
+            cm.backdropBlur('md'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -427,7 +529,8 @@ export function PhotoEditorLayout({
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'tracking-tight text-[var(--photo-text)]',
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--photo-text' }),
                 )}
               >
                 {title}
@@ -436,7 +539,11 @@ export function PhotoEditorLayout({
             {breadcrumb && (
               <span
                 className={cm.cn(
-                  'font-mono text-[11px] uppercase tracking-widest text-[var(--photo-text-muted)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--photo-text-muted' }),
                 )}
               >
                 {breadcrumb}
@@ -446,7 +553,7 @@ export function PhotoEditorLayout({
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>{toolbar}</div>
         </header>
 
-        <main className={cm.cn(cm.flex1, 'overflow-y-auto', fullBleed ? '' : cm.sp('p', 6))}>
+        <main className={cm.cn(cm.flex1, cm.overflow('auto', 'y'), fullBleed ? '' : cm.sp('p', 6))}>
           {children}
         </main>
       </div>

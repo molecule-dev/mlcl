@@ -43,10 +43,16 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
         cm.sp('px', 6),
         cm.h(14),
         cm.w('full'),
-        'sticky top-0 z-40 shrink-0 bg-surface/80 backdrop-blur-md shadow-[0_1px_0_0_rgba(0,0,0,0.05)]',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.flexShrink(0),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.shadow({ x: 0, y: 1, blur: 0, spread: 0, color: { rgb: [0, 0, 0], alpha: 0.05 } }),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.minW(0))}>
         {channelId && (
           <Link
             data-mol-id="thread-back"
@@ -54,15 +60,28 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
             aria-label={t('thread.backToChannel', {}, { defaultValue: 'Back to channel' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-9 w-9 shrink-0 rounded-md border-none bg-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-primary',
+              cm.h(9),
+              cm.w(9),
+              cm.flexShrink(0),
+              cm.cornerRadius('md'),
+              cm.borderStyle('none'),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[22px]')}>arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>arrow_back</span>
           </Link>
         )}
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0))}>
           <span
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'truncate text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('lg'),
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+            )}
           >
             {channelName
               ? t(
@@ -75,7 +94,11 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
           {channelName && (
             <>
               <span
-                className={cm.cn(cm.fontWeight('medium'), 'text-on-surface-variant opacity-40')}
+                className={cm.cn(
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface-variant'),
+                  cm.opacity(40),
+                )}
               >
                 {t('common.separator', {}, { defaultValue: '·' })}
               </span>
@@ -83,7 +106,7 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
                 className={cm.cn(
                   cm.fontWeight('medium'),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('threadHeader.contentType', {}, { defaultValue: 'Thread' })}
@@ -93,13 +116,17 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
         </div>
       </div>
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'hidden md:flex')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 6 }),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+        )}
         aria-hidden="true"
       >
         {/* Participant cluster — decorative placeholder chips (the API does not
             expose thread participants), rendered locally instead of the remote
             stock photos this used to fetch. */}
-        <div className={cm.cn(cm.flex(), '-space-x-2')}>
+        <div className={cm.cn(cm.flex(), cm.spaceBetween(-2, 'horizontal'))}>
           {['A', 'M', 'J'].map((initial) => (
             <div
               key={initial}
@@ -108,7 +135,12 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
                 cm.h(7),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
-                'rounded-md border-2 border-surface-container-lowest bg-primary-container text-[11px] text-on-primary-container',
+                cm.cornerRadius('md'),
+                cm.borderWidth(2),
+                cm.borderColor('surface-container-lowest'),
+                cm.bgColor('primary-container'),
+                cm.textSize({ px: 11 }),
+                cm.textColor('on-primary-container'),
               )}
             >
               {initial}
@@ -120,7 +152,12 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
               cm.h(7),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.fontWeight('bold'),
-              'rounded-md border-2 border-surface-container-lowest bg-surface-container-high text-[10px] text-on-surface-variant',
+              cm.cornerRadius('md'),
+              cm.borderWidth(2),
+              cm.borderColor('surface-container-lowest'),
+              cm.bgColor('surface-container-high'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -136,11 +173,13 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
             cm.w(64),
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('px', 3),
-            'bg-surface-container-low rounded-lg group',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            'group',
           )}
         >
           <span
-            className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-outline')}
+            className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('outline'))}
             data-icon="search"
           >
             search
@@ -149,7 +188,10 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.w('full'),
-              'bg-transparent border-none focus:ring-0 placeholder:text-outline',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
             )}
             placeholder={t(
               'threadHeader.searchPlaceholder',
@@ -169,7 +211,12 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
           title={t('nav.settings', {}, { defaultValue: 'Settings' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-9 w-9 rounded-md text-outline hover:text-primary transition-colors',
+            cm.h(9),
+            cm.w(9),
+            cm.cornerRadius('md'),
+            cm.textColor('outline'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="settings">
@@ -186,7 +233,14 @@ function ThreadHeader({ channelId }: ThreadHeaderProps) {
             cm.h(8),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.cursorPointer,
-            'rounded-lg bg-primary text-sm font-bold text-on-primary overflow-hidden border border-outline-variant/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.overflow('hidden'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           {userInitial}

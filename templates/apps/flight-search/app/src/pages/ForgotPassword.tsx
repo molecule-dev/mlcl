@@ -44,7 +44,14 @@ export function ForgotPassword() {
         },
       )}
       footer={
-        <Link to="/login" className={'text-primary font-bold hover:underline'}>
+        <Link
+          to="/login"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
         </Link>
       }
@@ -54,22 +61,32 @@ export function ForgotPassword() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-            'rounded-2xl bg-cheapest-light text-cheapest ring-1 ring-cheapest/30 text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('cheapest-light'),
+            cm.textColor('cheapest'),
+            cm.ring(1),
+            cm.ringColor('cheapest', 30),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className="material-symbols-outlined text-3xl"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
             aria-hidden="true"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             mark_email_read
           </span>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
           >
             {t('forgotPassword.successHeading', {}, { defaultValue: 'Reset link sent' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-cheapest/85')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('cheapest', 85))}>
             {t(
               'forgotPassword.successBody',
               { email },
@@ -87,7 +104,9 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -107,7 +126,15 @@ export function ForgotPassword() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -118,7 +145,11 @@ export function ForgotPassword() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-error/10 text-error border border-error/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
               )}
             >
               {requestError.message}
@@ -133,13 +164,20 @@ export function ForgotPassword() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-              'w-full rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-lg disabled:opacity-60',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('lg'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {isSubmitting
               ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
               : t('auth.forgotPassword.sendResetLink', {}, { defaultValue: 'Send reset link' })}
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               send
             </span>
           </button>

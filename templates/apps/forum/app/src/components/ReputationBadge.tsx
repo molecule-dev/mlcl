@@ -91,8 +91,10 @@ export function ReputationBadge({ karma, showTier = false, size = 'md' }: Reputa
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.fontWeight('bold'),
-        'rounded-full',
-        isSmall ? 'px-2 py-0 text-[10px]' : 'px-2.5 py-0.5 text-xs',
+        cm.cornerRadius('full'),
+        isSmall
+          ? cm.cn(cm.sp('px', 2), cm.sp('py', 0), cm.textSize({ px: 10 }))
+          : cm.cn(cm.sp('px', 2.5), cm.sp('py', 0.5), cm.textSize('xs')),
       )}
       style={{
         backgroundColor: tier.bg,
@@ -100,15 +102,23 @@ export function ReputationBadge({ karma, showTier = false, size = 'md' }: Reputa
         border: tier.border ? `1px solid ${tier.border}` : undefined,
       }}
     >
-      <span className={cm.cn(isSmall ? 'text-sm' : 'text-base', 'material-symbols-outlined')}>
+      <span
+        className={cm.cn(
+          isSmall ? cm.textSize('sm') : cm.textSize('base'),
+          'material-symbols-outlined',
+        )}
+      >
         {tier.icon}
       </span>
-      <span className="tabular-nums">{formatKarma(karma)}</span>
+      <span className={cm.tabularNumbers}>{formatKarma(karma)}</span>
       {showTier && (
         <span
           className={cm.cn(
             cm.fontWeight('semibold'),
-            'opacity-70 uppercase tracking-widest text-[9px]',
+            cm.opacity(70),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize({ px: 9 }),
           )}
         >
           {t(tier.key, {}, { defaultValue: tier.defaultValue })}

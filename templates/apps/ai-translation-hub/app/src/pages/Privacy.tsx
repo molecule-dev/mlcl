@@ -64,15 +64,17 @@ export function Privacy() {
       <div className={cm.cn(cm.stack(8))}>
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`privacy-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(s.bodyKey, {}, { defaultValue: s.bodyDefault })}
             </p>
           </section>
         ))}
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t('privacy.lastUpdated', {}, { defaultValue: 'Last updated: 2026-05-01' })}
         </p>
         <Link
@@ -81,7 +83,8 @@ export function Privacy() {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('auth.backToHomeArrow', {}, { defaultValue: '← Back to home' })}

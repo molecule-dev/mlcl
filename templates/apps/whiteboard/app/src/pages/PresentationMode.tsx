@@ -132,7 +132,13 @@ export function PresentationMode() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-surface-container text-on-surface rounded-xl border border-outline-variant/40 hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             {t('present.exitToBoard', {}, { defaultValue: 'Back to canvas' })}
@@ -148,7 +154,9 @@ export function PresentationMode() {
                 cm.sp('p', 3),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-error-container/40 text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container', 40),
+                cm.textColor('on-error-container'),
               )}
             >
               {error}
@@ -160,10 +168,17 @@ export function PresentationMode() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 40 }), cm.textColor('primary'))}
+            >
               slideshow
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
@@ -187,7 +202,11 @@ export function PresentationMode() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'self-center bg-primary text-white rounded-xl text-sm',
+                cm.alignSelf('center'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.cornerRadius('xl'),
+                cm.textSize('sm'),
               )}
             >
               {t('present.addFirst', {}, { defaultValue: 'Add first frame' })}
@@ -200,7 +219,10 @@ export function PresentationMode() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               <input
@@ -216,7 +238,10 @@ export function PresentationMode() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
                 )}
               />
               <textarea
@@ -231,7 +256,10 @@ export function PresentationMode() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
                 )}
               />
               <button
@@ -242,7 +270,10 @@ export function PresentationMode() {
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'bg-primary text-white rounded-xl disabled:opacity-60',
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {creating
@@ -261,7 +292,10 @@ export function PresentationMode() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'min-h-screen text-white relative overflow-hidden',
+          cm.minH('screen'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
         style={{ background: `linear-gradient(135deg, ${accent} 0%, #0c0c1d 110%)` }}
       >
@@ -270,7 +304,8 @@ export function PresentationMode() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 8),
             cm.sp('py', 5),
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           <Link
@@ -280,10 +315,12 @@ export function PresentationMode() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-white/80 hover:text-white transition-colors',
+              cm.textColor('white', 80),
+              cm.when({ on: 'hover' }).textColor('white'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
             {t('present.exit', {}, { defaultValue: 'Exit presentation' })}
           </Link>
           <span
@@ -294,10 +331,14 @@ export function PresentationMode() {
               cm.sp('py', 1),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest bg-surface/15 backdrop-blur-md',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
               radio_button_checked
             </span>
             {board?.title ??
@@ -312,7 +353,9 @@ export function PresentationMode() {
               cm.sp('py', 1),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'rounded-full bg-surface/15 backdrop-blur-md',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
             {t('present.addFrame', {}, { defaultValue: '+ Add frame' })}
@@ -327,7 +370,9 @@ export function PresentationMode() {
             cm.sp('px', 12),
             cm.sp('py', 16),
             cm.stack(8),
-            'relative z-10 text-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textAlign('center'),
           )}
         >
           <span
@@ -337,7 +382,11 @@ export function PresentationMode() {
               cm.sp('py', 1),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest bg-surface/15 backdrop-blur-md',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
             {t(
@@ -348,7 +397,12 @@ export function PresentationMode() {
           </span>
           <h1
             className={cm.cn(
-              'text-6xl md:text-7xl font-extrabold tracking-tighter leading-[0.95] max-w-4xl',
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.maxW('4xl'),
             )}
           >
             {current?.name ?? t('present.unnamed', {}, { defaultValue: 'Untitled frame' })}
@@ -359,7 +413,8 @@ export function PresentationMode() {
                 cm.textSize('xl'),
                 cm.fontWeight('medium'),
                 cm.maxW('xl'),
-                'text-white/85 leading-relaxed',
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
               )}
             >
               {vp.body}
@@ -371,7 +426,14 @@ export function PresentationMode() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'text-base uppercase tracking-widest rounded-full bg-surface/15 backdrop-blur-md border border-surface/20',
+                cm.textSize('base'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 20),
               )}
             >
               {vp.callout}
@@ -386,7 +448,16 @@ export function PresentationMode() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'relative z-10 max-w-xl mx-auto bg-surface/10 backdrop-blur-md rounded-2xl border border-surface/20 mb-6',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.maxW('xl'),
+              cm.sp('mx', 'auto'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.sp('mb', 6),
             )}
           >
             <input
@@ -402,7 +473,9 @@ export function PresentationMode() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface/90 text-on-surface',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface', 90),
+                cm.textColor('on-surface'),
               )}
             />
             <textarea
@@ -417,7 +490,9 @@ export function PresentationMode() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface/90 text-on-surface',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface', 90),
+                cm.textColor('on-surface'),
               )}
             />
             <button
@@ -428,7 +503,10 @@ export function PresentationMode() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'bg-surface text-on-surface rounded-xl disabled:opacity-60',
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {creating
@@ -443,7 +521,12 @@ export function PresentationMode() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 8),
             cm.sp('py', 6),
-            'relative z-10 border-t border-surface/15 bg-foreground/20 backdrop-blur-md',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('surface', undefined, 15),
+            cm.bgColor('foreground', 20),
+            cm.backdropBlur('md'),
           )}
         >
           <button
@@ -456,10 +539,13 @@ export function PresentationMode() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl bg-surface/10 backdrop-blur-md disabled:opacity-40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.when({ on: 'disabled' }).opacity(40),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
             {t('present.prev', {}, { defaultValue: 'Previous' })}
           </button>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -478,8 +564,10 @@ export function PresentationMode() {
                 }
                 className={cm.cn(
                   cm.h(2),
-                  'rounded-full',
-                  idx === frameIdx ? 'w-10 bg-surface' : 'w-3 bg-surface/30',
+                  cm.cornerRadius('full'),
+                  idx === frameIdx
+                    ? cm.cn(cm.w(10), cm.bgColor('surface'))
+                    : cm.cn(cm.w(3), cm.bgColor('surface', 30)),
                 )}
               ></button>
             ))}
@@ -494,11 +582,16 @@ export function PresentationMode() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl bg-surface text-on-surface disabled:opacity-40 hover:scale-[1.02] transition-transform',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.transition('transform'),
             )}
           >
             {t('present.next', {}, { defaultValue: 'Next frame' })}
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_forward</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_forward</span>
           </button>
         </footer>
         {loading && null}

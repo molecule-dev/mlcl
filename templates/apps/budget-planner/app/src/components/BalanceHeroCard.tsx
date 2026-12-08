@@ -75,15 +75,22 @@ export function BalanceHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="balance-hero"
     >
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
         >
           <div>
@@ -92,7 +99,9 @@ export function BalanceHeroCard({
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.sp('mb', 1),
-                'uppercase tracking-widest text-white/70',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
               )}
             >
               {t(
@@ -102,7 +111,14 @@ export function BalanceHeroCard({
               )}
             </p>
             <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }))}>
-              <span className="text-6xl font-extrabold tracking-tighter tabular-nums">
+              <span
+                className={cm.cn(
+                  cm.textSize('6xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {fmtMoney(availableCents)}
               </span>
               <span
@@ -113,7 +129,8 @@ export function BalanceHeroCard({
                   cm.roundedFull,
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'bg-surface/20 backdrop-blur-md',
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
                 <span
@@ -131,7 +148,7 @@ export function BalanceHeroCard({
             </div>
           </div>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'lg' }), 'mt-6 flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'lg' }), cm.sp('mt', 6), cm.flexWrap('wrap'))}>
           <RailStat
             label={t('balanceHeroCard.income', {}, { defaultValue: 'Income' })}
             value={fmtMoney(incomeCents)}
@@ -147,7 +164,15 @@ export function BalanceHeroCard({
         </div>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -164,7 +189,11 @@ export function BalanceHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -173,7 +202,11 @@ export function BalanceHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-surface/15 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
         )}
         aria-hidden="true"
       />
@@ -188,7 +221,10 @@ function RailStat({ label, value }: { label: string; value: string }) {
       <p
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[10px] uppercase tracking-widest text-white/70',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 70),
         )}
       >
         {label}
@@ -198,7 +234,8 @@ function RailStat({ label, value }: { label: string; value: string }) {
           cm.textSize('xl'),
           cm.fontWeight('extrabold'),
           cm.sp('mt', 1),
-          'tabular-nums text-white',
+          cm.tabularNumbers,
+          cm.textColor('white'),
         )}
       >
         {value}

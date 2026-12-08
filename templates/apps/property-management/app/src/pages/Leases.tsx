@@ -40,10 +40,42 @@ interface LeaseView {
 }
 
 const PILL: Record<LeaseView['status'], { label: string; classes: string }> = {
-  current: { label: 'Current', classes: 'bg-success-light text-success' },
-  expiring: { label: 'Expiring', classes: 'bg-tertiary-container text-on-tertiary-container' },
-  renewal: { label: 'Renewal sent', classes: 'bg-warning-light text-warning' },
-  expired: { label: 'Expired', classes: 'bg-border text-foreground' },
+  current: {
+    label: 'Current',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  expiring: {
+    label: 'Expiring',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container'),
+        getClassMap().textColor('on-tertiary-container'),
+      )
+    },
+  },
+  renewal: {
+    label: 'Renewal sent',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
+  expired: {
+    label: 'Expired',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('border'),
+        getClassMap().textColor('foreground'),
+      )
+    },
+  },
 }
 
 function unwrap<T>(res: unknown): T[] {
@@ -150,10 +182,18 @@ export function Leases() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('leases.heading', {}, { defaultValue: 'Leases' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'leases.subheading',
               { count: leases.length, expiring: expiringSoon, monthly: fmtCurrency(totalMonthly) },
@@ -172,10 +212,14 @@ export function Leases() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('leases.addLease', {}, { defaultValue: 'New lease' })}
@@ -188,7 +232,9 @@ export function Leases() {
             cm.sp('p', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant bg-surface-container-lowest rounded-2xl',
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -209,12 +255,16 @@ export function Leases() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
           data-testid="leases-empty"
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: '48px' }}
             aria-hidden="true"
           >
@@ -223,7 +273,9 @@ export function Leases() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('leases.empty.title', {}, { defaultValue: 'No leases yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'leases.empty.body',
               {},
@@ -238,28 +290,49 @@ export function Leases() {
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+              cm.display('inline-flex'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('leases.empty.cta', {}, { defaultValue: 'Create lease' })}
           </Link>
         </section>
       ) : (
-        <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
-          <div className="overflow-x-auto">
-            <table className={cm.cn(cm.w('full'), 'text-sm')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+          )}
+        >
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className={'border-b border-outline-variant text-left'}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.textAlign('left'),
+                  )}
+                >
                   {['tenant', 'unit', 'term', 'rent', 'status'].map((h) => (
                     <th
                       key={h}
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`leases.col.${h}`, {}, { defaultValue: h })}
@@ -267,21 +340,27 @@ export function Leases() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/60" data-testid="leases-tbody">
+              <tbody
+                className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 60))}
+                data-testid="leases-tbody"
+              >
                 {leases.map((l) => {
                   const days = daysUntil(l.end)
                   const pill = PILL[l.status]
                   return (
                     <tr
                       key={l.id}
-                      className={'hover:bg-surface-container-low transition-colors'}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                       data-testid={`lease-row-${l.id}`}
                     >
                       <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
-                        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                           {l.tenant}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {l.property}
                         </p>
                       </td>
@@ -289,7 +368,9 @@ export function Leases() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono font-bold text-on-surface',
+                          cm.fontFamily('mono'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {l.unit}
@@ -299,17 +380,20 @@ export function Leases() {
                           cm.sp('px', 4),
                           cm.sp('py', 3),
                           cm.textSize('xs'),
-                          'text-on-surface-variant tabular-nums',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
                         )}
                       >
-                        <span className="block">
+                        <span className={cm.display('block')}>
                           {fmtDate(l.start)} → {fmtDate(l.end)}
                         </span>
                         {Number.isFinite(days) && (
                           <span
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              days <= 60 ? 'text-tertiary' : 'text-on-surface-variant',
+                              days <= 60
+                                ? cm.textColor('tertiary')
+                                : cm.textColor('on-surface-variant'),
                             )}
                           >
                             {t(
@@ -324,7 +408,9 @@ export function Leases() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'tabular-nums font-semibold text-on-surface',
+                          cm.tabularNumbers,
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {fmtCurrency(l.rent_cents)} / mo
@@ -335,7 +421,10 @@ export function Leases() {
                             cm.sp('px', 3),
                             cm.sp('py', 1),
                             cm.roundedFull,
-                            'text-[10px] font-black uppercase tracking-widest',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                             pill.classes,
                           )}
                         >

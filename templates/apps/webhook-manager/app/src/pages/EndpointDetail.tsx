@@ -154,10 +154,10 @@ export function EndpointDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+        className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
         style={{ color: 'var(--mol-color-text-secondary)' }}
       >
-        <p className={cm.cn('font-mono text-sm')}>
+        <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}>
           {t('endpointDetail.loading', {}, { defaultValue: 'Loading endpoint…' })}
         </p>
       </div>
@@ -167,13 +167,20 @@ export function EndpointDetail() {
   if (error || !webhook) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 6), 'max-w-3xl mx-auto')}
+        className={cm.cn(cm.sp('p', 6), cm.maxW('3xl'), cm.sp('mx', 'auto'))}
         style={{ color: 'var(--mol-color-error)' }}
       >
-        <p className={cm.cn('font-mono text-sm')}>
+        <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}>
           {t('endpointDetail.notFound', {}, { defaultValue: 'Endpoint not found.' })}
         </p>
-        <Link to="/endpoints" className={cm.cn('mt-2 inline-block underline')}>
+        <Link
+          to="/endpoints"
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.display('inline-block'),
+            cm.textDecoration('underline'),
+          )}
+        >
           {t('endpointDetail.backLink', {}, { defaultValue: '← Back to endpoints' })}
         </Link>
       </div>
@@ -195,14 +202,24 @@ export function EndpointDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
     >
       <div
-        className={cm.cn('mb-2 flex items-center gap-2 text-xs font-mono')}
+        className={cm.cn(
+          cm.sp('mb', 2),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+        )}
         style={{ color: 'var(--mol-color-text-tertiary)' }}
       >
-        <Link to="/endpoints" className={cm.cn('hover:underline')}>
+        <Link
+          to="/endpoints"
+          className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+        >
           {t('endpointDetail.crumbEndpoints', {}, { defaultValue: 'endpoints' })}
         </Link>
         <span aria-hidden="true">/</span>
@@ -213,11 +230,27 @@ export function EndpointDetail() {
           the action buttons at phone widths. */}
       <div
         className={cm.cn(
-          'flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-4 flex-wrap mb-6',
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(4),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
+          cm.when({ from: 'md' }).justifyContent('between'),
+          cm.when({ from: 'md' }).gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
         )}
       >
-        <div className={cm.cn('min-w-0')}>
-          <div className={cm.cn('flex items-center gap-2 flex-wrap mb-2')}>
+        <div className={cm.cn(cm.minW(0))}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+              cm.sp('mb', 2),
+            )}
+          >
             <StatusPill
               status={status}
               pulse={status === 'live'}
@@ -225,7 +258,13 @@ export function EndpointDetail() {
               emphasis
             />
             <span
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {webhook.name || 'endpoint'}
@@ -233,32 +272,57 @@ export function EndpointDetail() {
           </div>
           <h1
             className={cm.cn(
-              'font-mono text-2xl md:text-3xl font-extrabold tracking-tight truncate',
+              cm.fontFamily('mono'),
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
             )}
             style={{ color: 'var(--mol-color-text)' }}
             title={webhook.url}
           >
             {webhook.url}
           </h1>
-          <p className={cm.cn('mt-1 text-sm')} style={{ color: 'var(--mol-color-text-secondary)' }}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'))}
+            style={{ color: 'var(--mol-color-text-secondary)' }}
+          >
             {webhook.description ||
               t('endpointDetail.subtitleNone', {}, { defaultValue: 'No description provided.' })}
           </p>
         </div>
-        <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <button
             type="button"
             onClick={sendTest}
             disabled={actionStatus === 'sending' || !id}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               border: '1px solid var(--mol-color-border)',
               color: 'var(--mol-color-text)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               science
             </span>
             {actionStatus === 'sending'
@@ -272,14 +336,23 @@ export function EndpointDetail() {
             type="button"
             onClick={togglePause}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
             )}
             style={{
               border: '1px solid var(--mol-color-border)',
               color: webhook.is_active ? 'var(--mol-color-warning)' : 'var(--mol-color-success)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               {webhook.is_active ? 'pause_circle' : 'play_circle'}
             </span>
             {webhook.is_active
@@ -289,7 +362,7 @@ export function EndpointDetail() {
           <ConfirmButton
             label={
               <>
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   delete
                 </span>
                 {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -310,7 +383,7 @@ export function EndpointDetail() {
 
       {actionError && (
         <p
-          className={cm.cn('mb-4 text-xs font-mono')}
+          className={cm.cn(cm.sp('mb', 4), cm.textSize('xs'), cm.fontFamily('mono'))}
           style={{ color: 'var(--mol-color-error)' }}
           role="alert"
         >
@@ -318,7 +391,16 @@ export function EndpointDetail() {
         </p>
       )}
 
-      <div className={cm.cn('grid gap-4 mb-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.sp('mb', 6),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('endpointDetail.metric.delivered', {}, { defaultValue: 'Delivered 24h' })}
           value={String(webhook.deliveries_24h)}
@@ -371,20 +453,37 @@ export function EndpointDetail() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <section className={cm.cn('lg:col-span-7 flex flex-col gap-6')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           {sparkline.length > 0 && (
             <div
-              className={cm.cn('rounded-xl p-5')}
+              className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
               style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             >
               <h2
-                className={cm.cn('text-base font-extrabold tracking-tight mb-1')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.sp('mb', 1),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('endpointDetail.deliveryTrend', {}, { defaultValue: 'Throughput · 24h' })}
               </h2>
-              <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+              <p
+                className={cm.cn(cm.textSize('xs'))}
+                style={{ color: 'var(--mol-color-text-tertiary)' }}
+              >
                 {t(
                   'endpointDetail.deliveryTrendSub',
                   {},
@@ -398,21 +497,35 @@ export function EndpointDetail() {
                 stroke="var(--mol-color-primary)"
                 strokeWidth={2}
                 ariaLabel="Throughput last 24h"
-                className={cm.cn('w-full mt-2')}
+                className={cm.cn(cm.w('full'), cm.sp('mt', 2))}
               />
             </div>
           )}
 
           <div>
-            <div className={cm.cn('flex items-end justify-between mb-4')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('end'),
+                cm.justifyContent('between'),
+                cm.sp('mb', 4),
+              )}
+            >
               <div>
                 <h2
-                  className={cm.cn('text-lg font-extrabold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--mol-color-text)' }}
                 >
                   {t('endpointDetail.recentDeliveries', {}, { defaultValue: 'Recent deliveries' })}
                 </h2>
-                <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+                <p
+                  className={cm.cn(cm.textSize('xs'))}
+                  style={{ color: 'var(--mol-color-text-tertiary)' }}
+                >
                   {t(
                     'endpointDetail.recentDeliveriesSub',
                     {},
@@ -422,16 +535,27 @@ export function EndpointDetail() {
               </div>
               <Link
                 to={`/deliveries?webhook=${webhook.id}`}
-                className={cm.cn('font-mono text-xs font-bold tracking-wider hover:underline')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('wider'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
                 style={{ color: BRAND_COLOR }}
               >
                 {t('endpointDetail.viewAll', {}, { defaultValue: 'view all →' })}
               </Link>
             </div>
-            <div className={cm.cn('flex flex-col gap-3')}>
+            <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
               {!deliveries || deliveries.length === 0 ? (
                 <div
-                  className={cm.cn('rounded-xl px-6 py-10 text-center')}
+                  className={cm.cn(
+                    cm.cornerRadius('xl'),
+                    cm.sp('px', 6),
+                    cm.sp('py', 10),
+                    cm.textAlign('center'),
+                  )}
                   style={{
                     backgroundColor:
                       'color-mix(in srgb, var(--mol-color-surface) 40%, transparent)',
@@ -439,7 +563,7 @@ export function EndpointDetail() {
                   }}
                 >
                   <p
-                    className={cm.cn('font-mono text-sm')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}
                     style={{ color: 'var(--mol-color-text-secondary)' }}
                   >
                     {t(
@@ -472,26 +596,47 @@ export function EndpointDetail() {
           </div>
         </section>
 
-        <aside className={cm.cn('lg:col-span-5 flex flex-col gap-6')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-3')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('endpointDetail.signing', {}, { defaultValue: 'Signing secret' })}
             </h2>
             <div
-              className={cm.cn('flex items-center gap-2 rounded-md px-3 py-2 font-mono text-sm')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('md'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--mol-color-background)',
                 border: '1px solid var(--mol-color-border)',
                 color: 'var(--mol-color-text)',
               }}
             >
-              <span className={cm.cn('truncate')}>
+              <span className={cm.cn(cm.textTruncate)}>
                 {secretRevealed
                   ? webhook.secret_masked || '(no secret rotated yet)'
                   : 'whsec_••••••••••••••••'}
@@ -499,7 +644,11 @@ export function EndpointDetail() {
               <button
                 type="button"
                 onClick={() => setSecretRevealed((v) => !v)}
-                className={cm.cn('ml-auto opacity-80 hover:opacity-100')}
+                className={cm.cn(
+                  cm.sp('ml', 'auto'),
+                  cm.opacity(80),
+                  cm.when({ on: 'hover' }).opacity(100),
+                )}
                 style={{ color: 'var(--mol-color-text-secondary)' }}
                 aria-label={
                   secretRevealed
@@ -507,13 +656,13 @@ export function EndpointDetail() {
                     : t('endpointDetail.showSecret', {}, { defaultValue: 'Reveal secret' })
                 }
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   {secretRevealed ? 'visibility_off' : 'visibility'}
                 </span>
               </button>
             </div>
             <p
-              className={cm.cn('mt-3 text-xs')}
+              className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'))}
               style={{ color: 'var(--mol-color-text-tertiary)' }}
             >
               {t(
@@ -528,18 +677,23 @@ export function EndpointDetail() {
           </div>
 
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-3')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('endpointDetail.subscriptions', {}, { defaultValue: 'Subscribed events' })}
             </h2>
             {events.length === 0 ? (
               <p
-                className={cm.cn('text-xs font-mono')}
+                className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
                 style={{ color: 'var(--mol-color-text-tertiary)' }}
               >
                 {t(
@@ -549,12 +703,18 @@ export function EndpointDetail() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('flex flex-col gap-2')}>
+              <ul className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
                 {events.map((event) => (
                   <li
                     key={event}
                     className={cm.cn(
-                      'flex items-center justify-between gap-2 px-3 py-2 rounded-md',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(2),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
                     )}
                     style={{
                       backgroundColor:
@@ -563,7 +723,11 @@ export function EndpointDetail() {
                     }}
                   >
                     <span
-                      className={cm.cn('font-mono text-xs font-semibold')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('semibold'),
+                      )}
                       style={{ color: 'var(--mol-color-text-secondary)' }}
                     >
                       {event}
@@ -574,9 +738,13 @@ export function EndpointDetail() {
             )}
           </div>
 
-          <div className={cm.cn('flex flex-col gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('endpointDetail.lastPayload', {}, { defaultValue: 'Last payload sent' })}

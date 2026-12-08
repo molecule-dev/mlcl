@@ -3,20 +3,19 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as AppUi from '@molecule/app-ui'
+
 const calls = vi.hoisted(() => ({
   changePassword: vi.fn(async () => undefined),
   redirect: vi.fn(),
   login: vi.fn(async () => ({ user: { id: 'operator' } })),
   navigate: vi.fn(),
 }))
-const classMap = vi.hoisted(() => {
-  const stub: unknown = new Proxy(function classMapStub() {}, {
-    get: (_target, prop) => (prop === Symbol.toPrimitive ? () => 'stub' : stub),
-    apply: () => 'stub',
-  })
-  return stub
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
 })
-vi.mock('@molecule/app-ui', () => ({ getClassMap: () => classMap }))
 vi.mock('@molecule/app-react', () => ({
   useAuth: () => ({ user: { id: 'operator' }, login: calls.login }),
   useAuthClient: () => ({ changePassword: calls.changePassword }),

@@ -34,7 +34,14 @@ export function AuthBrandHeader({
   return (
     <Base>
       <AuthBrandHeaderChip icon="headphones" />
-      <p className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tighter text-on-surface')}>
+      <p
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('authBrandHeader.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </p>
       <AuthBrandHeaderTagline>

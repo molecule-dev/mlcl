@@ -69,31 +69,50 @@ export function Privacy() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface font-body',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
       )}
     >
       <Header />
       <main
         data-mol-id="page-privacy"
         data-testid="privacy-page"
-        className={cm.cn(cm.flex1, cm.mxAuto, 'w-full max-w-3xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(
+          cm.flex1,
+          cm.mxAuto,
+          cm.w('full'),
+          cm.maxW('3xl'),
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+        )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'font-label uppercase tracking-widest text-primary',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.legal', {}, { defaultValue: 'Legal' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight mb-3 font-display')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 3),
+            cm.fontFamily('display'),
+          )}
         >
           {t('privacy.title', {}, { defaultValue: 'Privacy notice' })}
         </h1>
-        <p className={cm.cn(cm.sp('mb', 8), 'text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mb', 8), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'privacy.intro',
             { app: APP_NAME },
@@ -106,7 +125,13 @@ export function Privacy() {
         <div className={cm.cn(cm.stack(8))}>
           {SECTIONS.map((s) => (
             <section key={s.id} data-mol-id={`privacy-${s.id}`} className={cm.cn(cm.stack(2))}>
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.fontFamily('display'),
+                )}
+              >
                 {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
               </h2>
               {s.listKeys ? (
@@ -114,7 +139,9 @@ export function Privacy() {
                   className={cm.cn(
                     cm.stack(2),
                     cm.prose,
-                    'text-on-surface-variant list-disc list-inside',
+                    cm.textColor('on-surface-variant'),
+                    cm.listStyle('disc'),
+                    cm.listStyle('inside'),
                   )}
                 >
                   {s.listKeys.map((item) => (
@@ -123,15 +150,15 @@ export function Privacy() {
                 </ul>
               ) : null}
               {s.bodyKey ? (
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(s.bodyKey, {}, { defaultValue: s.bodyDefault ?? '' })}
                 </p>
               ) : null}
             </section>
           ))}
         </div>
-        <p className={cm.cn(cm.sp('mt', 8), 'text-xs')}>
-          <Link to="/" className={cm.cn('text-primary font-bold')}>
+        <p className={cm.cn(cm.sp('mt', 8), cm.textSize('xs'))}>
+          <Link to="/" className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
             {t('auth.backToHomeArrow', {}, { defaultValue: '← Back to home' })}
           </Link>
         </p>

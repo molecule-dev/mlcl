@@ -59,13 +59,18 @@ export function PatientVitalsHero({
 
   return (
     <section
-      className={
-        'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10'
-      }
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('on-surface', 10),
+      )}
       style={{ backgroundColor: 'var(--color-hero-surface, #0f2937)', minHeight: '380px' }}
     >
       <div
-        className="absolute inset-0"
+        className={cm.cn(cm.position('absolute'), cm.inset(0))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 18% 35%, color-mix(in srgb, var(--color-primary) 45%, transparent) 0%, transparent 35%),' +
@@ -78,7 +83,15 @@ export function PatientVitalsHero({
 
       {/* Heartbeat polyline */}
       <svg
-        className={'absolute left-0 right-0 top-1/2 -translate-y-1/2 w-full opacity-30'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.w('full'),
+          cm.opacity(30),
+        )}
         style={{ color: 'var(--color-accent)' }}
         height="80"
         viewBox="0 0 800 80"
@@ -94,43 +107,124 @@ export function PatientVitalsHero({
       </svg>
 
       <div
-        className={'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-teal-500/20 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('teal-500', 20),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'absolute right-12 top-12 w-20 h-20 rounded-full bg-emerald-400/30 blur-2xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('emerald-400', 30),
+          cm.blur('2xl'),
+        )}
         aria-hidden="true"
       />
 
-      <div className={'relative p-8 lg:p-10 flex flex-col justify-between min-h-[380px]'}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.sp('p', 8),
+          cm.when({ from: 'lg' }).sp('p', 10),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.justifyContent('between'),
+          cm.minH({ px: 380 }),
+        )}
+      >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-            <span className={'relative flex h-3 w-3'} aria-hidden="true">
+            <span
+              className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(3), cm.w(3))}
+              aria-hidden="true"
+            >
               <span
-                className={
-                  'absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.display('inline-flex'),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('emerald-400'),
+                  cm.opacity(75),
+                  cm.animation('ping'),
+                )}
               />
-              <span className={'relative inline-flex rounded-full h-3 w-3 bg-emerald-400'} />
+              <span
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.h(3),
+                  cm.w(3),
+                  cm.bgColor('emerald-400'),
+                )}
+              />
             </span>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-300">
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('emerald-300'),
+              )}
+            >
               {t('patientVitalsHero.liveLabel', {}, { defaultValue: 'On call · live' })}
             </span>
           </div>
           <span
-            className={
-              'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-surface/10 backdrop-blur-md text-white/80'
-            }
+            className={cm.cn(
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.textColor('white', 80),
+            )}
           >
             {t('patientVitalsHero.compliance', {}, { defaultValue: 'HIPAA · encrypted' })}
           </span>
         </div>
 
-        <div className={'mt-6'}>
-          <p className={'text-[11px] font-bold uppercase tracking-widest text-teal-300/80 mb-2'}>
+        <div className={cm.sp('mt', 6)}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('teal-300', 80),
+              cm.sp('mb', 2),
+            )}
+          >
             {t('patientVitalsHero.eyebrow', {}, { defaultValue: 'Provider dashboard' })}
           </p>
-          <h2 className={'text-4xl md:text-5xl font-extrabold tracking-tight leading-tight'}>
+          <h2
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+            )}
+          >
             {providerName
               ? t(
                   'patientVitalsHero.greetingNamed',
@@ -139,7 +233,15 @@ export function PatientVitalsHero({
                 )
               : (greeting ?? t('patientVitalsHero.greeting', {}, { defaultValue: 'Hello' }))}
           </h2>
-          <p className={'text-sm md:text-base text-white/85 mt-2 max-w-lg'}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.when({ from: 'md' }).textSize('base'),
+              cm.textColor('white', 85),
+              cm.sp('mt', 2),
+              cm.maxW('lg'),
+            )}
+          >
             {t(
               'patientVitalsHero.subline',
               { count: visitsToday },
@@ -150,8 +252,17 @@ export function PatientVitalsHero({
 
         {/* Vitals chips strip */}
         {vitals.length > 0 && (
-          <div className={'mt-6'}>
-            <p className={'text-[10px] font-bold uppercase tracking-widest text-white/60 mb-2'}>
+          <div className={cm.sp('mt', 6)}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 60),
+                cm.sp('mb', 2),
+              )}
+            >
               {vitalsPatientLabel
                 ? t(
                     'patientVitalsHero.vitalsLabelFor',
@@ -166,19 +277,45 @@ export function PatientVitalsHero({
                 return (
                   <div
                     key={v.label}
-                    className={'px-3 py-2 rounded-xl backdrop-blur-md'}
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('xl'),
+                      cm.backdropBlur('md'),
+                    )}
                     style={{ backgroundColor: c.bg }}
                   >
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-white/70">
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 70),
+                      )}
+                    >
                       {v.label}
                     </p>
                     <p
-                      className={'text-base font-extrabold tabular-nums font-mono mt-0.5'}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
+                        cm.sp('mt', 0.5),
+                      )}
                       style={{ color: c.text }}
                     >
                       {v.value}
                       {v.unit && (
-                        <span className={'text-[10px] text-white/60 ml-1 font-normal'}>
+                        <span
+                          className={cm.cn(
+                            cm.textSize({ px: 10 }),
+                            cm.textColor('white', 60),
+                            cm.sp('ml', 1),
+                            cm.fontWeight('normal'),
+                          )}
+                        >
                           {v.unit}
                         </span>
                       )}
@@ -191,34 +328,58 @@ export function PatientVitalsHero({
         )}
 
         {/* Stat tiles */}
-        <div className={cm.cn(cm.grid({ cols: 4, gap: 'md' }), 'mt-6')}>
+        <div className={cm.cn(cm.grid({ cols: 4, gap: 'md' }), cm.sp('mt', 6))}>
           {[
             {
               label: t('patientVitalsHero.patients', {}, { defaultValue: 'Patients' }),
               value: patientCount.toLocaleString(),
-              tone: 'text-white',
+              tone: cm.textColor('white'),
             },
             {
               label: t('status.today', {}, { defaultValue: 'Today' }),
               value: visitsToday.toString(),
-              tone: 'text-teal-300',
+              tone: cm.textColor('teal-300'),
             },
             {
               label: t('nav.messages', {}, { defaultValue: 'Messages' }),
               value: pendingMessages.toString(),
-              tone: pendingMessages > 0 ? 'text-amber-300' : 'text-white/70',
+              tone: pendingMessages > 0 ? cm.textColor('amber-300') : cm.textColor('white', 70),
             },
             {
               label: t('patientVitalsHero.scripts', {}, { defaultValue: 'Rx open' }),
               value: openPrescriptions.toString(),
-              tone: 'text-emerald-300',
+              tone: cm.textColor('emerald-300'),
             },
           ].map((stat) => (
-            <div key={stat.label} className={'bg-surface/10 backdrop-blur-md rounded-xl p-3'}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-white/60">
+            <div
+              key={stat.label}
+              className={cm.cn(
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.sp('p', 3),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 60),
+                )}
+              >
                 {stat.label}
               </p>
-              <p className={cm.cn('text-2xl font-extrabold tabular-nums mt-1', stat.tone)}>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 1),
+                  stat.tone,
+                )}
+              >
                 {stat.value}
               </p>
             </div>

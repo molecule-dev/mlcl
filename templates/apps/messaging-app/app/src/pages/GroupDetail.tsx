@@ -30,9 +30,24 @@ interface Member {
 }
 
 const ROLE_COLOR: Record<Member['role'], string> = {
-  owner: 'bg-error-container text-on-error-container',
-  admin: 'bg-warning-container text-on-warning-container',
-  member: 'bg-surface-container text-on-surface',
+  get owner() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get admin() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get member() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
 }
 
 // Avatar fills carry WHITE initials, so each is the step of its hue where white
@@ -71,25 +86,38 @@ export function GroupDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!group)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('groupDetail.notFound', {}, { defaultValue: 'Group not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/groups"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('groupDetail.backLink', {}, { defaultValue: 'All groups' })}
       </Link>
@@ -99,7 +127,8 @@ export function GroupDetail() {
           className={cm.cn(
             cm.mxAuto,
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full text-white',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
           )}
           style={{
             width: '96px',
@@ -118,10 +147,10 @@ export function GroupDetail() {
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
           {group.name}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
           {group.description}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
           {t(
             'groupDetail.memberCount',
             { count: group.member_count },
@@ -143,13 +172,15 @@ export function GroupDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-full',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
               cm.mxAuto,
-              'inline-flex',
+              cm.display('inline-flex'),
             )}
             style={{ marginTop: '12px' }}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               chat
             </span>
             {t('groupDetail.openLabel', {}, { defaultValue: 'Open chat' })}
@@ -157,18 +188,19 @@ export function GroupDetail() {
         )}
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('nav.members', {}, { defaultValue: 'Members' })}
         </h2>
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {members.map((m) => (
             <li key={m.id} className={cm.flex({ align: 'center', gap: 'sm' })}>
               <div
@@ -176,7 +208,9 @@ export function GroupDetail() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.h(8),
                   cm.w(8),
-                  'rounded-full text-white shrink-0',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.flexShrink(0),
                   cm.fontWeight('semibold'),
                 )}
                 style={{
@@ -194,7 +228,8 @@ export function GroupDetail() {
                   cm.sp('px', 2),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'rounded shrink-0',
+                  cm.cornerRadius('default'),
+                  cm.flexShrink(0),
                   ROLE_COLOR[m.role],
                 )}
               >
@@ -205,13 +240,14 @@ export function GroupDetail() {
         </ul>
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('groupDetail.privacyHeading', {}, { defaultValue: 'Privacy' })}
@@ -243,11 +279,13 @@ export function GroupDetail() {
         <code
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
-            'block font-mono',
+            cm.textColor('on-surface-variant'),
+            cm.display('block'),
+            cm.fontFamily('mono'),
             cm.sp('p', 3),
             cm.sp('mt', 2),
-            'bg-surface-container rounded',
+            cm.bgColor('surface-container'),
+            cm.cornerRadius('default'),
           )}
         >
           {group.safety_number}
@@ -261,7 +299,7 @@ function KV({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</span>
       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{value}</span>
     </div>
   )

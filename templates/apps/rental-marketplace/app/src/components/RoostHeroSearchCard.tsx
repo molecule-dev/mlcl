@@ -37,7 +37,15 @@ export function RoostHeroSearchCard() {
 
   return (
     <section
-      className={cm.cn('relative flex items-center justify-center pt-28 pb-20 min-h-[640px]')}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('pt', 28),
+        cm.sp('pb', 20),
+        cm.minH({ px: 640 }),
+      )}
       data-mol-id="hero-search"
     >
       {/* Scenic backdrop + scrim. The scrim is heavier than the design's
@@ -47,19 +55,43 @@ export function RoostHeroSearchCard() {
         src="https://picsum.photos/seed/roost-hero-villa/2000/1200"
         alt=""
         aria-hidden="true"
-        className={cm.cn('absolute inset-0 w-full h-full object-cover')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.w('full'),
+          cm.h('full'),
+          cm.objectFit('cover'),
+        )}
       />
-      <div className={cm.cn('absolute inset-0 bg-on-surface/70')} aria-hidden="true" />
+      <div
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('on-surface', 70))}
+        aria-hidden="true"
+      />
 
       <div
         className={cm.cn(
-          'relative z-10 flex flex-col items-center justify-center text-center px-4 w-full max-w-5xl',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.textAlign('center'),
+          cm.sp('px', 4),
+          cm.w('full'),
+          cm.maxW('5xl'),
         )}
       >
         <h1
           className={cm.cn(
             cm.sp('mb', 4),
-            'font-headline text-5xl md:text-7xl leading-tight text-white font-bold drop-shadow-lg',
+            cm.fontFamily('headline'),
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('7xl'),
+            cm.lineHeight('tight'),
+            cm.textColor('white'),
+            cm.fontWeight('bold'),
+            cm.dropShadow('lg'),
           )}
         >
           {t('roostHeroSearchCard.title', {}, { defaultValue: APP_TAGLINE })}
@@ -69,7 +101,8 @@ export function RoostHeroSearchCard() {
             cm.textSize('xl'),
             cm.fontWeight('medium'),
             cm.sp('mb', 12),
-            'text-white/90 drop-shadow-md',
+            cm.textColor('white', 90),
+            cm.dropShadow('md'),
           )}
         >
           {t(
@@ -83,19 +116,45 @@ export function RoostHeroSearchCard() {
         <form
           onSubmit={search}
           className={cm.cn(
-            'bg-surface rounded-2xl md:rounded-full shadow-2xl w-full max-w-4xl flex flex-col md:flex-row md:items-center text-left divide-y md:divide-y-0 md:divide-x divide-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.when({ from: 'md' }).cornerRadius('full'),
+            cm.shadow('2xl'),
+            cm.w('full'),
+            cm.maxW('4xl'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.textAlign('left'),
+            cm.divider('y'),
+            cm.when({ from: 'md' }).divider('y', 0),
+            cm.when({ from: 'md' }).divider('x'),
+            cm.dividerColor('outline-variant', 40),
           )}
         >
           <label
             className={cm.cn(
-              'flex-1 w-full px-6 py-3 md:py-2 hover:bg-surface-container-low rounded-t-2xl md:rounded-l-full md:rounded-tr-none flex flex-col',
+              cm.flexFactor(1),
+              cm.w('full'),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.when({ from: 'md' }).sp('py', 2),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.cornerRadius('2xl', 'top'),
+              cm.when({ from: 'md' }).cornerRadius('full', 'left'),
+              cm.when({ from: 'md' }).cornerRadius('none', 'top-right'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('roostHeroSearchCard.destLabel', {}, { defaultValue: 'Location' })}
@@ -111,21 +170,38 @@ export function RoostHeroSearchCard() {
               )}
               className={cm.cn(
                 cm.textSize('sm'),
-                'w-full bg-transparent border-0 p-0 outline-none text-on-surface-variant placeholder:text-on-surface-variant/70 mt-0.5 truncate',
+                cm.w('full'),
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.sp('p', 0),
+                cm.outline('none'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
+                cm.sp('mt', 0.5),
+                cm.textTruncate,
               )}
               aria-label={t('roostHeroSearchCard.destAria', {}, { defaultValue: 'Destination' })}
             />
           </label>
           <label
             className={cm.cn(
-              'flex-1 w-full px-6 py-3 md:py-2 hover:bg-surface-container-low flex flex-col',
+              cm.flexFactor(1),
+              cm.w('full'),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.when({ from: 'md' }).sp('py', 2),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('form.checkIn', {}, { defaultValue: 'Check in' })}
@@ -136,7 +212,12 @@ export function RoostHeroSearchCard() {
               onChange={(e) => setCheckIn(e.target.value)}
               className={cm.cn(
                 cm.textSize('sm'),
-                'bg-transparent border-0 p-0 outline-none text-on-surface-variant mt-0.5',
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.sp('p', 0),
+                cm.outline('none'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 0.5),
               )}
               aria-label={t(
                 'roostHeroSearchCard.checkInAria',
@@ -147,14 +228,23 @@ export function RoostHeroSearchCard() {
           </label>
           <label
             className={cm.cn(
-              'flex-1 w-full px-6 py-3 md:py-2 hover:bg-surface-container-low flex flex-col',
+              cm.flexFactor(1),
+              cm.w('full'),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.when({ from: 'md' }).sp('py', 2),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('form.checkOut', {}, { defaultValue: 'Check out' })}
@@ -165,7 +255,12 @@ export function RoostHeroSearchCard() {
               onChange={(e) => setCheckOut(e.target.value)}
               className={cm.cn(
                 cm.textSize('sm'),
-                'bg-transparent border-0 p-0 outline-none text-on-surface-variant mt-0.5',
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.sp('p', 0),
+                cm.outline('none'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 0.5),
               )}
               aria-label={t(
                 'roostHeroSearchCard.checkOutAria',
@@ -176,15 +271,28 @@ export function RoostHeroSearchCard() {
           </label>
           <div
             className={cm.cn(
-              'flex-1 w-full pl-6 pr-2 py-3 md:py-2 flex items-center justify-between rounded-b-2xl md:rounded-r-full md:rounded-bl-none',
+              cm.flexFactor(1),
+              cm.w('full'),
+              cm.sp('pl', 6),
+              cm.sp('pr', 2),
+              cm.sp('py', 3),
+              cm.when({ from: 'md' }).sp('py', 2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.cornerRadius('2xl', 'bottom'),
+              cm.when({ from: 'md' }).cornerRadius('full', 'right'),
+              cm.when({ from: 'md' }).cornerRadius('none', 'bottom-left'),
             )}
           >
-            <label className={cm.cn('flex flex-col')}>
+            <label className={cm.cn(cm.display('flex'), cm.flexDirection('col'))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -194,7 +302,12 @@ export function RoostHeroSearchCard() {
                 onChange={(e) => setGuests(Number(e.target.value))}
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'bg-transparent border-0 p-0 outline-none text-on-surface-variant mt-0.5',
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.sp('p', 0),
+                  cm.outline('none'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 0.5),
                 )}
                 aria-label={t('nav.guests', {}, { defaultValue: 'Guests' })}
               >
@@ -212,11 +325,17 @@ export function RoostHeroSearchCard() {
                 cm.h(12),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-primary text-white hover:bg-primary-dark transition-colors shadow-md ml-4 shrink-0',
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.sp('ml', 4),
+                cm.flexShrink(0),
               )}
               aria-label={t('common.search', {}, { defaultValue: 'Search' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                 search
               </span>
             </button>

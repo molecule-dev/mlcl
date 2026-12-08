@@ -116,10 +116,26 @@ export function Incidents() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t(
@@ -129,7 +145,7 @@ export function Incidents() {
             )}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {t('nav.incidents', {}, { defaultValue: 'Incidents' })}
@@ -146,7 +162,16 @@ export function Incidents() {
           </p>
         </div>
         <div
-          className={cm.cn('inline-flex items-center gap-2 px-3 py-2 rounded-md font-mono text-xs')}
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+          )}
           style={{
             backgroundColor: 'var(--color-background-tertiary)',
             border: '1px solid var(--color-border)',
@@ -154,7 +179,7 @@ export function Incidents() {
             minWidth: 320,
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             search
           </span>
           <input
@@ -167,13 +192,23 @@ export function Incidents() {
               {},
               { defaultValue: 'Search title, service, responder…' },
             )}
-            className={cm.cn('bg-transparent flex-1 outline-none placeholder:opacity-60')}
+            className={cm.cn(
+              cm.bgColor('transparent'),
+              cm.flexFactor(1),
+              cm.outline('none'),
+              cm.when({ part: 'placeholder' }).opacity(60),
+            )}
             style={{ color: 'var(--color-text)' }}
             data-mol-id="incidents-search"
           />
           <span
             className={cm.cn(
-              'font-mono text-[10px] font-bold uppercase tracking-widest opacity-60',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(60),
             )}
           >
             ⌘K
@@ -181,7 +216,15 @@ export function Incidents() {
         </div>
       </header>
 
-      <div className={cm.cn('flex flex-wrap items-center gap-2 mb-4')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {filters.map((f) => {
           const active = filter === f.key
           return (
@@ -190,7 +233,18 @@ export function Incidents() {
               type="button"
               onClick={() => setFilter(f.key)}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active
@@ -203,7 +257,7 @@ export function Incidents() {
             >
               {f.label}
               {typeof f.count === 'number' ? (
-                <span className={cm.cn('opacity-70')}>{f.count}</span>
+                <span className={cm.cn(cm.opacity(70))}>{f.count}</span>
               ) : null}
             </button>
           )
@@ -231,17 +285,23 @@ export function Incidents() {
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             notifications_off
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t('incidents.empty', {}, { defaultValue: 'No incidents match this filter.' })}
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {visible.map((i) => (
             <li key={i.id}>
               <IncidentRow incident={i} />

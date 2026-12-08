@@ -77,20 +77,38 @@ export function Account() {
   return (
     <div className={cm.cn(cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       {/* Header strip — eyebrow ledger trail, serif headline */}
-      <div className="border-b border-outline-variant/60 pb-6">
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
+        )}
+      >
         <p
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{t('account.eyebrow', {}, { defaultValue: 'Switchboard autonomous ledger' })}</span>
-          <span className="sb-icon flex h-3 w-3 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(3),
+              cm.w(3),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">chevron_right</span>
           </span>
-          <span className="text-secondary">
+          <span className={cm.textColor('secondary')}>
             {t('account.eyebrowSegment', {}, { defaultValue: 'Operator account' })}
           </span>
         </p>
@@ -99,20 +117,38 @@ export function Account() {
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-12 w-12 shrink-0 rounded-lg bg-primary text-on-primary',
-              'sb-serif text-lg',
+              cm.h(12),
+              cm.w(12),
+              cm.flexShrink(0),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              'sb-serif',
+              cm.textSize('lg'),
             )}
           >
             {self === null ? '—' : initials}
           </span>
           <div>
             <h1
-              className={cm.cn('sb-serif text-3xl font-normal tracking-tight text-primary')}
+              className={cm.cn(
+                'sb-serif',
+                cm.textSize('3xl'),
+                cm.fontWeight('normal'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
               data-mol-id="account-heading"
             >
               {t('account.heading', {}, { defaultValue: 'Your account' })}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 0.5), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 0.5),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'account.subheading',
                 {},
@@ -129,7 +165,7 @@ export function Account() {
       {loading ? (
         <p
           data-mol-id="account-loading"
-          className={cm.cn(cm.sp('mt', 6), 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('mt', 6), cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
@@ -140,7 +176,11 @@ export function Account() {
             cm.sp('mt', 6),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -150,7 +190,11 @@ export function Account() {
           className={cm.cn(
             cm.sp('mt', 6),
             cm.sp('p', 5),
-            'sb-card-shadow rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+            'sb-card-shadow',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.bgColor('surface-container-lowest'),
           )}
           aria-label={t('account.profileLabel', {}, { defaultValue: 'Operator profile' })}
         >
@@ -159,17 +203,29 @@ export function Account() {
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.sp('mb', 4),
               cm.sp('pb', 3),
-              'border-b border-outline-variant/40',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'sb-serif text-lg font-medium text-primary',
+                'sb-serif',
+                cm.textSize('lg'),
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
               )}
             >
               <span
-                className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">account_circle</span>
@@ -182,7 +238,11 @@ export function Account() {
                 cm.sp('py', 0.5),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'rounded border border-tertiary-fixed bg-tertiary-fixed/40 text-on-tertiary-fixed-variant',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('tertiary-fixed'),
+                cm.bgColor('tertiary-fixed', 40),
+                cm.textColor('on-tertiary-fixed-variant'),
               )}
             >
               {t('account.role', {}, { defaultValue: 'Front desk' })}
@@ -190,16 +250,32 @@ export function Account() {
           </div>
           <dl className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
             {rows.map((row) => (
-              <div key={row.label} className="flex items-center justify-between gap-4">
+              <div
+                key={row.label}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(4),
+                )}
+              >
                 <dt
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span
-                    className="sb-icon flex h-4 w-4 items-center justify-center text-secondary"
+                    className={cm.cn(
+                      'sb-icon',
+                      cm.display('flex'),
+                      cm.h(4),
+                      cm.w(4),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('secondary'),
+                    )}
                     aria-hidden="true"
                   >
                     <span className="material-symbols-outlined">{row.icon}</span>
@@ -211,8 +287,9 @@ export function Account() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-right text-primary',
-                    row.mono && 'font-mono',
+                    cm.textAlign('right'),
+                    cm.textColor('primary'),
+                    row.mono && cm.fontFamily('mono'),
                   )}
                 >
                   {row.value ?? '—'}

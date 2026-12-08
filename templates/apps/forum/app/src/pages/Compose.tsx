@@ -238,17 +238,27 @@ export function Compose() {
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'max-w-3xl')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.maxW('3xl'))}>
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('compose.eyebrow', {}, { defaultValue: 'Start a thread' })}
         </span>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('compose.title', {}, { defaultValue: 'Bring something worth reading.' })}
         </h1>
       </div>
@@ -256,7 +266,11 @@ export function Compose() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'rounded-xl border border-outline-variant/40 bg-surface overflow-hidden',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+          cm.overflow('hidden'),
         )}
         style={{ borderTopColor: accent, borderTopWidth: '4px' }}
       >
@@ -274,7 +288,15 @@ export function Compose() {
               cm.fontWeight('semibold'),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'w-full text-lg border-b border-outline-variant/30 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-low/30',
+              cm.w('full'),
+              cm.textSize('lg'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).bgColor('surface-container-low', 30),
             )}
             maxLength={300}
           />
@@ -283,7 +305,10 @@ export function Compose() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 5),
               cm.sp('py', 2),
-              'border-b border-outline-variant/30 bg-surface-container-low/40 flex-wrap',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-low', 40),
+              cm.flexWrap('wrap'),
             )}
             aria-label={t('compose.toolbar', {}, { defaultValue: 'Formatting' })}
           >
@@ -318,10 +343,14 @@ export function Compose() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(8),
                   cm.h(8),
-                  'rounded-md text-on-surface-variant hover:bg-surface-container-low/80 hover:text-primary transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low', 80),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>{icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
               </button>
             ))}
           </div>
@@ -341,7 +370,12 @@ export function Compose() {
               cm.sp('px', 5),
               cm.sp('py', 4),
               cm.textSize('base'),
-              'w-full min-h-[200px] bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+              cm.w('full'),
+              cm.minH({ px: 200 }),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
             style={{ fontFamily: 'var(--font-family-serif)' }}
           />
@@ -351,19 +385,24 @@ export function Compose() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'border-t border-outline-variant/30 bg-surface-container-low/30',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-low', 30),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <label
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('compose.categoryLabel', {}, { defaultValue: 'Choose a community' })}
             </label>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
               {categories.map((c) => {
                 const isSelected = c.id === categoryId
                 return (
@@ -376,10 +415,16 @@ export function Compose() {
                       cm.textSize('xs'),
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'rounded-full border transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
                       isSelected
                         ? ''
-                        : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                        : cm.cn(
+                            cm.borderColor('outline-variant', undefined, 40),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                          ),
                     )}
                     style={
                       isSelected
@@ -403,12 +448,15 @@ export function Compose() {
             <label
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('compose.flairLabel', {}, { defaultValue: 'Flair (optional)' })}
             </label>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
               {FLAIRS.map((f) => {
                 const selected = f === flair
                 return (
@@ -421,10 +469,20 @@ export function Compose() {
                       cm.textSize('xs'),
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'rounded-full border transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
                       selected
-                        ? 'border-primary bg-primary-container/30 text-primary'
-                        : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                        ? cm.cn(
+                            cm.borderColor('primary'),
+                            cm.bgColor('primary-container', 30),
+                            cm.textColor('primary'),
+                          )
+                        : cm.cn(
+                            cm.borderColor('outline-variant', undefined, 40),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                          ),
                     )}
                   >
                     {f}
@@ -441,7 +499,11 @@ export function Compose() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.sp('p', 3),
-                'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container', 40),
+                cm.textColor('on-error-container'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
               )}
             >
               {error}
@@ -453,7 +515,7 @@ export function Compose() {
               cm.sp('mt', 1),
             )}
           >
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('compose.markdownHint', {}, { defaultValue: 'Markdown supported.' })}
             </span>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -465,7 +527,10 @@ export function Compose() {
                   cm.textSize('sm'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full text-on-surface-variant hover:bg-surface-container-low/60 transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -481,7 +546,13 @@ export function Compose() {
                   cm.textSize('sm'),
                   cm.sp('px', 5),
                   cm.sp('py', 2),
-                  'rounded-full bg-primary text-on-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors hover:bg-primary-active',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).bgColor('primary-active'),
                 )}
               >
                 {submitting

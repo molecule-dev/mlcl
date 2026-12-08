@@ -128,13 +128,23 @@ export function Notifications() {
   return (
     <div className={cm.stack(8)}>
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 6 }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 6 }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(2)}>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {t(
               'notifications.subtitle',
               {},
@@ -153,7 +163,11 @@ export function Notifications() {
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.roundedFull,
-            'bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors disabled:opacity-50',
+            cm.bgColor('surface-container'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.textColor('on-surface'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('common.markAllAsRead', {}, { defaultValue: 'Mark all as read' })}
@@ -161,7 +175,7 @@ export function Notifications() {
       </header>
 
       {loading && notifications.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : loadError ? (
@@ -171,10 +185,13 @@ export function Notifications() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 4 }),
             cm.sp('p', 4),
-            'rounded-xl bg-error/10 border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {t('notifications.loadError', {}, { defaultValue: 'Could not load notifications.' })}
           </p>
           <button
@@ -186,7 +203,10 @@ export function Notifications() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-error text-on-error hover:bg-error-active transition-colors',
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.when({ on: 'hover' }).bgColor('error-active'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -194,10 +214,22 @@ export function Notifications() {
         </div>
       ) : notifications.length === 0 ? (
         <div data-testid="no-notifications" className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
-          <span className="material-symbols-outlined text-5xl text-on-surface-variant/40">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
+          >
             notifications_none
           </span>
-          <p className={cm.cn(cm.sp('mt', 3), cm.textSize('base'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('notifications.empty', {}, { defaultValue: 'No notifications yet.' })}
           </p>
         </div>
@@ -209,7 +241,9 @@ export function Notifications() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`notifications.${group}`, {}, { defaultValue: group })}

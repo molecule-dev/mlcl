@@ -329,7 +329,12 @@ export function Invoices() {
       </div>
 
       <section
-        className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
         style={{ border: '1px solid var(--mol-color-border)' }}
       >
         {/* Wide table: scrolls horizontally on small screens instead of cramming. */}

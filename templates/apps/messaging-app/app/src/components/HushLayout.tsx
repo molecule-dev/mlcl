@@ -47,7 +47,7 @@ function useNavItems() {
 function BrandLink() {
   const cm = getClassMap()
   return (
-    <Link to="/inbox" className={cm.cn('min-w-0 shrink-0')} aria-label={APP_NAME}>
+    <Link to="/inbox" className={cm.cn(cm.minW(0), cm.flexShrink(0))} aria-label={APP_NAME}>
       <BrandWordmark as="span" size="md" />
     </Link>
   )
@@ -62,7 +62,13 @@ function NewMessageLink() {
       aria-label={t('inbox.newLabel', {}, { defaultValue: 'New message' })}
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
-        'w-11 h-11 rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors shrink-0',
+        cm.w(11),
+        cm.h(11),
+        cm.cornerRadius('full'),
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
+        cm.flexShrink(0),
       )}
     >
       <span className="material-symbols-outlined" aria-hidden="true">

@@ -18,15 +18,26 @@ function AdminOrdersFiltersBar() {
         cm.sp('p', 4),
         cm.sp('mb', 6),
         cm.flex({ align: 'center', wrap: 'wrap', gap: 4 }),
-        'bg-surface rounded-xl shadow-sm border border-border',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
       )}
       data-mol-id="filters-bar"
     >
-      <div className={cm.cn(cm.flex1, cm.maxW('sm'), 'relative min-w-[280px]')}>
+      <div
+        className={cm.cn(cm.flex1, cm.maxW('sm'), cm.position('relative'), cm.minW({ px: 280 }))}
+      >
         <span
           className={cm.cn(
             cm.textSize('lg'),
-            'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 3),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('foreground-tertiary'),
           )}
         >
           search
@@ -38,7 +49,11 @@ function AdminOrdersFiltersBar() {
             cm.sp('pr', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'border-border rounded-lg focus:ring-green-500/20 focus:border-green-500 transition-all',
+            cm.borderColor('border'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'focus' }).ringColor('green-500', 20),
+            cm.when({ on: 'focus' }).borderColor('green-500'),
+            cm.transition('all'),
           )}
           data-mol-id="order-search"
           aria-label={t(
@@ -59,7 +74,12 @@ function AdminOrdersFiltersBar() {
       <select
         className={cm.cn(
           cm.textSize('sm'),
-          'border-border rounded-lg focus:ring-green-500/20 focus:border-green-500 transition-all min-w-[140px]',
+          cm.borderColor('border'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'focus' }).ringColor('green-500', 20),
+          cm.when({ on: 'focus' }).borderColor('green-500'),
+          cm.transition('all'),
+          cm.minW({ px: 140 }),
         )}
         data-mol-id="status-filter"
         aria-label={t(
@@ -90,7 +110,12 @@ function AdminOrdersFiltersBar() {
       <select
         className={cm.cn(
           cm.textSize('sm'),
-          'border-border rounded-lg focus:ring-green-500/20 focus:border-green-500 transition-all min-w-[140px]',
+          cm.borderColor('border'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'focus' }).ringColor('green-500', 20),
+          cm.when({ on: 'focus' }).borderColor('green-500'),
+          cm.transition('all'),
+          cm.minW({ px: 140 }),
         )}
         data-mol-id="date-filter"
         aria-label={t(
@@ -120,11 +145,15 @@ function AdminOrdersFiltersBar() {
           )}
         </option>
       </select>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'ml-auto')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('ml', 'auto'))}>
         <button
           className={cm.cn(
             cm.sp('p', 2),
-            'text-foreground-tertiary hover:text-foreground-secondary hover:bg-surface-secondary rounded-lg transition-colors',
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
           )}
           aria-label={t(
             'adminOrdersFiltersBar.advancedFiltersLabel',

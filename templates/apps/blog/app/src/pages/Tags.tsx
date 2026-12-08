@@ -474,7 +474,13 @@ export function Tags() {
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'bg-primary hover:bg-primary-container text-on-primary uppercase tracking-widest transition-all active:scale-95',
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.textColor('on-primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale(95),
           )}
         >
           <span className={cm.fv5b245ffa}>add</span>
@@ -483,7 +489,10 @@ export function Tags() {
       }
     >
       {/* Content */}
-      <div style={{ padding: '2rem 1rem', maxWidth: '960px' }} className="mx-auto md:px-8">
+      <div
+        style={{ padding: '2rem 1rem', maxWidth: '960px' }}
+        className={cm.cn(cm.sp('mx', 'auto'), cm.when({ from: 'md' }).sp('px', 8))}
+      >
         {loading ? (
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.sp('p', 16))}>
             <div className={cm.spinner()} />
@@ -534,7 +543,10 @@ export function Tags() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
             {/* Stats Row */}
-            <div style={{ display: 'grid', gap: '1.5rem' }} className="grid-cols-1 md:grid-cols-3">
+            <div
+              style={{ display: 'grid', gap: '1.5rem' }}
+              className={cm.cn(cm.gridColumns(1), cm.when({ from: 'md' }).gridColumns(3))}
+            >
               {/* Total Tags */}
               <div
                 style={{
@@ -1430,7 +1442,7 @@ export function Tags() {
                     'linear-gradient(135deg, var(--color-status-published) 0%, var(--color-primary) 50%, var(--mol-color-success) 100%)',
                 }}
                 aria-hidden="true"
-                className="hidden md:block"
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('block'))}
               />
             </div>
           </div>

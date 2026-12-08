@@ -55,7 +55,13 @@ export function ResetPassword() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.w('full'),
-    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-container-low'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.transition('colors'),
   )
 
   return (
@@ -74,7 +80,12 @@ export function ResetPassword() {
           {t('resetPassword.didntGetCode', {}, { defaultValue: "Didn't get a code?" })}{' '}
           <Link
             to="/forgot-password"
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('resetPassword.resend', {}, { defaultValue: 'Send a new one' })}
           </Link>
@@ -83,7 +94,7 @@ export function ResetPassword() {
     >
       <form onSubmit={handleSubmit} className={cm.cn(cm.stack(5))}>
         <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-          <span className="font-semibold text-on-surface-variant">
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
             {t('resetPassword.emailLabel', {}, { defaultValue: 'Account email' })}
           </span>
           <input
@@ -98,7 +109,7 @@ export function ResetPassword() {
         </label>
 
         <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-          <span className="font-semibold text-on-surface-variant">
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
             {t('auth.resetPassword.resetCode', {}, { defaultValue: 'Reset code' })}
           </span>
           <input
@@ -107,13 +118,15 @@ export function ResetPassword() {
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder={`${APP_NAME.toUpperCase()}-XXXX-XXXX`}
-            className={cm.cn(inputBase, 'tracking-widest font-mono')}
+            className={cm.cn(inputBase, cm.letterSpacing('widest'), cm.fontFamily('mono'))}
           />
         </label>
 
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'sm' }), 'md:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'sm' }), cm.when({ from: 'md' }).gridColumns(2))}
+        >
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('resetPassword.newPasswordLabel', {}, { defaultValue: 'New password' })}
             </span>
             <input
@@ -127,7 +140,7 @@ export function ResetPassword() {
             />
           </label>
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
             </span>
             <input
@@ -148,7 +161,9 @@ export function ResetPassword() {
               cm.sp('p', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'rounded-xl bg-error/10 text-error',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
             )}
           >
             {mismatch ?? confirmError?.message}
@@ -163,7 +178,13 @@ export function ResetPassword() {
             cm.fontWeight('bold'),
             cm.sp('py', 4),
             cm.roundedFull,
-            'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden>

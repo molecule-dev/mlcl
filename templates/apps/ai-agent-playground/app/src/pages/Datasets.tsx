@@ -92,13 +92,18 @@ export function Datasets() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.flex({ align: 'center', gap: 2 }),
-              'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+              'btn-primary-gradient',
+              cm.cornerRadius('default'),
+              cm.textColor('on-primary-fixed'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
             data-mol-id="datasets-upload"
             onClick={chooseFile}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">upload_file</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>upload_file</span>
             {t('datasets.uploadDataset', {}, { defaultValue: 'Upload Dataset' })}
           </button>
         }
@@ -115,7 +120,7 @@ export function Datasets() {
 
       <input
         accept=".jsonl,.json,.csv,.txt"
-        className="hidden"
+        className={cm.display('hidden')}
         data-mol-id="datasets-file-input"
         onChange={onFileChosen}
         ref={fileInputRef}
@@ -124,7 +129,12 @@ export function Datasets() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="datasets-error"
           role="alert"
         >
@@ -133,7 +143,10 @@ export function Datasets() {
       )}
 
       {loading ? (
-        <p className={'font-mono text-sm text-tertiary'} data-mol-id="datasets-loading">
+        <p
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.textColor('tertiary'))}
+          data-mol-id="datasets-loading"
+        >
           {t('datasets.loading', {}, { defaultValue: 'Loading datasets…' })}
         </p>
       ) : rows.length === 0 ? (
@@ -141,7 +154,13 @@ export function Datasets() {
           className={cm.cn(
             cm.sp('py', 12),
             cm.textCenter,
-            'rounded border border-dashed border-outline-variant/30 font-mono text-sm text-tertiary',
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.textColor('tertiary'),
           )}
           data-mol-id="datasets-empty"
         >
@@ -158,7 +177,12 @@ export function Datasets() {
               key={dataset.id}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-low rounded border border-outline-variant/15 hover:border-outline-variant/30 transition-colors',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 30),
+                cm.transition('colors'),
               )}
               data-mol-id="datasets-card"
             >
@@ -171,7 +195,9 @@ export function Datasets() {
                       cm.w(10),
                       cm.h(10),
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded bg-surface-container-highest text-secondary',
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('secondary'),
                     )}
                   >
                     <span className="material-symbols-outlined">dataset</span>
@@ -180,7 +206,8 @@ export function Datasets() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'font-mono text-on-surface',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {dataset.name}
@@ -191,7 +218,14 @@ export function Datasets() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-wider rounded border border-outline-variant/30 text-tertiary bg-surface-container',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.textColor('tertiary'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
                   {dataset.format ?? 'jsonl'}
@@ -201,7 +235,9 @@ export function Datasets() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mb', 4),
-                  'text-tertiary leading-relaxed line-clamp-2',
+                  cm.textColor('tertiary'),
+                  cm.lineHeight('relaxed'),
+                  cm.lineClamp(2),
                 )}
               >
                 {dataset.description ?? ''}
@@ -210,7 +246,13 @@ export function Datasets() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 4 }),
                   cm.sp('pt', 3),
-                  'border-t border-surface/5 font-mono text-[10px] text-tertiary uppercase tracking-widest',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('surface', undefined, 5),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 <span>
@@ -220,7 +262,9 @@ export function Datasets() {
                     { defaultValue: '{{count}} rows' },
                   )}
                 </span>
-                <span className="ml-auto">{dataset.updated_at?.slice(0, 10) ?? ''}</span>
+                <span className={cm.sp('ml', 'auto')}>
+                  {dataset.updated_at?.slice(0, 10) ?? ''}
+                </span>
               </div>
             </div>
           ))}

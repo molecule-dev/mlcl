@@ -54,9 +54,10 @@ const STATUS_LABEL: Record<SegmentStatus, string> = {
 }
 
 const CONFIDENCE_TONE = (c: number): string => {
-  if (c >= 90) return 'text-success'
-  if (c >= 75) return 'text-warning'
-  return 'text-tertiary'
+  const cm = getClassMap()
+  if (c >= 90) return cm.textColor('success')
+  if (c >= 75) return cm.textColor('warning')
+  return cm.textColor('tertiary')
 }
 
 /**
@@ -111,18 +112,33 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
       }
       className={cm.cn(
         cm.flex({ align: 'stretch' }),
-        'w-full border-b border-surface-container transition-colors',
+        cm.w('full'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('surface-container'),
+        cm.transition('colors'),
         active
-          ? 'bg-surface-container-highest border-l-2 border-l-primary'
-          : 'border-l-2 border-l-transparent hover:bg-surface-container-low',
-        onSelect ? 'cursor-pointer' : '',
+          ? cm.cn(
+              cm.bgColor('surface-container-highest'),
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('primary', 'left'),
+            )
+          : cm.cn(
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('transparent', 'left'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            ),
+        onSelect ? cm.cursor('pointer') : '',
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'start', justify: 'center' }),
           cm.sp('pt', 4),
-          'w-10 text-outline font-mono text-xs select-none',
+          cm.w(10),
+          cm.textColor('outline'),
+          cm.fontFamily('mono'),
+          cm.textSize('xs'),
+          cm.userSelect('none'),
         )}
       >
         {segment.number}
@@ -131,7 +147,9 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
         className={cm.cn(
           cm.flex1,
           cm.sp('p', 4),
-          'bg-source-pane font-serif-content text-on-surface min-w-0',
+          'bg-source-pane font-serif-content',
+          cm.textColor('on-surface'),
+          cm.minW(0),
         )}
       >
         {segment.source}
@@ -141,7 +159,9 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
           cm.flex1,
           cm.sp('p', 4),
           cm.accentCard({ tone: 'custom' }),
-          'bg-target-pane font-serif-content text-on-surface min-w-0',
+          'bg-target-pane font-serif-content',
+          cm.textColor('on-surface'),
+          cm.minW(0),
         )}
         style={{ ['--mol-accent' as string]: STATUS_ACCENT[segment.status] }}
       >
@@ -166,7 +186,15 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'min-h-[44px] bg-transparent border-0 focus:ring-0 focus:outline-none resize-none font-serif-content text-base placeholder:text-outline-variant',
+              cm.minH({ px: 44 }),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.resize('none'),
+              'font-serif-content',
+              cm.textSize('base'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
             )}
             rows={Math.max(1, draft.split('\n').length)}
           />
@@ -180,7 +208,16 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
             data-mol-id={`segment-status-${segment.id}`}
             className={cm.cn(
               cm.fontWeight('bold'),
-              'inline-flex items-center px-2 py-0.5 rounded text-[10px] uppercase tracking-widest bg-surface-container-low text-on-surface-variant',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('default'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -190,7 +227,11 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
             )}
           </span>
           <span
-            className={cm.cn(cm.textSize('xs'), 'font-mono', CONFIDENCE_TONE(segment.confidence))}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              CONFIDENCE_TONE(segment.confidence),
+            )}
           >
             {t(
               'segmentRow.confidence',
@@ -199,7 +240,13 @@ export function SegmentRow({ segment, active = false, onSelect, onCommit }: Segm
             )}
           </span>
           {segment.tm_match !== undefined && (
-            <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'segmentRow.tmMatch',
                 { value: segment.tm_match },

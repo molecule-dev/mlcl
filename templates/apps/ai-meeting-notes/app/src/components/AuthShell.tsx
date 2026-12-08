@@ -37,62 +37,107 @@ export function AuthShell({
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-        'relative overflow-hidden bg-background text-on-surface antialiased',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-40 -left-40 h-[28rem] w-[28rem] bg-primary/30 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('left', -40),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.bgColor('primary', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
           cm.roundedFull,
         )}
       />
       <span
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-40 -right-32 h-[26rem] w-[26rem] bg-secondary/25 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('right', -32),
+          cm.h({ rem: 26 }),
+          cm.w({ rem: 26 }),
+          cm.bgColor('secondary', 25),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
           cm.roundedFull,
         )}
       />
       <span
         aria-hidden="true"
         className={cm.cn(
-          'absolute top-1/3 right-1/4 h-72 w-72 bg-tertiary/20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', '1/3'),
+          cm.offset('right', '1/4'),
+          cm.h(72),
+          cm.w(72),
+          cm.bgColor('tertiary', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
           cm.roundedFull,
         )}
       />
 
       <header
-        className={cm.cn('relative z-10', cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 8))}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.sp('mb', 8),
+        )}
       >
         <BrandWordmark as="span" size="lg" />
       </header>
 
       <main
         className={cm.cn(
-          'relative z-10 w-full max-w-[440px] bg-surface-container-lowest ambient-shadow',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
+          cm.maxW({ px: 440 }),
+          cm.bgColor('surface-container-lowest'),
+          'ambient-shadow',
           cm.sp('px', 8),
           cm.sp('py', 10),
           cm.flex({ direction: 'col' }),
           cm.stack(6),
-          'rounded-2xl',
+          cm.cornerRadius('2xl'),
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.stack(2))}>
-          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {heading}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{subheading}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {subheading}
+          </p>
         </div>
 
         {children}
 
         {altPrompt && altLinkText && altLinkTo ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.textColor('on-surface-variant'))}
+          >
             {altPrompt}{' '}
             <Link
               to={altLinkTo}
-              className={cm.cn(cm.textPrimary, cm.fontWeight('semibold'), 'hover:underline')}
+              className={cm.cn(
+                cm.textPrimary,
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {altLinkText}
             </Link>
@@ -102,11 +147,12 @@ export function AuthShell({
 
       <footer
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 8),
           cm.textSize('xs'),
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(

@@ -41,16 +41,25 @@ export function RevenueHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[300px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 300 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/75',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 75),
           )}
         >
           {t('revenueHeroCard.title', {}, { defaultValue: 'Total Outstanding' })}
@@ -60,7 +69,12 @@ export function RevenueHeroCard({
           style={{ flexWrap: 'wrap' }}
         >
           <span
-            className={cm.cn('text-5xl min-[480px]:text-6xl font-extrabold tracking-tighter')}
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.when({ from: { px: 480 } }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {formatCurrency(outstandingCents)}
@@ -73,7 +87,8 @@ export function RevenueHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
@@ -92,7 +107,10 @@ export function RevenueHeroCard({
             <div
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-white/60 font-bold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 60),
+                cm.fontWeight('bold'),
               )}
             >
               {t('revenueHeroCard.collected', {}, { defaultValue: 'Collected this month' })}
@@ -108,7 +126,10 @@ export function RevenueHeroCard({
             <div
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-white/60 font-bold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 60),
+                cm.fontWeight('bold'),
               )}
             >
               {t('revenueHeroCard.invoicesOpen', {}, { defaultValue: 'Invoices open' })}
@@ -123,7 +144,15 @@ export function RevenueHeroCard({
         </div>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(20), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(20),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"

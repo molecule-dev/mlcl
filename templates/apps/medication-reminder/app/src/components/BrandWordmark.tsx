@@ -39,14 +39,19 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tileSize = size === 'sm' ? 'h-6 w-6' : size === 'lg' ? 'h-9 w-9' : 'h-8 w-8'
-  const glyphSize = size === 'sm' ? 'text-sm' : 'text-base'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.h(6), cm.w(6))
+      : size === 'lg'
+        ? cm.cn(cm.h(9), cm.w(9))
+        : cm.cn(cm.h(8), cm.w(8))
+  const glyphSize = size === 'sm' ? cm.textSize('sm') : cm.textSize('base')
   const textSize =
     size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -54,8 +59,16 @@ export function BrandWordmark({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
           tileSize,
-          'shrink-0 shadow-sm',
-          invert ? 'bg-surface text-primary border border-outline-variant' : 'text-on-primary',
+          cm.flexShrink(0),
+          cm.shadow('sm'),
+          invert
+            ? cm.cn(
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+              )
+            : cm.textColor('on-primary'),
         )}
         style={
           invert
@@ -74,9 +87,12 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          'font-extrabold tracking-tight leading-none truncate',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          invert ? 'text-surface' : 'text-on-surface',
+          invert ? cm.textColor('surface') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -86,7 +102,8 @@ export function BrandWordmark({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant leading-none',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('none'),
           )}
         >
           {t('brand.tagline', {}, { defaultValue: 'Every dose, on time' })}
@@ -96,7 +113,11 @@ export function BrandWordmark({
   )
   if (footer || as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('shrink-0 rounded')} aria-label={APP_NAME}>
+    <Link
+      to="/"
+      className={cm.cn(cm.flexShrink(0), cm.cornerRadius('default'))}
+      aria-label={APP_NAME}
+    >
       {mark}
     </Link>
   )

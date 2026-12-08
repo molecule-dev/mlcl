@@ -20,22 +20,58 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
       className={cm.cn(
         // Desktop pro tool — hidden below md so a 320px panel never covers a
         // phone-width viewport.
-        'hidden md:flex flex-col',
-        'fixed right-0 top-[48px] h-[calc(100vh-48px)] w-80 bg-surface-container-high/90 backdrop-blur-2xl border-l border-outline-variant/15 z-40 shadow-[-8px_0_32px_rgba(0,0,0,0.3)]',
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
+        cm.flexDirection('col'),
+        cm.position('fixed'),
+        cm.offset('right', 0),
+        cm.offset('top', { px: 48 }),
+        cm.h('[calc(100vh-48px)]'),
+        cm.w(80),
+        cm.bgColor('surface-container-high', 90),
+        cm.backdropBlur('2xl'),
+        cm.borderWidth(undefined, 'left'),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.zIndex(40),
+        cm.shadow({ x: -8, y: 0, blur: 32, color: { rgb: [0, 0, 0], alpha: 0.3 } }),
       )}
     >
       {/* Context Tabs */}
       <div
         className={cm.cn(
           cm.flex({}),
-          'border-b border-outline-variant/15 overflow-x-auto no-scrollbar',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.overflow('auto', 'x'),
+          'no-scrollbar',
         )}
       >
         <button
           role="tab"
           aria-selected={activeTab === 'inspector'}
           onClick={() => setActiveTab('inspector')}
-          className={`px-4 py-3 text-xs font-label uppercase tracking-widest whitespace-nowrap transition-colors ${activeTab === 'inspector' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
+          className={[
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.textSize('xs'),
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.whiteSpace('nowrap'),
+            cm.transition('colors'),
+            activeTab === 'inspector'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                  cm.bgColor('primary', 5),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('white', 5),
+                ),
+          ].join(' ')}
         >
           {t('inspectorPanel.tabInspector', {}, { defaultValue: 'Inspector' })}
         </button>
@@ -43,7 +79,28 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
           role="tab"
           aria-selected={activeTab === 'hierarchy'}
           onClick={() => setActiveTab('hierarchy')}
-          className={`px-4 py-3 text-xs font-label uppercase tracking-widest whitespace-nowrap transition-colors ${activeTab === 'hierarchy' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
+          className={[
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.textSize('xs'),
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.whiteSpace('nowrap'),
+            cm.transition('colors'),
+            activeTab === 'hierarchy'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                  cm.bgColor('primary', 5),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('white', 5),
+                ),
+          ].join(' ')}
         >
           {t('inspectorPanel.tabHierarchy', {}, { defaultValue: 'Hierarchy' })}
         </button>
@@ -51,7 +108,28 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
           role="tab"
           aria-selected={activeTab === 'materials'}
           onClick={() => setActiveTab('materials')}
-          className={`px-4 py-3 text-xs font-label uppercase tracking-widest whitespace-nowrap transition-colors ${activeTab === 'materials' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
+          className={[
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.textSize('xs'),
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.whiteSpace('nowrap'),
+            cm.transition('colors'),
+            activeTab === 'materials'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                  cm.bgColor('primary', 5),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('white', 5),
+                ),
+          ].join(' ')}
         >
           {t('inspectorPanel.tabMaterials', {}, { defaultValue: 'Materials' })}
         </button>
@@ -60,18 +138,38 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
       <div
         className={cm.cn(
           cm.sp('p', 5),
-          'border-b border-outline-variant/15 bg-surface-container-highest/30',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-highest', 30),
         )}
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 1))}>
-          <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {modelName ?? 'Dragon-Head_Mesh'}
           </h2>
-          <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 18 }),
+            )}
+          >
             info
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-label')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('label'),
+          )}
+        >
           {t(
             'inspectorPanel.objectId',
             { id: modelId ?? '#8A4B-992C' },
@@ -80,11 +178,23 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
         </p>
       </div>
       {/* Scrollable Properties */}
-      <div className={cm.cn(cm.flex1, cm.sp('p', 4), 'overflow-y-auto space-y-4 custom-scrollbar')}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.sp('p', 4),
+          cm.overflow('auto', 'y'),
+          cm.spaceBetween(4, 'vertical'),
+          'custom-scrollbar',
+        )}
+      >
         {/* Transform Section */}
         <div
           className={cm.cn(
-            'rounded-lg bg-surface-container/50 border border-outline-variant/10 overflow-hidden',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container', 50),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.overflow('hidden'),
           )}
         >
           <button
@@ -96,41 +206,83 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
               cm.flex({ justify: 'between', align: 'center' }),
               cm.w('full'),
               cm.cursorPointer,
-              'py-2.5 bg-surface-container hover:bg-surface-bright/30 border-b border-outline-variant/10',
+              cm.sp('py', 2.5),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-bright', 30),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('inspectorPanel.transformSection', {}, { defaultValue: 'Transform' })}
             </span>
-            <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {transformOpen ? 'expand_less' : 'expand_more'}
             </span>
           </button>
-          <div className={transformOpen ? 'p-3 space-y-2' : 'hidden'}>
+          <div
+            className={
+              transformOpen
+                ? cm.cn(cm.sp('p', 3), cm.spaceBetween(2, 'vertical'))
+                : cm.display('hidden')
+            }
+          >
             {/* Position */}
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'group')}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant w-1/3')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.w('1/3'),
+                )}
+              >
                 {t('inspectorPanel.position', {}, { defaultValue: 'Position' })}
               </span>
-              <div className={cm.cn(cm.flex({ gap: 1 }), 'w-2/3')}>
+              <div className={cm.cn(cm.flex({ gap: 1 }), cm.w('2/3'))}>
                 <div
                   className={cm.cn(
                     cm.flex1,
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'bg-surface-container-lowest border border-outline-variant/20 rounded group-focus-within:border-primary/50 transition-colors',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('default'),
+                    cm.when({ group: 'focus-within' }).borderColor('primary', undefined, 50),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className="text-[9px] text-error font-label">X</span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'font-label tabular-nums text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize({ px: 9 }),
+                      cm.textColor('error'),
+                      cm.fontFamily('label'),
+                    )}
+                  >
+                    X
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('label'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     0.00
                   </span>
@@ -141,12 +293,28 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'bg-surface-container-lowest border border-outline-variant/20 rounded',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('default'),
                   )}
                 >
-                  <span className="text-[9px] text-primary font-label">Y</span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'font-label tabular-nums text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize({ px: 9 }),
+                      cm.textColor('primary'),
+                      cm.fontFamily('label'),
+                    )}
+                  >
+                    Y
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('label'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     12.4
                   </span>
@@ -157,12 +325,28 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'bg-surface-container-lowest border border-outline-variant/20 rounded',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('default'),
                   )}
                 >
-                  <span className="text-[9px] text-tertiary font-label">Z</span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'font-label tabular-nums text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize({ px: 9 }),
+                      cm.textColor('tertiary'),
+                      cm.fontFamily('label'),
+                    )}
+                  >
+                    Z
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('label'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     -4.2
                   </span>
@@ -171,24 +355,36 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
             </div>
             {/* Rotation */}
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'group')}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant w-1/3')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.w('1/3'),
+                )}
+              >
                 {t('inspectorPanel.rotation', {}, { defaultValue: 'Rotation' })}
               </span>
-              <div className={cm.cn(cm.flex({ gap: 1 }), 'w-2/3')}>
+              <div className={cm.cn(cm.flex({ gap: 1 }), cm.w('2/3'))}>
                 <div
                   className={cm.cn(
                     cm.flex1,
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'bg-surface-container-lowest border border-outline-variant/20 rounded',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('default'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.textCenter,
-                      'font-label tabular-nums text-on-surface w-full',
+                      cm.fontFamily('label'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                      cm.w('full'),
                     )}
                   >
                     90.0
@@ -200,14 +396,20 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'bg-surface-container-lowest border border-outline-variant/20 rounded',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('default'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.textCenter,
-                      'font-label tabular-nums text-on-surface w-full',
+                      cm.fontFamily('label'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                      cm.w('full'),
                     )}
                   >
                     0.0
@@ -219,14 +421,20 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'bg-surface-container-lowest border border-outline-variant/20 rounded',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('default'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.textCenter,
-                      'font-label tabular-nums text-on-surface w-full',
+                      cm.fontFamily('label'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                      cm.w('full'),
                     )}
                   >
                     0.0
@@ -239,7 +447,11 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
         {/* Material Section */}
         <div
           className={cm.cn(
-            'rounded-lg bg-surface-container/50 border border-outline-variant/10 overflow-hidden',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container', 50),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.overflow('hidden'),
           )}
         >
           <button
@@ -251,30 +463,52 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
               cm.flex({ justify: 'between', align: 'center' }),
               cm.w('full'),
               cm.cursorPointer,
-              'py-2.5 bg-surface-container hover:bg-surface-bright/30 border-b border-outline-variant/10',
+              cm.sp('py', 2.5),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-bright', 30),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('inspectorPanel.materialSection', {}, { defaultValue: 'Material' })}
             </span>
-            <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {materialOpen ? 'expand_less' : 'expand_more'}
             </span>
           </button>
-          <div className={materialOpen ? 'p-3 space-y-3' : 'hidden'}>
+          <div
+            className={
+              materialOpen
+                ? cm.cn(cm.sp('p', 3), cm.spaceBetween(3, 'vertical'))
+                : cm.display('hidden')
+            }
+          >
             {/* Intentionally hidden to show collapsed state, but code structured for it */}
           </div>
         </div>
         {/* Rendering Section */}
         <div
           className={cm.cn(
-            'rounded-lg bg-surface-container/50 border border-outline-variant/10 overflow-hidden',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container', 50),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.overflow('hidden'),
           )}
         >
           <button
@@ -286,25 +520,43 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
               cm.flex({ justify: 'between', align: 'center' }),
               cm.w('full'),
               cm.cursorPointer,
-              'py-2.5 bg-surface-container hover:bg-surface-bright/30 border-b border-outline-variant/10',
+              cm.sp('py', 2.5),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-bright', 30),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('inspectorPanel.renderingSection', {}, { defaultValue: 'Rendering' })}
             </span>
-            <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {renderingOpen ? 'expand_less' : 'expand_more'}
             </span>
           </button>
-          <div className={renderingOpen ? 'p-3 space-y-3' : 'hidden'}>
+          <div
+            className={
+              renderingOpen
+                ? cm.cn(cm.sp('p', 3), cm.spaceBetween(3, 'vertical'))
+                : cm.display('hidden')
+            }
+          >
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.h(8))}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('inspectorPanel.castShadows', {}, { defaultValue: 'Cast Shadows' })}
               </span>
               <Switch
@@ -316,7 +568,7 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
               />
             </div>
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.h(8))}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('inspectorPanel.receiveShadows', {}, { defaultValue: 'Receive Shadows' })}
               </span>
               <Switch
@@ -337,7 +589,9 @@ function InspectorPanel({ modelName, modelId }: { modelName?: string; modelId?: 
       <div
         className={cm.cn(
           cm.sp('p', 4),
-          'border-t border-outline-variant/15 bg-surface-container-highest',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-highest'),
         )}
       />
     </aside>

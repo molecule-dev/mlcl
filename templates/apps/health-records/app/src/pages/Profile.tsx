@@ -231,11 +231,20 @@ export function Profile() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('profile.eyebrow', {}, { defaultValue: 'Patient profile' })}
           </p>
           {editing ? (
-            <div className={cm.cn('space-y-2 max-w-md')}>
+            <div className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.maxW('md'))}>
               <input
                 type="text"
                 value={draft?.name ?? ''}
@@ -243,7 +252,14 @@ export function Profile() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1 w-full',
+                  cm.letterSpacing('tight'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.w('full'),
                 )}
                 data-mol-id="profile-name-input"
                 aria-label={t('profile.nameLabel', {}, { defaultValue: 'Full name' })}
@@ -255,7 +271,16 @@ export function Profile() {
                 placeholder="you@example.com"
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
                 )}
                 data-mol-id="profile-email-input"
                 aria-label={t('profile.emailLabel', {}, { defaultValue: 'Email address' })}
@@ -263,14 +288,24 @@ export function Profile() {
             </div>
           ) : (
             <h1
-              className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
               data-mol-id="profile-name"
             >
               {view.name || t('profile.unnamed', {}, { defaultValue: 'Your patient profile' })}
             </h1>
           )}
           {!editing && (
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {view.email}
               {view.profile.pronouns ? ` · ${view.profile.pronouns}` : ''}
               {view.profile.dateOfBirth
@@ -295,7 +330,16 @@ export function Profile() {
                 disabled={saving}
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container disabled:opacity-50',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-mol-id="profile-cancel"
               >
@@ -307,7 +351,17 @@ export function Profile() {
                 disabled={saving || !draft}
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-primary text-on-primary shadow-sm hover:shadow-md disabled:opacity-50',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-mol-id="profile-save"
               >
@@ -322,7 +376,16 @@ export function Profile() {
               onClick={startEditing}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-primary text-on-primary shadow-sm hover:shadow-md',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
               )}
               data-mol-id="profile-edit"
             >
@@ -335,7 +398,12 @@ export function Profile() {
       {error && (
         <p
           role="alert"
-          className={cm.cn(cm.sp('mb', 4), 'text-error font-bold text-sm')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+          )}
           data-mol-id="profile-error"
         >
           {error}
@@ -346,7 +414,10 @@ export function Profile() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-clinical-normal font-bold uppercase tracking-widest',
+            cm.textColor('clinical-normal'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           data-mol-id="profile-saved"
         >
@@ -358,14 +429,23 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
           cm.sp('mb', 6),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('profile.demographics', {}, { defaultValue: 'Demographics & insurance' })}
         </h2>
-        <dl className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3')}>
+        <dl
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(3),
+          )}
+        >
           {editing ? (
             <>
               {(
@@ -385,7 +465,11 @@ export function Profile() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'block uppercase tracking-widest text-on-surface-variant mb-1',
+                      cm.display('block'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mb', 1),
                     )}
                   >
                     {t(tk, {}, { defaultValue: label })}
@@ -400,7 +484,15 @@ export function Profile() {
                     data-mol-id={`profile-input-${key as string}`}
                     className={cm.cn(
                       cm.sp('p', 2),
-                      'w-full bg-surface-container-low border border-outline-variant rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/40',
+                      cm.w('full'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 40),
                     )}
                   />
                 </div>
@@ -415,7 +507,9 @@ export function Profile() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(tk, {}, { defaultValue: label })}
@@ -438,7 +532,9 @@ export function Profile() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.accentCard({ tone: 'custom' }),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
           cm.sp('mb', 6),
         )}
         style={{ ['--mol-accent' as string]: 'var(--color-clinical-abnormal)' }}
@@ -456,7 +552,11 @@ export function Profile() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'ml-auto text-on-surface-variant uppercase tracking-wider font-bold',
+              cm.sp('ml', 'auto'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontWeight('bold'),
             )}
           >
             {t(
@@ -467,12 +567,12 @@ export function Profile() {
           </span>
         </div>
         {allergies.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('profile.noAllergies', {}, { defaultValue: 'No allergies recorded.' })}
           </p>
         ) : (
           <ul
-            className={cm.cn('divide-y divide-outline-variant/20')}
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}
             data-mol-id="profile-allergies"
           >
             {allergies.map((a) => (
@@ -488,7 +588,7 @@ export function Profile() {
                     {a.allergen ?? a.substance ?? '—'}
                   </p>
                   {a.reaction && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {a.reaction}
                     </p>
                   )}
@@ -496,7 +596,14 @@ export function Profile() {
                 {a.severity && (
                   <span
                     className={cm.cn(
-                      'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-white',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white'),
                     )}
                     style={{
                       backgroundColor:
@@ -516,7 +623,9 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
           cm.sp('mb', 6),
         )}
       >
@@ -527,7 +636,11 @@ export function Profile() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'ml-auto text-on-surface-variant uppercase tracking-wider font-bold',
+              cm.sp('ml', 'auto'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontWeight('bold'),
             )}
           >
             {t(
@@ -538,12 +651,12 @@ export function Profile() {
           </span>
         </div>
         {conditions.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('profile.noConditions', {}, { defaultValue: 'No conditions recorded.' })}
           </p>
         ) : (
           <ul
-            className={cm.cn('divide-y divide-outline-variant/20')}
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}
             data-mol-id="profile-conditions"
           >
             {conditions.map((c) => (
@@ -557,7 +670,7 @@ export function Profile() {
                 <div>
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{c.name}</p>
                   {c.onset_date && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'profile.onset',
                         { year: new Date(c.onset_date).getFullYear() },
@@ -569,7 +682,15 @@ export function Profile() {
                 {c.status && (
                   <span
                     className={cm.cn(
-                      'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-success-container text-on-success-container',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('success-container'),
+                      cm.textColor('on-success-container'),
                     )}
                   >
                     {t(`conditions.status.${c.status}`, {}, { defaultValue: c.status })}
@@ -583,7 +704,12 @@ export function Profile() {
 
       {/* Emergency contacts */}
       <section
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -595,7 +721,15 @@ export function Profile() {
               onClick={addEmergency}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'ml-auto px-3 py-1 text-[10px] uppercase tracking-widest rounded-full bg-primary text-on-primary',
+                cm.sp('ml', 'auto'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
               )}
               data-mol-id="profile-add-emergency"
             >
@@ -604,13 +738,24 @@ export function Profile() {
           )}
         </div>
         {editing ? (
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {(draft?.emergency_contacts ?? []).map((contact, idx) => (
               <li
                 key={idx}
-                className={cm.cn(cm.sp('p', 3), 'rounded-lg border border-outline-variant/40')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                )}
               >
-                <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 sm:grid-cols-2')}>
+                <div
+                  className={cm.cn(
+                    cm.grid({ gap: 'sm' }),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                  )}
+                >
                   <input
                     type="text"
                     placeholder={t('profile.ecName', {}, { defaultValue: 'Full name *' })}
@@ -618,7 +763,11 @@ export function Profile() {
                     onChange={(e) => setEmergency(idx, 'name', e.target.value)}
                     className={cm.cn(
                       cm.sp('p', 2),
-                      'bg-surface-container-low border border-outline-variant rounded-md text-sm',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
                     )}
                     data-mol-id={`emergency-name-${idx}`}
                   />
@@ -629,7 +778,11 @@ export function Profile() {
                     onChange={(e) => setEmergency(idx, 'relation', e.target.value)}
                     className={cm.cn(
                       cm.sp('p', 2),
-                      'bg-surface-container-low border border-outline-variant rounded-md text-sm',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
                     )}
                   />
                   <input
@@ -639,7 +792,11 @@ export function Profile() {
                     onChange={(e) => setEmergency(idx, 'phone', e.target.value)}
                     className={cm.cn(
                       cm.sp('p', 2),
-                      'bg-surface-container-low border border-outline-variant rounded-md text-sm',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
                     )}
                   />
                   <input
@@ -649,7 +806,11 @@ export function Profile() {
                     onChange={(e) => setEmergency(idx, 'email', e.target.value)}
                     className={cm.cn(
                       cm.sp('p', 2),
-                      'bg-surface-container-low border border-outline-variant rounded-md text-sm',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
                     )}
                   />
                 </div>
@@ -659,7 +820,11 @@ export function Profile() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'mt-2 text-error uppercase tracking-widest hover:underline',
+                    cm.sp('mt', 2),
+                    cm.textColor('error'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                   data-mol-id={`emergency-remove-${idx}`}
                 >
@@ -668,7 +833,7 @@ export function Profile() {
               </li>
             ))}
             {(draft?.emergency_contacts.length ?? 0) === 0 && (
-              <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.noEmergency',
                   {},
@@ -678,7 +843,7 @@ export function Profile() {
             )}
           </ul>
         ) : view.emergency_contacts.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.noEmergency',
               {},
@@ -687,7 +852,7 @@ export function Profile() {
           </p>
         ) : (
           <ul
-            className={cm.cn('divide-y divide-outline-variant/20')}
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}
             data-mol-id="profile-emergency-contacts"
           >
             {view.emergency_contacts.map((e, idx) => (
@@ -705,7 +870,9 @@ export function Profile() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'text-on-surface-variant uppercase tracking-wider',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                       )}
                     >
                       {e.relation}
@@ -717,7 +884,7 @@ export function Profile() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'tabular-nums',
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                       )}
                       style={{ fontFamily: 'var(--mol-font-mono)' }}
@@ -726,7 +893,9 @@ export function Profile() {
                     </p>
                   )}
                   {e.email && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{e.email}</p>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      {e.email}
+                    </p>
                   )}
                 </div>
               </li>
@@ -741,7 +910,8 @@ export function Profile() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('profile.editLink', {}, { defaultValue: 'Notification preferences and security →' })}

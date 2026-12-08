@@ -22,7 +22,12 @@ export function NotFound() {
         )}
       >
         <p
-          className={cm.cn('font-extrabold tracking-tighter leading-none select-none')}
+          className={cm.cn(
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight('none'),
+            cm.userSelect('none'),
+          )}
           style={{
             fontSize: '6rem',
             color: 'var(--color-primary)',
@@ -35,7 +40,14 @@ export function NotFound() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('notFound.heading', {}, { defaultValue: 'Page not found' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed max-w-sm')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.maxW('sm'),
+          )}
+        >
           {t(
             'notFound.body',
             {},
@@ -55,7 +67,11 @@ export function NotFound() {
             cm.sp('py', 4),
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
           )}
           style={{
             background:
@@ -72,7 +88,11 @@ export function NotFound() {
             cm.textSize('base'),
             cm.fontWeight('bold'),
             cm.textCenter,
-            'rounded-xl border border-outline hover:bg-surface-container-low transition-colors',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('notFound.backToLanding', {}, { defaultValue: 'Return to homepage' })}

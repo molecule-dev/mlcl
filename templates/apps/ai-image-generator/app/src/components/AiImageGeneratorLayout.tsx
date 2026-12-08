@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Outlet } from 'react-router'
 
+import { getClassMap } from '@molecule/app-ui'
 import { ResponsiveAppShell } from '@molecule/app-ui-react'
 
 import { useAiImageGeneratorNav } from './AiImageGeneratorSidebar.js'
@@ -19,16 +20,20 @@ export interface AiImageGeneratorLayoutProps {
  * drawer auto-closes on navigation, Escape and backdrop tap inside the shell.
  */
 export function AiImageGeneratorLayout({ children }: AiImageGeneratorLayoutProps) {
+  const cm = getClassMap()
   const { nav, footer } = useAiImageGeneratorNav()
 
   return (
-    <ResponsiveAppShell sidebarWidth="lg" className="bg-surface text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="lg"
+      className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.antialiased)}
+    >
       <ResponsiveAppShell.TopBar mobileOnly brand={<BrandLogo showTagline={false} />} />
-      <ResponsiveAppShell.Sidebar className="bg-surface-container-low" footer={footer}>
+      <ResponsiveAppShell.Sidebar className={cm.bgColor('surface-container-low')} footer={footer}>
         {nav}
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer
-        className="bg-surface-container-low shadow-2xl"
+        className={cm.cn(cm.bgColor('surface-container-low'), cm.shadow('2xl'))}
         header={<BrandLogo showTagline={false} />}
         footer={footer}
       >

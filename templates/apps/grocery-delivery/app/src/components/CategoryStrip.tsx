@@ -25,7 +25,15 @@ export function CategoryStrip({ categories, activeKey, onSelect }: CategoryStrip
   return (
     <nav
       aria-label={t('categoryStrip.navLabel', {}, { defaultValue: 'Filter by category' })}
-      className={cm.cn('flex items-center gap-3 overflow-x-auto pb-2 -mx-2 px-2')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(3),
+        cm.overflow('auto', 'x'),
+        cm.sp('pb', 2),
+        cm.sp('mx', -2),
+        cm.sp('px', 2),
+      )}
       style={{ scrollbarWidth: 'thin' }}
     >
       {categories.map((c) => {
@@ -37,13 +45,35 @@ export function CategoryStrip({ categories, activeKey, onSelect }: CategoryStrip
             onClick={() => onSelect(c.key)}
             aria-pressed={active}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all shrink-0',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.whiteSpace('nowrap'),
+              cm.transition('all'),
+              cm.flexShrink(0),
               active
-                ? 'bg-primary text-on-primary shadow-md shadow-primary/30'
-                : 'bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               {c.icon}
             </span>
             {c.label}

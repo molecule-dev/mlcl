@@ -8,11 +8,14 @@ function GoalsEmptyStateCta({ onAddGoal }: { onAddGoal?: () => void }) {
       className={cm.cn(
         cm.sp('p', 12),
         cm.textCenter,
-        'bg-surface-container-low rounded-3xl relative overflow-hidden',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('3xl'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="empty-state-cta"
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div
           className={cm.cn(
             cm.w(20),
@@ -21,11 +24,12 @@ function GoalsEmptyStateCta({ onAddGoal }: { onAddGoal?: () => void }) {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.mxAuto,
             cm.sp('mb', 6),
-            'bg-surface shadow-sm',
+            cm.bgColor('surface'),
+            cm.shadow('sm'),
           )}
         >
           <span
-            className={cm.cn(cm.textSize('4xl'), 'material-symbols-outlined text-success')}
+            className={cm.cn(cm.textSize('4xl'), cm.iconGlyphFont, cm.textColor('success'))}
             data-icon="target"
           >
             ads_click
@@ -36,12 +40,19 @@ function GoalsEmptyStateCta({ onAddGoal }: { onAddGoal?: () => void }) {
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('goalsEmptyStateCta.heading', {}, { defaultValue: 'Set your first financial goal' })}
         </h3>
-        <p className={cm.cn(cm.maxW('sm'), cm.mxAuto, cm.sp('mb', 8), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.maxW('sm'),
+            cm.mxAuto,
+            cm.sp('mb', 8),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'goalsEmptyStateCta.description',
             {},
@@ -56,7 +67,16 @@ function GoalsEmptyStateCta({ onAddGoal }: { onAddGoal?: () => void }) {
             cm.fontWeight('bold'),
             cm.sp('px', 8),
             cm.sp('py', 3),
-            'bg-surface text-success rounded-xl border border-emerald-100 hover:bg-success-light transition-colors inline-flex items-center gap-2',
+            cm.bgColor('surface'),
+            cm.textColor('success'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('emerald-100'),
+            cm.when({ on: 'hover' }).bgColor('success-light'),
+            cm.transition('colors'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
           onClick={onAddGoal}
         >
@@ -73,7 +93,11 @@ function GoalsEmptyStateCta({ onAddGoal }: { onAddGoal?: () => void }) {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -bottom-20 -right-20 bg-success-light/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('bottom', -20),
+          cm.offset('right', -20),
+          cm.bgColor('success-light', 30),
+          cm.blur('3xl'),
         )}
       ></div>
       <div
@@ -81,7 +105,11 @@ function GoalsEmptyStateCta({ onAddGoal }: { onAddGoal?: () => void }) {
           cm.w(60),
           cm.h(60),
           cm.roundedFull,
-          'absolute -top-20 -left-20 bg-secondary-fixed/20 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('top', -20),
+          cm.offset('left', -20),
+          cm.bgColor('secondary-fixed', 20),
+          cm.blur('3xl'),
         )}
       ></div>
     </section>

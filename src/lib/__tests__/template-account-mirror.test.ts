@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
+import type * as AppUi from '@molecule/app-ui'
 
 const fixture = vi.hoisted(() => ({
   user: {
@@ -24,13 +25,11 @@ vi.mock('@molecule/app-react', async (original) => ({
   useTranslation: () => ({ t: fixture.translate }),
 }))
 vi.mock('react-router', () => ({ useNavigate: () => () => {} }))
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () =>
-    new Proxy(
-      { cn: (...values: string[]) => values.join(' ') },
-      { get: (target, key) => (key in target ? target[key as 'cn'] : () => '') },
-    ),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-ui-react', () => ({ LanguagePicker: () => null, ThemeToggle: () => null }))
 vi.mock('@molecule/app-settings-panel-react/notifications', () => ({
   NotificationsSection: () => null,

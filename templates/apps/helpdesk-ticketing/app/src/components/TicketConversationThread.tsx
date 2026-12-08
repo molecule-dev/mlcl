@@ -32,7 +32,9 @@ function TicketConversationThread({ replies }: { replies: Reply[] }) {
   const cm = getClassMap()
   if (!replies.length) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textSize('sm'), 'text-outline')}>
+      <div
+        className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textSize('sm'), cm.textColor('outline'))}
+      >
         {t(
           'ticketConversationThread.empty',
           {},
@@ -53,7 +55,9 @@ function TicketConversationThread({ replies }: { replies: Reply[] }) {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('medium'),
-                'bg-surface-container-highest/50 text-[11px] text-on-surface-variant',
+                cm.bgColor('surface-container-highest', 50),
+                cm.textSize({ px: 11 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
@@ -63,7 +67,7 @@ function TicketConversationThread({ replies }: { replies: Reply[] }) {
                 lock
               </span>
               <span>{reply.body}</span>
-              <span className={cm.cn('text-outline')}>
+              <span className={cm.cn(cm.textColor('outline'))}>
                 {t(
                   'ticketConversationThread.internalNoteDate',
                   { date: fmtDate(reply.created_at) },
@@ -83,7 +87,8 @@ function TicketConversationThread({ replies }: { replies: Reply[] }) {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'bg-primary-fixed text-on-surface',
+                cm.bgColor('primary-fixed'),
+                cm.textColor('on-surface'),
               )}
             >
               {reply.author_name
@@ -93,11 +98,15 @@ function TicketConversationThread({ replies }: { replies: Reply[] }) {
             <div className={cm.cn(cm.flex1, cm.stack(2))}>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <span
-                  className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {reply.author_name ?? t('settings.unknown', {}, { defaultValue: 'Unknown' })}
                 </span>
-                <span className={cm.cn('text-[11px] text-outline')}>
+                <span className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('outline'))}>
                   {t(
                     'ticketConversationThread.messageDate',
                     { date: fmtDate(reply.created_at) },
@@ -109,7 +118,11 @@ function TicketConversationThread({ replies }: { replies: Reply[] }) {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.textSize('sm'),
-                  'bg-surface-container-low rounded-2xl rounded-tl-none leading-relaxed text-on-surface-variant',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('2xl'),
+                  cm.cornerRadius('none', 'top-left'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {reply.body}

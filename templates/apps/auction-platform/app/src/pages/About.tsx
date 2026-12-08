@@ -10,10 +10,23 @@ export function About() {
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <nav
         className={cm.cn(
-          'sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div
@@ -33,7 +46,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('about.browseLink', {}, { defaultValue: 'Browse auctions →' })}
@@ -46,17 +60,31 @@ export function About() {
         className={cm.cn(cm.maxW('3xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.stack(8))}
       >
         <header className={cm.stack(3)}>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('about.eyebrow', {}, { defaultValue: 'About us' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'about.title',
               { app: APP_NAME },
               { defaultValue: `Where collectors meet conviction.` },
             )}
           </h1>
-          <p className={cm.cn('text-lg text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.lede',
               { app: APP_NAME },
@@ -68,10 +96,18 @@ export function About() {
         </header>
 
         <section className={cm.stack(4)}>
-          <h2 className={cm.cn('text-2xl font-bold tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('about.whyHeading', {}, { defaultValue: 'Why we built this' })}
           </h2>
-          <p className={cm.cn('text-base text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'common.howItWorks',
               { app: APP_NAME },
@@ -83,12 +119,18 @@ export function About() {
         </section>
 
         <section className={cm.stack(4)}>
-          <h2 className={cm.cn('text-2xl font-bold tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('about.howHeading', {}, { defaultValue: 'How it works' })}
           </h2>
           <ol
             className={cm.cn(
-              'list-decimal list-inside space-y-3 text-on-surface-variant leading-relaxed',
+              cm.listStyle('decimal'),
+              cm.listStyle('inside'),
+              cm.spaceBetween(3, 'vertical'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             <li>
@@ -125,10 +167,18 @@ export function About() {
         </section>
 
         <section className={cm.stack(3)}>
-          <h2 className={cm.cn('text-2xl font-bold tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('about.contactHeading', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn('text-base text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'about.contactBody',
               {},
@@ -144,7 +194,12 @@ export function About() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-full text-sm font-semibold border border-outline-variant hover:bg-surface-container-low',
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
               {t('about.helpLink', {}, { defaultValue: 'Help centre' })}
@@ -154,7 +209,10 @@ export function About() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-full text-sm font-semibold text-white',
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('white'),
               )}
               style={{
                 background:

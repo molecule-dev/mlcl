@@ -200,7 +200,7 @@ export function Editor() {
   if (loading) {
     return (
       <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8))}>
-        <p className={cm.cn('text-sm', cm.textMuted)}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('editor.loading', {}, { defaultValue: 'Loading project…' })}
         </p>
       </div>
@@ -209,19 +209,26 @@ export function Editor() {
 
   if (!project) {
     return (
-      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), 'space-y-4')}>
+      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.spaceBetween(4, 'vertical'))}>
         <Link
           to="/projects"
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('editor.backLink', {}, { defaultValue: 'All projects' })}
         </Link>
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('editor.notFound', {}, { defaultValue: 'Project not found.' })}
         </p>
       </div>
@@ -234,29 +241,56 @@ export function Editor() {
       : (project.duration ?? project.duration_seconds ?? 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), 'space-y-6')}>
-      <header className={cm.cn('flex items-center gap-4 flex-wrap')}>
+    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.spaceBetween(6, 'vertical'))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <Link
           to="/projects"
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant hover:text-on-surface flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('editor.backLink', {}, { defaultValue: 'All projects' })}
         </Link>
         <h1
           className={cm.cn(
-            'text-2xl font-extrabold tracking-tight text-on-surface flex-1 min-w-0 truncate',
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.textTruncate,
           )}
         >
           {project.name}
         </h1>
         <div
           className={cm.cn(
-            'flex items-center gap-3 text-[12px] font-mono tabular-nums text-on-surface-variant',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.textSize({ px: 12 }),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{project.bpm} BPM</span>
@@ -273,10 +307,22 @@ export function Editor() {
         <Link
           to={`/projects/${project.id}/mix`}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-sm font-semibold hover:bg-surface-container transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             tune
           </span>
           {t('editor.openMixer', {}, { defaultValue: 'Open mixer' })}
@@ -285,7 +331,15 @@ export function Editor() {
 
       <div
         className={cm.cn(
-          'flex items-center gap-2 flex-wrap p-2 bg-surface-container-lowest rounded-xl border border-outline-variant',
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.flexWrap('wrap'),
+          cm.sp('p', 2),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
         )}
       >
         {TOOLS.map((toolItem) => (
@@ -295,13 +349,25 @@ export function Editor() {
             onClick={() => setTool(toolItem.key)}
             aria-pressed={tool === toolItem.key}
             className={cm.cn(
-              'flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.textSize('xs'),
+              cm.fontWeight('semibold'),
+              cm.transition('colors'),
               tool === toolItem.key
-                ? 'bg-primary text-on-primary'
-                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               {toolItem.icon}
             </span>
             {t(`editor.tool.${toolItem.key}`, {}, { defaultValue: toolItem.defaultLabel })}
@@ -313,7 +379,12 @@ export function Editor() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
@@ -323,16 +394,33 @@ export function Editor() {
       {tracks.length === 0 ? (
         <div
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             graphic_eq
           </span>
-          <p className={cm.cn('text-sm font-semibold text-on-surface-variant mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 3),
+            )}
+          >
             {t(
               'editor.emptyTracks',
               {},
@@ -344,17 +432,45 @@ export function Editor() {
         <TrackLane tracks={tracks} totalBeats={32} selectedId={selectedId ?? undefined} />
       )}
 
-      <div className={cm.cn('flex items-center justify-between gap-4 flex-wrap')}>
-        <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <button
             type="button"
             onClick={() => handleAddTrack('audio')}
             disabled={adding || !id}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-surface-container-lowest border border-outline-variant hover:bg-surface-container transition-colors disabled:opacity-60',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {adding
@@ -366,10 +482,23 @@ export function Editor() {
             onClick={() => handleAddTrack('midi')}
             disabled={adding || !id}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-surface-container-lowest border border-outline-variant hover:bg-surface-container transition-colors disabled:opacity-60',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               piano
             </span>
             {t('editor.addMidiTrack', {}, { defaultValue: 'Add MIDI track' })}
@@ -380,10 +509,22 @@ export function Editor() {
               onClick={handleOpenPianoRoll}
               disabled={openingPianoRoll || !id}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-60',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 music_note
               </span>
               {openingPianoRoll

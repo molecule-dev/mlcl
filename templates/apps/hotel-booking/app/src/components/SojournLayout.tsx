@@ -72,15 +72,27 @@ export function SojournLayout(): ReactElement {
           data-mol-id={`nav-${item.key}`}
           aria-current={isActive ? 'page' : undefined}
           className={cm.cn(
-            'flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium min-h-[44px]',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.minH({ px: 44 }),
             isActive
               ? // The container pair, NOT bgPrimarySubtle + textPrimary — brand
                 // on a 10% tint of itself fails the 4.5:1 AA floor.
                 cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-              : cm.cn('text-on-surface-variant hover:bg-surface-variant', cm.link),
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.link,
+                ),
           )}
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
             {item.icon}
           </span>
           <span>{t(`sojournLayout.nav.${item.key}`, {}, { defaultValue: item.defaultLabel })}</span>
@@ -89,7 +101,7 @@ export function SojournLayout(): ReactElement {
     })
 
   const brand = (
-    <Link to={safeTarget('/search')} data-mol-id="nav-brand" className={cm.cn('block')}>
+    <Link to={safeTarget('/search')} data-mol-id="nav-brand" className={cm.cn(cm.display('block'))}>
       <BrandWordmark as="span" size="md" />
     </Link>
   )
@@ -144,7 +156,7 @@ export function SojournLayout(): ReactElement {
         navLabel={navAriaLabel}
         header={brand}
         footer={controls}
-        className="h-full"
+        className={cm.h('full')}
       >
         {nav}
       </ResponsiveAppShell.Drawer>

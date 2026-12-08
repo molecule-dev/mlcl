@@ -94,17 +94,18 @@ export function PayRunDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('payRunDetail.crumbRuns', {}, { defaultValue: 'Pay runs' })}
         </Link>
         {notFound ? (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {t('payRunDetail.notFound', {}, { defaultValue: 'This pay run could not be found.' })}
           </p>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         )}
@@ -125,24 +126,40 @@ export function PayRunDetail() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.flex({ align: 'center', gap: 'xs' }),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/pay-runs" className={cm.cn(`hover:text-primary`)}>
+        <Link to="/pay-runs" className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}>
           {t('payRunDetail.crumbRuns', {}, { defaultValue: 'Pay runs' })}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className="text-on-surface font-semibold">{run.id.slice(0, 8)}</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('semibold'))}>
+          {run.id.slice(0, 8)}
+        </span>
       </nav>
 
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-[2rem] bg-gradient-to-br from-primary to-secondary text-white relative overflow-hidden',
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className="relative z-10 max-w-2xl">
-          <p className={cm.cn(`text-xs font-bold uppercase tracking-widest text-white/80`)}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 80),
+            )}
+          >
             {t(
               `payRunDetail.status.${run.status}`,
               {},
@@ -158,12 +175,17 @@ export function PayRunDetail() {
           </p>
           <h1
             className={cm.cn(
-              `text-4xl md:text-5xl font-extrabold tracking-tight mt-2 tabular-nums`,
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 2),
+              cm.tabularNumbers,
             )}
           >
             {fmtMoney(run.total_gross)}
           </h1>
-          <p className={cm.cn(`text-sm text-white/80 mt-2`)}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80), cm.sp('mt', 2))}>
             {t(
               'payRunDetail.subtitle',
               {
@@ -175,7 +197,15 @@ export function PayRunDetail() {
             )}
           </p>
 
-          <div className={cm.cn(`grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8`)}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'sm' }).gridColumns(4),
+              cm.gap(4),
+              cm.sp('mt', 8),
+            )}
+          >
             <Stat
               label={t('payRunDetail.statNet', {}, { defaultValue: 'Net to employees' })}
               value={fmtMoney(run.total_net)}
@@ -196,23 +226,40 @@ export function PayRunDetail() {
         </div>
         <div
           className={cm.cn(
-            `absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl`,
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
       </section>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-2 rounded-2xl bg-surface-container-lowest shadow-sm space-y-4',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('payRunDetail.entriesHeading', {}, { defaultValue: 'Entries' })}
           </h2>
           {stubs.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'payRunDetail.noStubs',
                 {},
@@ -228,7 +275,8 @@ export function PayRunDetail() {
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'rounded-xl bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -240,7 +288,10 @@ export function PayRunDetail() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'text-white bg-gradient-to-br from-primary to-secondary',
+                        cm.textColor('white'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('secondary'),
                       )}
                     >
                       {stub.employee_name
@@ -256,7 +307,11 @@ export function PayRunDetail() {
                       </p>
                       <Link
                         to={`/pay-stub/${stub.id}`}
-                        className={cm.cn(cm.textSize('xs'), 'text-primary hover:underline')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                        )}
                       >
                         {t('payRunDetail.viewStub', {}, { defaultValue: 'View stub →' })}
                       </Link>
@@ -264,7 +319,11 @@ export function PayRunDetail() {
                   </div>
                   <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {fmtMoney(stub.gross)}
                     </span>
@@ -272,7 +331,8 @@ export function PayRunDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'tabular-nums text-primary',
+                        cm.tabularNumbers,
+                        cm.textColor('primary'),
                       )}
                     >
                       {fmtMoney(stub.net)}
@@ -287,7 +347,10 @@ export function PayRunDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest shadow-sm space-y-4',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -324,14 +387,18 @@ export function PayRunDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-3 rounded-2xl bg-surface-container-lowest shadow-sm space-y-4',
+            cm.when({ from: 'lg' }).columnSpan(3),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('payRunDetail.activityHeading', {}, { defaultValue: 'Activity timeline' })}
           </h2>
           {notFound && audit.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'payRunDetail.noActivity',
                 {},
@@ -341,26 +408,50 @@ export function PayRunDetail() {
           ) : (
             <ol
               className={cm.cn(
-                `relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-outline-variant`,
+                cm.position('relative'),
+                cm.sp('pl', 6),
+                cm.spaceBetween(4, 'vertical'),
+                cm.when({ part: 'before' }).position('absolute'),
+                cm.when({ part: 'before' }).offset('left', 2),
+                cm.when({ part: 'before' }).offset('top', 2),
+                cm.when({ part: 'before' }).offset('bottom', 2),
+                cm.when({ part: 'before' }).w(0.5),
+                cm.when({ part: 'before' }).bgColor('outline-variant'),
               )}
             >
               {audit.map((entry) => (
-                <li key={entry.id} className="relative">
+                <li key={entry.id} className={cm.position('relative')}>
                   <span
                     className={cm.cn(
-                      `absolute -left-6 top-1 w-4 h-4 rounded-full bg-primary text-white inline-flex items-center justify-center`,
+                      cm.position('absolute'),
+                      cm.offset('left', -6),
+                      cm.offset('top', 1),
+                      cm.w(4),
+                      cm.h(4),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-[12px]">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}>
                       {ICON_FOR[entry.action] ?? 'history'}
                     </span>
                   </span>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
-                    <span className="font-bold">{entry.actor.slice(0, 8)}</span> · {entry.resource}.
-                    {entry.action}
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
+                    <span className={cm.fontWeight('bold')}>{entry.actor.slice(0, 8)}</span> ·{' '}
+                    {entry.resource}.{entry.action}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {new Date(entry.timestamp).toLocaleString()}
                   </p>
                 </li>
@@ -377,8 +468,26 @@ function Stat({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div>
-      <p className={cm.cn(`text-xs text-white/70 uppercase tracking-widest`)}>{label}</p>
-      <p className={cm.cn(`text-xl font-extrabold tabular-nums mt-1`)}>{value}</p>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('white', 70),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+        )}
+      >
+        {label}
+      </p>
+      <p
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.sp('mt', 1),
+        )}
+      >
+        {value}
+      </p>
     </div>
   )
 }
@@ -394,12 +503,12 @@ function CheckLine({ pass, label }: { pass: boolean; label: string }) {
           cm.h(6),
           cm.roundedFull,
           pass
-            ? 'bg-success-container/40 text-on-success-container'
-            : 'bg-surface-container text-on-surface-variant',
+            ? cm.cn(cm.bgColor('success-container', 40), cm.textColor('on-success-container'))
+            : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
         )}
         aria-hidden="true"
       >
-        <span className={cm.cn(`material-symbols-outlined text-base`)}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
           {pass ? 'check' : 'pending'}
         </span>
       </span>

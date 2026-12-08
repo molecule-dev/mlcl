@@ -20,7 +20,9 @@ function KnowledgeBaseSourcesHeader() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'text-outline uppercase tracking-[0.15em]',
+          cm.textColor('outline'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.15 }),
         )}
       >
         {t('knowledgeBaseSourcesHeader.title', {}, { defaultValue: 'Recent Sources' })}
@@ -31,8 +33,19 @@ function KnowledgeBaseSourcesHeader() {
           aria-pressed={view === 'grid'}
           className={
             view === 'grid'
-              ? 'p-1.5 rounded bg-surface-container-high text-primary'
-              : 'p-1.5 rounded text-outline hover:bg-surface-container-low transition-colors'
+              ? cm.cn(
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container-high'),
+                  cm.textColor('primary'),
+                )
+              : cm.cn(
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.textColor('outline'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )
           }
           onClick={() => setView('grid')}
         >
@@ -48,8 +61,19 @@ function KnowledgeBaseSourcesHeader() {
           aria-pressed={view === 'list'}
           className={
             view === 'list'
-              ? 'p-1.5 rounded bg-surface-container-high text-primary'
-              : 'p-1.5 rounded text-outline hover:bg-surface-container-low transition-colors'
+              ? cm.cn(
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container-high'),
+                  cm.textColor('primary'),
+                )
+              : cm.cn(
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.textColor('outline'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )
           }
           onClick={() => setView('list')}
         >

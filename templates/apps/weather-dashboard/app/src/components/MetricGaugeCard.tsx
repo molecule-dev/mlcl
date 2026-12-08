@@ -50,21 +50,45 @@ const DEFAULT_TONE: Record<MetricKind, NonNullable<MetricGaugeCardProps['tone']>
 }
 
 const TONE_STROKE: Record<NonNullable<MetricGaugeCardProps['tone']>, string> = {
-  primary: 'stroke-primary',
-  secondary: 'stroke-secondary',
-  tertiary: 'stroke-tertiary',
-  success: 'stroke-success',
-  warning: 'stroke-warning',
-  error: 'stroke-error',
+  get primary() {
+    return getClassMap().strokeColor('primary')
+  },
+  get secondary() {
+    return getClassMap().strokeColor('secondary')
+  },
+  get tertiary() {
+    return getClassMap().strokeColor('tertiary')
+  },
+  get success() {
+    return getClassMap().strokeColor('success')
+  },
+  get warning() {
+    return getClassMap().strokeColor('warning')
+  },
+  get error() {
+    return getClassMap().strokeColor('error')
+  },
 }
 
 const TONE_TEXT: Record<NonNullable<MetricGaugeCardProps['tone']>, string> = {
-  primary: 'text-primary',
-  secondary: 'text-secondary',
-  tertiary: 'text-tertiary',
-  success: 'text-success',
-  warning: 'text-warning',
-  error: 'text-error',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get secondary() {
+    return getClassMap().textColor('secondary')
+  },
+  get tertiary() {
+    return getClassMap().textColor('tertiary')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
+  get warning() {
+    return getClassMap().textColor('warning')
+  },
+  get error() {
+    return getClassMap().textColor('error')
+  },
 }
 
 function defaultRatio(kind: MetricKind, value: number): number {
@@ -124,7 +148,15 @@ export function MetricGaugeCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 5),
-        'min-h-[180px] bg-surface-container-lowest rounded-2xl hover:-translate-y-0.5 hover:shadow-xl hover:shadow-on-surface/5 transition-all relative overflow-hidden',
+        cm.minH({ px: 180 }),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }))}>
@@ -132,7 +164,10 @@ export function MetricGaugeCard({
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(`metricGaugeCard.kind.${kind}`, {}, { defaultValue: kind.replace('_', ' ') })}
@@ -144,7 +179,8 @@ export function MetricGaugeCard({
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 TONE_TEXT[accent],
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {qualifier}
@@ -152,7 +188,13 @@ export function MetricGaugeCard({
           ) : null}
         </div>
         <div
-          className={cm.cn(cm.sp('p', 2), 'rounded-xl', 'bg-surface shadow-sm', TONE_TEXT[accent])}
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.shadow('sm'),
+            TONE_TEXT[accent],
+          )}
           aria-hidden="true"
         >
           <span className={cm.cn('material-symbols-outlined', cm.textSize('lg'))}>
@@ -165,7 +207,7 @@ export function MetricGaugeCard({
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mt', 2),
-          'relative',
+          cm.position('relative'),
         )}
       >
         <svg
@@ -173,14 +215,14 @@ export function MetricGaugeCard({
           height="80"
           viewBox="0 0 96 96"
           aria-hidden="true"
-          className={cm.cn('-rotate-90')}
+          className={cm.cn(cm.rotate(-90))}
         >
           <circle
             cx="48"
             cy="48"
             r={radius}
             strokeWidth="6"
-            className="stroke-surface-container"
+            className={cm.strokeColor('surface-container')}
             fill="none"
           />
           <circle
@@ -192,17 +234,18 @@ export function MetricGaugeCard({
             fill="none"
             strokeDasharray={circumference}
             strokeDashoffset={strokeOffset}
-            className={cm.cn('transition-all', TONE_STROKE[accent])}
+            className={cm.cn(cm.transition('all'), TONE_STROKE[accent])}
           />
         </svg>
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'absolute inset-0',
+            cm.position('absolute'),
+            cm.inset(0),
           )}
         >
           <span
-            className={cm.cn('tabular-nums text-on-surface')}
+            className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface'))}
             style={{ fontSize: '1.75rem', fontWeight: 300, letterSpacing: '-0.02em' }}
           >
             {display.value}
@@ -212,7 +255,10 @@ export function MetricGaugeCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'font-mono text-on-surface-variant uppercase tracking-widest',
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {display.unit}
@@ -227,7 +273,7 @@ export function MetricGaugeCard({
             cm.sp('mt', 2),
             cm.textSize('xs'),
             cm.textCenter,
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {hint}

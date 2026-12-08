@@ -29,15 +29,27 @@ interface StarRatingProps {
 }
 
 const PX_BY_SIZE: Record<NonNullable<StarRatingProps['size']>, string> = {
-  sm: 'text-[18px]',
-  md: 'text-[24px]',
-  lg: 'text-[32px]',
+  get sm() {
+    return getClassMap().textSize({ px: 18 })
+  },
+  get md() {
+    return getClassMap().textSize({ px: 24 })
+  },
+  get lg() {
+    return getClassMap().textSize({ px: 32 })
+  },
 }
 
 const SCORE_BY_SIZE: Record<NonNullable<StarRatingProps['size']>, string> = {
-  sm: 'text-base',
-  md: 'text-xl',
-  lg: 'text-2xl',
+  get sm() {
+    return getClassMap().textSize('base')
+  },
+  get md() {
+    return getClassMap().textSize('xl')
+  },
+  get lg() {
+    return getClassMap().textSize('2xl')
+  },
 }
 
 export function StarRating({
@@ -69,7 +81,7 @@ export function StarRating({
             className={cm.cn(
               'material-symbols-outlined',
               sizeClass,
-              fill > 0 ? 'text-accent-on-surface' : 'text-on-surface-variant/75',
+              fill > 0 ? cm.textColor('accent-on-surface') : cm.textColor('on-surface-variant', 75),
             )}
             style={{
               fontVariationSettings:
@@ -86,14 +98,23 @@ export function StarRating({
       </span>
       {showScore ? (
         <span
-          className={cm.cn(cm.fontWeight('bold'), scoreSizeClass, 'tabular-nums text-on-surface')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            scoreSizeClass,
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+          )}
         >
           {clamped.toFixed(1)}
         </span>
       ) : null}
       {typeof reviewCount === 'number' ? (
         <span
-          className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           ({reviewCount.toLocaleString()})
         </span>

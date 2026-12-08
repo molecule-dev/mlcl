@@ -36,7 +36,9 @@ export function Signup() {
   const legalLinkClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'text-on-surface-variant hover:text-primary transition-colors',
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
 
   const isSigningUp = status === 'pending'
@@ -59,7 +61,9 @@ export function Signup() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-container-low font-body text-on-surface',
+        cm.bgColor('surface-container-low'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
       )}
     >
       <main
@@ -70,14 +74,22 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
-              'bg-surface-container-lowest rounded-2xl shadow-xl shadow-primary/10',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('xl'),
+              cm.shadowColor('primary', 10),
             )}
           >
             <AuthBrandHeader />
 
             <div>
               <h2
-                className={cm.cn(cm.textSize('xl'), cm.textCenter, 'font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.textCenter,
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {t('signup.heading', {}, { defaultValue: 'Create your portal' })}
               </h2>
@@ -86,7 +98,7 @@ export function Signup() {
                   cm.textSize('sm'),
                   cm.textCenter,
                   cm.sp('mt', 1),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -97,7 +109,10 @@ export function Signup() {
               </p>
             </div>
 
-            <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-4')} onSubmit={handleSubmit}>
+            <form
+              className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(4))}
+              onSubmit={handleSubmit}
+            >
               <div className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }))}>
                 <FieldShell
                   cm={cm}
@@ -179,7 +194,9 @@ export function Signup() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.textCenter,
-                    'bg-error-container text-on-error-container rounded-xl',
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.cornerRadius('xl'),
                   )}
                 >
                   {error.message}
@@ -195,7 +212,15 @@ export function Signup() {
                   cm.textSize('lg'),
                   cm.sp('mt', 2),
                   cm.fontWeight('bold'),
-                  'bg-gradient-to-r from-primary to-primary/80 text-on-primary hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all disabled:opacity-60',
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary', 80),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {isSigningUp
@@ -212,14 +237,19 @@ export function Signup() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
               <Link
                 to="/login"
                 className={cm.cn(
-                  'font-bold text-primary hover:underline decoration-2 underline-offset-4 ml-1',
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
+                  cm.sp('ml', 1),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -253,7 +283,12 @@ function inputClass(cm: ReturnType<typeof getClassMap>): string {
     cm.w('full'),
     cm.sp('p', 0),
     cm.fontWeight('medium'),
-    'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+    cm.bgColor('transparent'),
+    cm.borderStyle('none'),
+    cm.when({ on: 'focus' }).ring(0),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+    cm.when({ on: 'focus' }).outline('none'),
   )
 }
 
@@ -271,14 +306,16 @@ function FieldShell({
   children: React.ReactNode
 }) {
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -287,14 +324,21 @@ function FieldShell({
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'relative bg-surface-container-low rounded-t-lg py-3.5 border-b-2 border-outline-variant focus-within:border-primary',
+          cm.position('relative'),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('lg', 'top'),
+          cm.sp('py', 3.5),
+          cm.borderWidth(2, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
         )}
       >
         <span
           className={cm.cn(
             cm.sp('mr', 3),
             cm.textSize('xl'),
-            'material-symbols-outlined text-primary',
+            cm.iconGlyphFont,
+            cm.textColor('primary'),
           )}
         >
           {icon}

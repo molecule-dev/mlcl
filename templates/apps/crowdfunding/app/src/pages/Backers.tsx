@@ -7,9 +7,21 @@ import { KpiStatCard } from '../components/KpiStatCard.js'
 import { api, type ApiCampaign, type ApiPledge } from '../lib/api.js'
 
 const STATUS_TINT: Record<string, string> = {
-  active: 'bg-success/10 text-success',
-  refunded: 'bg-error/10 text-error',
-  fulfilled: 'bg-primary/10 text-primary',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get refunded() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
+  get fulfilled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
 }
 
 interface BackerRowView extends ApiPledge {
@@ -117,15 +129,17 @@ export function Backers() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('backers.eyebrow', {}, { defaultValue: 'Community' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('backers.heading', {}, { defaultValue: 'Backers across all campaigns' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'backers.subheading',
             {},
@@ -135,13 +149,20 @@ export function Backers() {
       </header>
 
       {error ? (
-        <div className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="backers-error">
+        <div
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          data-mol-id="backers-error"
+        >
           {error}
         </div>
       ) : null}
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-3')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
         data-mol-id="backers-kpis"
       >
         <KpiStatCard
@@ -168,11 +189,20 @@ export function Backers() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm overflow-hidden',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <div
-          className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), 'flex-wrap gap-3')}
+          className={cm.cn(
+            cm.flex({ align: 'baseline', justify: 'between' }),
+            cm.flexWrap('wrap'),
+            cm.gap(3),
+          )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('backers.list.title', {}, { defaultValue: 'Recent pledges' })}
@@ -186,7 +216,10 @@ export function Backers() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-outline-variant bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
                 data-mol-id="backers-campaign-filter"
               >
@@ -208,7 +241,13 @@ export function Backers() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
               data-mol-id="backers-export"
             >
@@ -216,14 +255,14 @@ export function Backers() {
             </button>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className={cm.overflow('auto', 'x')}>
           {loading ? (
             <p
               className={cm.cn(
                 cm.sp('py', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('backers.loading', {}, { defaultValue: 'Loading backers…' })}
@@ -234,7 +273,7 @@ export function Backers() {
                 cm.sp('py', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
               data-mol-id="backers-empty"
             >
@@ -245,7 +284,7 @@ export function Backers() {
               )}
             </p>
           ) : (
-            <table className={cm.cn(cm.w('full'), 'border-collapse')}>
+            <table className={cm.cn(cm.w('full'), cm.tableBorders('collapse'))}>
               <thead>
                 <tr className={cm.cn(cm.borderB)}>
                   {[
@@ -263,7 +302,10 @@ export function Backers() {
                         cm.sp('py', 3),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'text-left uppercase tracking-widest text-on-surface-variant',
+                        cm.textAlign('left'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`backers.list.col.${h.key}`, {}, { defaultValue: h.defaultLabel })}
@@ -277,7 +319,9 @@ export function Backers() {
                     key={b.id}
                     className={cm.cn(
                       cm.borderB,
-                      'last:border-0 hover:bg-surface-container transition-colors',
+                      cm.when({ last: true }).borderWidth(0),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                     data-mol-id={`backer-${b.id}`}
                   >
@@ -291,7 +335,7 @@ export function Backers() {
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.fontWeight('bold'),
                             cm.textSize('xs'),
-                            'text-white',
+                            cm.textColor('white'),
                           )}
                           style={{
                             background:
@@ -305,7 +349,12 @@ export function Backers() {
                             {b.backer_name ?? t('backers.anon', {}, { defaultValue: 'Anonymous' })}
                           </span>
                           {b.backer_email ? (
-                            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <span
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {b.backer_email}
                             </span>
                           ) : null}
@@ -320,7 +369,7 @@ export function Backers() {
                         cm.sp('px', 3),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {b.tier_title ?? '—'}
@@ -331,7 +380,7 @@ export function Backers() {
                         cm.sp('py', 4),
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'tabular-nums',
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmt(b.amount_cents)}
@@ -341,7 +390,7 @@ export function Backers() {
                         cm.sp('px', 3),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {new Date(b.pledged_at).toLocaleDateString()}
@@ -353,8 +402,14 @@ export function Backers() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest rounded-full',
-                          STATUS_TINT[b.status] ?? 'bg-surface-container text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
+                          STATUS_TINT[b.status] ??
+                            cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                            ),
                         )}
                       >
                         {t(`backers.status.${b.status}`, {}, { defaultValue: b.status })}

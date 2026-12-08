@@ -124,21 +124,34 @@ export function Dashboard() {
   const lastStageSegments = buildStageSegments(lastNight?.sleep_stages)
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Tonight' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {t(
               'dashboard.heading',
@@ -153,7 +166,7 @@ export function Dashboard() {
             )}
           </h1>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <button
             type="button"
             onClick={() => setShowLogForm((v) => !v)}
@@ -163,13 +176,27 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-full min-h-10',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.minH(10),
               hasData
-                ? 'border-2 border-outline-variant text-on-surface'
-                : 'bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+                ? cm.cn(
+                    cm.borderWidth(2),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface'),
+                  )
+                : cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.transition('shadow'),
+                  ),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               bedtime
             </span>
             {t('dashboard.logNight', {}, { defaultValue: 'Log a night' })}
@@ -181,10 +208,18 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>history</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>history</span>
             {t('dashboard.viewAll', {}, { defaultValue: 'All nights' })}
           </Link>
         </div>
@@ -238,14 +273,23 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
           data-testid="dashboard-empty"
         >
-          <h2 className={cm.cn('text-2xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.empty.title', {}, { defaultValue: 'No nights tracked yet' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'max-w-md mx-auto')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.maxW('md'), cm.sp('mx', 'auto'))}>
             {t(
               'dashboard.empty.body',
               {},
@@ -256,7 +300,11 @@ export function Dashboard() {
             )}
           </p>
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap justify-center')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              cm.flexWrap('wrap'),
+              cm.justifyContent('center'),
+            )}
           >
             <button
               type="button"
@@ -267,10 +315,19 @@ export function Dashboard() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow min-h-10',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('shadow'),
+                cm.minH(10),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 bedtime
               </span>
               {t('dashboard.logNight', {}, { defaultValue: 'Log a night' })}
@@ -282,7 +339,13 @@ export function Dashboard() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-full border-2 border-outline-variant min-h-10',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
+                cm.minH(10),
               )}
             >
               {t('dashboard.empty.cta', {}, { defaultValue: 'Connect a wearable' })}
@@ -291,7 +354,7 @@ export function Dashboard() {
         </section>
       ) : null}
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('dashboard.recentNights', {}, { defaultValue: 'Recent nights' })}
@@ -302,7 +365,9 @@ export function Dashboard() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.textPrimary,
-              'inline-flex min-h-10 items-center',
+              cm.display('inline-flex'),
+              cm.minH(10),
+              cm.alignItems('center'),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -324,7 +389,7 @@ export function Dashboard() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('space-y-3')}>
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {recent.map((log) => {
               const stages = log.sleep_stages ?? { deep: 0, light: 0, rem: 0, awake: 0 }
               return (

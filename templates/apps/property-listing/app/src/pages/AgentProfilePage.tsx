@@ -59,7 +59,13 @@ function AgentProfilePage() {
 
   if (loading) {
     return (
-      <div className={cm.cn('bg-background text-on-background font-body')}>
+      <div
+        className={cm.cn(
+          cm.bgColor('background'),
+          cm.textColor('on-background'),
+          cm.fontFamily('body'),
+        )}
+      >
         <AgentProfileTopNavBar />
         <main
           className={cm.cn(
@@ -67,7 +73,8 @@ function AgentProfilePage() {
             cm.sp('px', 8),
             cm.sp('py', 10),
             cm.mxAuto,
-            'max-w-screen-2xl lg:py-16',
+            cm.maxW('screen-2xl'),
+            cm.when({ from: 'lg' }).sp('py', 16),
           )}
           style={{ minHeight: 400 }}
         >
@@ -76,7 +83,9 @@ function AgentProfilePage() {
               cm.roundedFull,
               cm.h(12),
               cm.w(12),
-              'animate-spin border-b-2 border-primary',
+              cm.animation('spin'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('primary'),
             )}
           />
         </main>
@@ -87,7 +96,13 @@ function AgentProfilePage() {
 
   if (error || !agent) {
     return (
-      <div className={cm.cn('bg-background text-on-background font-body')}>
+      <div
+        className={cm.cn(
+          cm.bgColor('background'),
+          cm.textColor('on-background'),
+          cm.fontFamily('body'),
+        )}
+      >
         <AgentProfileTopNavBar />
         <main
           className={cm.cn(
@@ -95,17 +110,24 @@ function AgentProfilePage() {
             cm.sp('px', 8),
             cm.sp('py', 10),
             cm.mxAuto,
-            'max-w-screen-2xl lg:py-16',
+            cm.maxW('screen-2xl'),
+            cm.when({ from: 'lg' }).sp('py', 16),
           )}
           style={{ minHeight: 400 }}
         >
-          <p className={cm.cn(cm.textSize('xl'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xl'), cm.textColor('on-surface-variant'))}>
             {error || t('agentProfilePage.notFound', {}, { defaultValue: 'Agent not found' })}
           </p>
           <Link
             to="/"
             className={cm.cn(
-              'btn-gradient text-on-primary px-8 py-4 rounded-lg font-headline font-bold',
+              'btn-gradient',
+              cm.textColor('on-primary'),
+              cm.sp('px', 8),
+              cm.sp('py', 4),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('headline'),
+              cm.fontWeight('bold'),
             )}
           >
             {t('agentProfilePage.browseAllAgents', {}, { defaultValue: 'Browse All Agents' })}
@@ -119,19 +141,34 @@ function AgentProfilePage() {
   return (
     <div
       className={cm.cn(
-        'bg-background text-on-background font-body selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.fontFamily('body'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
     >
       {/* TopNavBar */}
       <AgentProfileTopNavBar />
       <main
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), cm.mxAuto, 'max-w-screen-2xl lg:py-16')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 10),
+          cm.mxAuto,
+          cm.maxW('screen-2xl'),
+          cm.when({ from: 'lg' }).sp('py', 16),
+        )}
       >
         <AgentProfileHero agent={agent} />
         <AgentProfileStatsSection agent={agent} listingsCount={listings.length} />
         {/* Bio & Contact Flex Row */}
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-12 items-start mb-16')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('start'),
+            cm.sp('mb', 16),
+          )}
         >
           {/* Bio Section */}
           <AgentProfileBioSection agent={agent} />
@@ -139,19 +176,21 @@ function AgentProfilePage() {
           <AgentProfileContactForm agentId={id} />
         </div>
         {/* Active Listings Section */}
-        <section className={cm.cn('mb-16')}>
+        <section className={cm.cn(cm.sp('mb', 16))}>
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'end' }), cm.sp('mb', 8))}>
             <div>
               <h2
                 className={cm.cn(
                   cm.textSize('4xl'),
                   cm.textPrimary,
-                  'font-headline font-extrabold tracking-tight',
+                  cm.fontFamily('headline'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('agentProfilePage.activeListings', {}, { defaultValue: 'Active Listings' })}
               </h2>
-              <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
                 {t(
                   'agentProfilePage.listingsSubtitle',
                   {
@@ -168,7 +207,11 @@ function AgentProfilePage() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.fontWeight('bold'),
-                'hidden md:flex text-secondary hover:underline underline-offset-4',
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('flex'),
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.underlineOffset(4),
               )}
             >
               {t('agentProfilePage.viewAllGallery', {}, { defaultValue: 'View All Gallery' })}
@@ -178,10 +221,20 @@ function AgentProfilePage() {
               </span>
             </button>
           </div>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {listings.length > 0 ? (
               listings.map((listing) => (
-                <Link key={listing.id} to={`/property/${listing.id}`} className={cm.cn('contents')}>
+                <Link
+                  key={listing.id}
+                  to={`/property/${listing.id}`}
+                  className={cm.cn(cm.display('contents'))}
+                >
                   <AgentProfileListingCard listing={listing} />
                 </Link>
               ))
@@ -190,7 +243,8 @@ function AgentProfilePage() {
                 className={cm.cn(
                   cm.textCenter,
                   cm.sp('py', 12),
-                  'col-span-3 text-on-surface-variant',
+                  cm.columnSpan(3),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(

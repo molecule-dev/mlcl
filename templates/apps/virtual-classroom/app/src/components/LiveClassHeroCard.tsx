@@ -44,26 +44,50 @@ export function LiveClassHeroCard({
     <section
       className={cm.cn(
         cm.sp('p', 10),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary-dark to-tertiary text-on-primary shadow-xl',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary-dark'),
+        cm.gradientTo('tertiary'),
+        cm.textColor('on-primary'),
+        cm.shadow('xl'),
       )}
       data-mol-id="live-class-hero"
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-20 -top-24 h-72 w-72 rounded-full bg-secondary/40 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 40),
+          cm.blur('3xl'),
         )}
       ></div>
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -left-16 -bottom-20 h-72 w-72 rounded-full bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('bottom', -20),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       ></div>
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'start', gap: 6 }),
-          'relative z-10 flex-wrap',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flexWrap('wrap'),
         )}
       >
         <div className={cm.cn(cm.maxW('xl'))}>
@@ -74,13 +98,22 @@ export function LiveClassHeroCard({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'rounded-full bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               <span
                 className={cm.cn(
-                  'h-2 w-2 rounded-full',
-                  isLive ? 'bg-red-400 animate-pulse' : 'bg-surface/60',
+                  cm.h(2),
+                  cm.w(2),
+                  cm.cornerRadius('full'),
+                  isLive
+                    ? cm.cn(cm.bgColor('red-400'), cm.animation('pulse'))
+                    : cm.bgColor('surface', 60),
                 )}
                 aria-hidden="true"
               ></span>
@@ -94,7 +127,9 @@ export function LiveClassHeroCard({
                 cm.sp('py', 1),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'rounded-full bg-surface/15 backdrop-blur-md',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
               )}
             >
               {course}
@@ -104,12 +139,22 @@ export function LiveClassHeroCard({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-4xl md:text-5xl tracking-tight leading-[1.05]',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
             )}
           >
             {klass}
           </h2>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 6), 'opacity-90 leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mb', 6),
+              cm.opacity(90),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {isLive
               ? t(
                   'liveClassHeroCard.bodyLive',
@@ -128,17 +173,26 @@ export function LiveClassHeroCard({
                   },
                 )}
           </p>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.flexWrap('wrap'))}>
             <Link
               to={`/class/${classId}`}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 2 }),
                 cm.fontWeight('bold'),
-                'bg-surface text-primary px-7 py-3 rounded-2xl text-sm shadow-lg hover:scale-[1.02] active:scale-[0.99] transition-transform',
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.sp('px', 7),
+                cm.sp('py', 3),
+                cm.cornerRadius('2xl'),
+                cm.textSize('sm'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+                cm.transition('transform'),
               )}
               data-mol-id="cta-join-class"
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>video_call</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>video_call</span>
               {isLive
                 ? t('liveClassHeroCard.joinNow', {}, { defaultValue: 'Join classroom' })
                 : t('liveClassHeroCard.joinLobby', {}, { defaultValue: 'Open lobby' })}
@@ -149,30 +203,51 @@ export function LiveClassHeroCard({
                 cm.flex({ align: 'center', gap: 2 }),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-2xl border border-surface/30 bg-surface/10 backdrop-blur-md px-6 py-3 hover:bg-surface/20 transition-colors',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 30),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>event</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>event</span>
               {t('liveClassHeroCard.viewSchedule', {}, { defaultValue: 'See full schedule' })}
             </Link>
           </div>
         </div>
-        <div className={cm.cn(cm.stack(3), 'min-w-[220px] hidden lg:flex')}>
+        <div
+          className={cm.cn(
+            cm.stack(3),
+            cm.minW({ px: 220 }),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/15',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 15),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 3))}>
-              <span className={cm.cn('material-symbols-outlined text-[18px] opacity-90')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.opacity(90))}>
                 group
               </span>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest opacity-90',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(90),
                 )}
               >
                 {t('liveClassHeroCard.inRoom', {}, { defaultValue: 'In the room' })}
@@ -182,21 +257,38 @@ export function LiveClassHeroCard({
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'leading-none tracking-tight',
+                cm.lineHeight('none'),
+                cm.letterSpacing('tight'),
               )}
             >
               {participantCount}
             </p>
-            <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mt', 3), '-space-x-2')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center' }),
+                cm.sp('mt', 3),
+                cm.spaceBetween(-2, 'horizontal'),
+              )}
+            >
               {['Aiyana', 'Kenji', 'Priya', 'Liam'].map((name, i) => (
                 <div
                   key={name}
                   className={cm.cn(
-                    'h-8 w-8 rounded-full border-2 border-surface/70 flex items-center justify-center text-[10px] font-bold',
-                    i === 0 && 'bg-secondary text-on-secondary',
-                    i === 1 && 'bg-tertiary text-on-tertiary',
-                    i === 2 && 'bg-primary-container text-on-primary-container',
-                    i === 3 && 'bg-surface text-primary',
+                    cm.h(8),
+                    cm.w(8),
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(2),
+                    cm.borderColor('surface', undefined, 70),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    i === 0 && cm.cn(cm.bgColor('secondary'), cm.textColor('on-secondary')),
+                    i === 1 && cm.cn(cm.bgColor('tertiary'), cm.textColor('on-tertiary')),
+                    i === 2 &&
+                      cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container')),
+                    i === 3 && cm.cn(cm.bgColor('surface'), cm.textColor('primary')),
                   )}
                 >
                   {name.slice(0, 2)}
@@ -204,7 +296,18 @@ export function LiveClassHeroCard({
               ))}
               <span
                 className={cm.cn(
-                  'h-8 w-8 rounded-full border-2 border-surface/70 bg-surface/20 backdrop-blur-md flex items-center justify-center text-[10px] font-bold',
+                  cm.h(8),
+                  cm.w(8),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface', undefined, 70),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
                 )}
               >
                 +{Math.max(0, participantCount - 4)}
@@ -214,18 +317,24 @@ export function LiveClassHeroCard({
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/15',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 15),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 2))}>
-              <span className={cm.cn('material-symbols-outlined text-[18px] opacity-90')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.opacity(90))}>
                 schedule
               </span>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest opacity-90',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(90),
                 )}
               >
                 {isLive
@@ -237,7 +346,9 @@ export function LiveClassHeroCard({
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'leading-none tracking-tight tabular-nums',
+                cm.lineHeight('none'),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
               )}
             >
               {isLive

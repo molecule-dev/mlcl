@@ -16,7 +16,12 @@ function ProfileIdentitySection({
   const { t } = useTranslation()
   return (
     <section
-      className={cm.cn(cm.sp('p', 8), 'rounded-3xl', 'bg-surface-container-lowest ambient-shadow')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        'ambient-shadow',
+      )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.sp('mb', 6))}>
         <div
@@ -27,7 +32,13 @@ function ProfileIdentitySection({
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-surface-container-high font-headline text-success border-4 border-surface overflow-hidden shadow-sm',
+            cm.bgColor('surface-container-high'),
+            cm.fontFamily('headline'),
+            cm.textColor('success'),
+            cm.borderWidth(4),
+            cm.borderColor('surface'),
+            cm.overflow('hidden'),
+            cm.shadow('sm'),
           )}
           data-mol-id="profile-avatar"
           aria-label={t('profileIdentitySection.avatarLabel', {}, { defaultValue: 'Avatar' })}
@@ -47,12 +58,12 @@ function ProfileIdentitySection({
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mb', 6),
-              'text-success',
+              cm.textColor('success'),
             )}
           >
             {t('profileIdentitySection.title', {}, { defaultValue: 'Profile Identity' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
             {t(
               'profileIdentitySection.subtitle',
               {},
@@ -61,13 +72,18 @@ function ProfileIdentitySection({
           </p>
         </div>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         <div className={cm.stack(2)}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('px', 1),
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('profileIdentitySection.fullNameLabel', {}, { defaultValue: 'Full Name' })}
@@ -78,7 +94,14 @@ function ProfileIdentitySection({
               cm.sp('py', 3),
               cm.sp('px', 4),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-none rounded-lg text-on-surface focus:ring-0 focus:border-b-2 focus:border-primary transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.transition('all'),
             )}
             type="text"
             value={name}
@@ -90,7 +113,10 @@ function ProfileIdentitySection({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('px', 1),
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('profileIdentitySection.emailAddressLabel', {}, { defaultValue: 'Email Address' })}
@@ -101,7 +127,14 @@ function ProfileIdentitySection({
               cm.sp('py', 3),
               cm.sp('px', 4),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-none rounded-lg text-on-surface focus:ring-0 focus:border-b-2 focus:border-primary transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.transition('all'),
             )}
             type="email"
             value={email}

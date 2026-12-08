@@ -64,14 +64,14 @@ export function Help() {
       <LandingTopNavBar />
       <main
         data-mol-id="page-help"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 12))}
       >
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
           {t('help.title', {}, { defaultValue: 'Help & FAQ' })}
         </h1>
         <p
           data-mol-id="help-intro"
-          className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), cm.textColor('on-surface-variant'))}
         >
           {t(
             'help.intro',
@@ -88,7 +88,7 @@ export function Help() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t(faq.qKey, {}, { defaultValue: faq.qDefault })}
               </h2>
-              <p className="text-on-surface-variant">
+              <p className={cm.textColor('on-surface-variant')}>
                 {t(faq.aKey, { appName: APP_NAME }, { defaultValue: faq.aDefault })}
               </p>
             </section>

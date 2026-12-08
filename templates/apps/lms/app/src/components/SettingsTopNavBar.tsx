@@ -25,15 +25,31 @@ function SettingsTopNavBar() {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('px', 8),
         cm.h(16),
-        'fixed top-0 left-0 md:left-[260px] right-0 z-40 bg-surface/80 backdrop-blur-md border-b border-border hidden md:flex',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.offset('left', 0),
+        cm.when({ from: 'md' }).offset('left', { px: 260 }),
+        cm.offset('right', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.flex1)}>
-        <div className={cm.cn(cm.w('full'), cm.maxW('md'), 'relative')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.position('relative'))}>
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
             data-icon="search"
           >
@@ -47,7 +63,14 @@ function SettingsTopNavBar() {
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.roundedFull,
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 placeholder:text-foreground-tertiary transition-all font-body outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+              cm.transition('all'),
+              cm.fontFamily('body'),
+              cm.outline('none'),
             )}
             placeholder={t(
               'settingsTopNavBar.searchHint',
@@ -72,7 +95,10 @@ function SettingsTopNavBar() {
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'hover:bg-surface-secondary text-foreground-secondary transition-colors relative',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.textColor('foreground-secondary'),
+            cm.transition('colors'),
+            cm.position('relative'),
           )}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           data-mol-id="settings-topnav-notifications"
@@ -89,27 +115,36 @@ function SettingsTopNavBar() {
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'hover:bg-surface-secondary text-foreground-secondary transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.textColor('foreground-secondary'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="help_outline">
             help_outline
           </span>
         </Link>
-        <div className={cm.cn(cm.h(8), 'w-px', cm.sp('mx', 2), 'bg-border')}></div>
+        <div className={cm.cn(cm.h(8), cm.w('px'), cm.sp('mx', 2), cm.bgColor('border'))}></div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('pl', 2))}>
-          <div className={cm.cn(cm.textRight, 'hidden xl:block')}>
+          <div
+            className={cm.cn(
+              cm.textRight,
+              cm.display('hidden'),
+              cm.when({ from: 'xl' }).display('block'),
+            )}
+          >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
               data-mol-id="settings-topnav-name"
             >
               {userName}
             </p>
-            <p className={cm.cn('text-[10px] text-foreground-secondary')}>
+            <p className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('foreground-secondary'))}>
               {t(
                 'settingsTopNavBar.planTier',
                 { plan: userPlanLabel },
@@ -123,7 +158,7 @@ function SettingsTopNavBar() {
               { name: userName },
               { defaultValue: 'Profile picture' },
             )}
-            className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+            className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
             src={`https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(avatarSeed)}`}
           />
           <UserMenu />

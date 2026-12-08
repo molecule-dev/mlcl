@@ -22,14 +22,16 @@ export const AuthInputField = forwardRef<HTMLInputElement, AuthInputFieldProps>(
   ({ icon, label, trailing, id, className, ...inputProps }, ref) => {
     const cm = getClassMap()
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
         <label
           htmlFor={id}
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.sp('ml', 1),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
@@ -38,14 +40,22 @@ export const AuthInputField = forwardRef<HTMLInputElement, AuthInputFieldProps>(
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('px', 4),
-            'relative bg-surface-container-low rounded-xl py-3.5 border border-outline-variant/40 focus-within:border-primary transition-colors',
+            cm.position('relative'),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+            cm.sp('py', 3.5),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span
             className={cm.cn(
               cm.sp('mr', 3),
               cm.textSize('xl'),
-              'material-symbols-outlined text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
@@ -58,7 +68,12 @@ export const AuthInputField = forwardRef<HTMLInputElement, AuthInputFieldProps>(
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:ring-0 outline-none text-on-surface placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
               className,
             )}
           />

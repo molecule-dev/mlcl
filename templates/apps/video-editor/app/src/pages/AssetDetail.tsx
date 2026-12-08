@@ -118,7 +118,13 @@ export function AssetDetail() {
         title={t('assetDetail.loading', {}, { defaultValue: 'Loading asset…' })}
         breadcrumb="// assets"
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-[var(--video-text-muted-alt)] font-mono')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor({ var: '--video-text-muted-alt' }),
+            cm.fontFamily('mono'),
+          )}
+        >
           {t('assetDetail.loading', {}, { defaultValue: 'Loading asset…' })}
         </p>
       </RushesLayout>
@@ -134,14 +140,23 @@ export function AssetDetail() {
           <p
             role="alert"
             data-mol-id="asset-error"
-            className={cm.cn(cm.textSize('sm'), 'text-[var(--video-error-text)] font-mono')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--video-error-text' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error ?? t('assetDetail.notFound', {}, { defaultValue: 'Asset not found.' })}
           </p>
           <Link
             to="/assets"
             className={cm.cn(
-              'font-mono text-[11px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--video-link' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
             )}
           >
             ← {t('assetDetail.back', {}, { defaultValue: 'Back to library' })}
@@ -165,33 +180,78 @@ export function AssetDetail() {
     >
       <div
         data-mol-id="asset-detail"
-        className={cm.cn('grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 320 }]),
+          cm.gap(6),
+        )}
       >
         <section className={cm.cn(cm.stack(4))}>
           <div
             className={cm.cn(
-              'relative aspect-video rounded-2xl border border-[var(--video-border-subtle)] overflow-hidden flex items-center justify-center',
+              cm.position('relative'),
+              cm.aspectRatio('video'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--video-border-subtle' }),
+              cm.overflow('hidden'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
             )}
             style={{ background: swatch }}
           >
             <div
               className={cm.cn(
-                'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:24px_24px] opacity-50',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.appStyle('editor-dot-grid-24'),
+                cm.opacity(50),
               )}
             />
-            <span className={cm.cn('material-symbols-outlined text-white/85 text-[64px]')}>
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('white', 85),
+                cm.textSize({ px: 64 }),
+              )}
+            >
               {icon}
             </span>
             <span
               className={cm.cn(
-                'absolute bottom-3 right-3 font-mono text-[12px] tracking-widest text-white bg-foreground/60 backdrop-blur px-2 py-1 rounded',
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('right', 3),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 12 }),
+                cm.letterSpacing('widest'),
+                cm.textColor('white'),
+                cm.bgColor('foreground', 60),
+                cm.backdropBlur(),
+                cm.sp('px', 2),
+                cm.sp('py', 1),
+                cm.cornerRadius('default'),
               )}
             >
               {durationLabel(asset.duration_ms)}
             </span>
             <span
               className={cm.cn(
-                'absolute top-3 left-3 font-mono text-[10px] uppercase tracking-widest text-white/90 bg-foreground/40 backdrop-blur px-2 py-1 rounded',
+                cm.position('absolute'),
+                cm.offset('top', 3),
+                cm.offset('left', 3),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 90),
+                cm.bgColor('foreground', 40),
+                cm.backdropBlur(),
+                cm.sp('px', 2),
+                cm.sp('py', 1),
+                cm.cornerRadius('default'),
               )}
             >
               {asset.kind}
@@ -203,12 +263,19 @@ export function AssetDetail() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.stack(2),
-                'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)]',
+                cm.cornerRadius('md'),
+                cm.bgColor({ var: '--video-input-bg' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-border-subtle' }),
               )}
             >
               <p
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-text-muted-alt' }),
                 )}
               >
                 {t('assetDetail.sourceUrl', {}, { defaultValue: 'Source URL' })}
@@ -217,7 +284,9 @@ export function AssetDetail() {
                 data-mol-id="asset-source-url"
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-mono text-[var(--video-text-primary)] break-all',
+                  cm.fontFamily('mono'),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.wordBreak('all'),
                 )}
               >
                 {asset.source_url}
@@ -231,7 +300,10 @@ export function AssetDetail() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(3),
-              'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+              cm.cornerRadius('xl'),
+              cm.bgColor({ var: '--video-panel-bg' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--video-border-subtle' }),
             )}
           >
             <h2
@@ -239,7 +311,10 @@ export function AssetDetail() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
-                'tracking-tight text-[var(--video-text-primary)] truncate font-mono',
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--video-text-primary' }),
+                cm.textTruncate,
+                cm.fontFamily('mono'),
               )}
             >
               {asset.name}
@@ -273,10 +348,17 @@ export function AssetDetail() {
                   cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-[var(--video-border-subtle)] hover:border-[var(--video-cta-from)]/40 text-[var(--video-text-primary)] transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.when({ on: 'hover' }).borderColor({ var: '--video-cta-from' }, undefined, 40),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>open_in_new</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  open_in_new
+                </span>
                 <span>{t('assetDetail.openSource', {}, { defaultValue: 'Open source' })}</span>
               </a>
             )}
@@ -290,10 +372,16 @@ export function AssetDetail() {
                 cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-[var(--video-danger)]/40 text-[var(--video-error-text)] hover:bg-[var(--video-danger)]/10 transition-colors disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-danger' }, undefined, 40),
+                cm.textColor({ var: '--video-error-text' }),
+                cm.when({ on: 'hover' }).bgColor({ var: '--video-danger' }, 10),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>delete</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>delete</span>
               <span>
                 {deleting
                   ? t('common.deletingEllipsis', {}, { defaultValue: 'Deleting…' })
@@ -315,10 +403,19 @@ function Stat({ label, value }: StatProps) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('xs'))}>
-      <span className={cm.cn('font-mono uppercase tracking-widest text-[var(--video-text-dim)]')}>
+      <span
+        className={cm.cn(
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor({ var: '--video-text-dim' }),
+        )}
+      >
         {label}
       </span>
-      <span className={cm.cn('font-mono text-[var(--video-text-primary)]')}>{value}</span>
+      <span className={cm.cn(cm.fontFamily('mono'), cm.textColor({ var: '--video-text-primary' }))}>
+        {value}
+      </span>
     </div>
   )
 }

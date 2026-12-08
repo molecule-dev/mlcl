@@ -50,31 +50,61 @@ export function TutorCard({
       to={`/tutor/${id}`}
       data-mol-id={`tutor-card-${id}`}
       className={cm.cn(
-        'relative group bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg pt-12 pb-6 px-6 mt-12 block',
+        cm.position('relative'),
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.transition('all'),
+        cm.duration(300),
+        cm.when({ on: 'hover' }).translateY(-1),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.sp('pt', 12),
+        cm.sp('pb', 6),
+        cm.sp('px', 6),
+        cm.sp('mt', 12),
+        cm.display('block'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center' }),
-          'absolute -top-10 left-1/2 -translate-x-1/2',
+          cm.position('absolute'),
+          cm.offset('top', -10),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
         )}
       >
         <div
           className={cm.cn(
-            'relative rounded-full ring-4 ring-surface-container-lowest shadow-md overflow-hidden',
+            cm.position('relative'),
+            cm.cornerRadius('full'),
+            cm.ring(4),
+            cm.ringColor('surface-container-lowest'),
+            cm.shadow('md'),
+            cm.overflow('hidden'),
           )}
           style={{ width: 80, height: 80 }}
         >
           <img
             src={`https://i.pravatar.cc/160?u=${encodeURIComponent(seed)}`}
             alt={t('tutorCard.avatarAlt', { name }, { defaultValue: 'Portrait of {{name}}' })}
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           />
           {online && (
             <span
               aria-hidden="true"
               className={cm.cn(
-                'absolute bottom-1 right-1 w-3 h-3 rounded-full ring-2 ring-surface-container-lowest',
+                cm.position('absolute'),
+                cm.offset('bottom', 1),
+                cm.offset('right', 1),
+                cm.w(3),
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.ring(2),
+                cm.ringColor('surface-container-lowest'),
               )}
               style={{ backgroundColor: 'var(--chalk-available)' }}
             />
@@ -88,7 +118,8 @@ export function TutorCard({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {name}
@@ -96,14 +127,21 @@ export function TutorCard({
           {verified && (
             <span
               aria-label={t('tutorCard.verified', {}, { defaultValue: 'Verified tutor' })}
-              className={cm.cn('material-symbols-outlined text-base')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
               style={{ color: 'var(--chalk-verified)', fontVariationSettings: "'FILL' 1" }}
             >
               verified
             </span>
           )}
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-2 min-h-10')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(2),
+            cm.minH(10),
+          )}
+        >
           {headline}
         </p>
 
@@ -114,7 +152,7 @@ export function TutorCard({
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             style={{ color: 'var(--chalk-top-rated)', fontVariationSettings: "'FILL' 1" }}
           >
             star
@@ -122,7 +160,7 @@ export function TutorCard({
           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
             {rating.toFixed(1)}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             (
             {t(
               'common.countReviews',
@@ -136,7 +174,7 @@ export function TutorCard({
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
             cm.sp('mt', 3),
           )}
         >
@@ -146,7 +184,9 @@ export function TutorCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full px-3 py-1',
+                cm.cornerRadius('full'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
               )}
               style={{
                 backgroundColor: 'var(--chalk-booked-light)',
@@ -161,7 +201,11 @@ export function TutorCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full px-3 py-1 bg-surface-container text-on-surface-variant',
+                cm.cornerRadius('full'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('tutorCard.subjectOverflow', { count: overflow }, { defaultValue: '+{{count}}' })}
@@ -174,7 +218,8 @@ export function TutorCard({
             cm.flex({ align: 'baseline', justify: 'between' }),
             cm.sp('mt', 5),
             cm.sp('pt', 4),
-            'border-t border-outline-variant/30',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
@@ -182,12 +227,14 @@ export function TutorCard({
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'font-display tracking-tight tabular-nums',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
               )}
             >
               ${ratePerHour}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('tutorCard.perHour', {}, { defaultValue: '/ hr' })}
             </span>
           </div>
@@ -196,7 +243,11 @@ export function TutorCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full px-2 py-0.5 uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--chalk-top-rated-light)',

@@ -135,15 +135,25 @@ export function PayRuns() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('payRuns.eyebrow', {}, { defaultValue: 'Cycle history' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('payRuns.heading', {}, { defaultValue: 'Pay runs' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'payRuns.subheading',
               { processed: totalProcessed, pending: totalPending, total: fmtMoney(totalGross) },
@@ -162,10 +172,16 @@ export function PayRuns() {
             cm.fontWeight('bold'),
             cm.roundedFull,
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-white bg-gradient-to-r from-primary to-secondary shadow-md hover:shadow-lg transition-all',
+            cm.textColor('white'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
         >
-          <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             play_circle
           </span>
           {t('payRuns.runNow', {}, { defaultValue: 'Run payroll' })}
@@ -186,10 +202,16 @@ export function PayRuns() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'uppercase tracking-widest transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(

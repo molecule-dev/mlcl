@@ -53,11 +53,11 @@ function Accounts() {
   return (
     <FinanceShell>
       {/* Main Content Shell */}
-      <div className={cm.cn('text-on-surface')}>
+      <div className={cm.cn(cm.textColor('on-surface'))}>
         {/* TopNavBar */}
         <AccountsTopNavBar />
         {/* Canvas */}
-        <div className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-7xl', cm.mxAuto)}>
+        <div className={cm.cn(cm.sp('p', 8), cm.stack(8), cm.maxW('7xl'), cm.mxAuto)}>
           {/* Page Header */}
           {error && (
             <div role="alert" className={cm.alert({ variant: 'error' })}>

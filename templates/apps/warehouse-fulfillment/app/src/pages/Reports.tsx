@@ -88,13 +88,28 @@ export function Reports() {
   return (
     <div className={cm.stack(8)} data-testid="reports-page">
       <header className={cm.stack(1)}>
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.textColor('primary'),
+          )}
+        >
           {t('reports.eyebrow', {}, { defaultValue: 'Performance analytics' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('reports.title', {}, { defaultValue: 'Throughput reports' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'reports.subtitle',
             {},
@@ -111,14 +126,25 @@ export function Reports() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-lg border border-error/40 bg-error/10 text-error',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
           )}
         >
           {t('reports.loadError', {}, { defaultValue: 'Could not load report data.' })}
         </p>
       )}
 
-      <section className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <FulfillmentKpiCard
           label={t('reports.kpis.completion', {}, { defaultValue: 'Completion rate' })}
           value={`${completionPct}%`}
@@ -152,7 +178,10 @@ export function Reports() {
       <article
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
           cm.stack(4),
         )}
         data-testid="reports-buckets"
@@ -160,12 +189,23 @@ export function Reports() {
         <header className={cm.stack(1)}>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reports.chart.eyebrow', {}, { defaultValue: 'Lifecycle breakdown' })}
           </p>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('reports.chart.title', {}, { defaultValue: 'Orders by stage' })}
           </h2>
         </header>
@@ -175,7 +215,7 @@ export function Reports() {
           </p>
         ) : (
           <div
-            className={cm.cn(cm.flex({ align: 'end', gap: 'sm' }), 'h-48')}
+            className={cm.cn(cm.flex({ align: 'end', gap: 'sm' }), cm.h(48))}
             role="img"
             aria-label={t('reports.chart.aria', {}, { defaultValue: 'Order stages' })}
           >
@@ -186,23 +226,34 @@ export function Reports() {
                   key={b.label}
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                    'flex-1',
+                    cm.flexFactor(1),
                   )}
                   data-testid="report-bucket"
                 >
                   <div
-                    className={cm.cn('w-full rounded-t-lg transition-all')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.cornerRadius('lg', 'top'),
+                      cm.transition('all'),
+                    )}
                     style={{ height: `${Math.max(heightPct, 4)}%`, backgroundColor: b.color }}
                   />
                   <p
                     className={cm.cn(
-                      'text-[10px] uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {b.label}
                   </p>
                   <p
-                    className={cm.cn('font-mono text-sm font-bold')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                    )}
                     data-testid="report-bucket-value"
                   >
                     {b.value}

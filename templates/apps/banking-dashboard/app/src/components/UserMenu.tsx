@@ -22,13 +22,21 @@ export function UserMenu() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'block rounded-md hover:bg-surface-container',
+    cm.display('block'),
+    cm.cornerRadius('md'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
   )
   return (
     <UserMenuPopover guestName={t('userMenu.guest', {}, { defaultValue: 'Account holder' })}>
       <UserMenuPopoverTrigger />
       <UserMenuPopoverPanel
-        className={cm.cn(cm.sp('p', 3), 'left-0 right-0 bg-surface-container-lowest shadow-xl')}
+        className={cm.cn(
+          cm.sp('p', 3),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('xl'),
+        )}
       >
         <Link to="/settings" className={navItemClass}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}

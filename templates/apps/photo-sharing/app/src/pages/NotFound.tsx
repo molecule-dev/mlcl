@@ -21,31 +21,62 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
         cm.textCenter,
-        'bg-background text-on-surface',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
       <div
-        className={'w-32 h-32 rounded-full flex items-center justify-center shadow-xl mb-8'}
+        className={cm.cn(
+          cm.w(32),
+          cm.h(32),
+          cm.cornerRadius('full'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.shadow('xl'),
+          cm.sp('mb', 8),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%)',
         }}
         aria-hidden="true"
       >
-        <span className="material-symbols-outlined text-[64px] text-white">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 64 }), cm.textColor('white'))}>
           image_not_supported
         </span>
       </div>
-      <p className={'text-[11px] font-black uppercase tracking-widest text-primary mb-3'}>
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.sp('mb', 3),
+        )}
+      >
         {t('notFound.eyebrow', {}, { defaultValue: 'Frame not found' })}
       </p>
       <h1
-        className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight md:text-5xl')}
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.when({ from: 'md' }).textSize('5xl'),
+        )}
         style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
       >
         {t('notFound.heading', {}, { defaultValue: 'Out of focus' })}
       </h1>
-      <p className={'text-base text-on-surface-variant max-w-md mt-3'}>
+      <p
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.textColor('on-surface-variant'),
+          cm.maxW('md'),
+          cm.sp('mt', 3),
+        )}
+      >
         {t(
           'notFound.body',
           { app: APP_NAME },
@@ -55,12 +86,20 @@ export function NotFound() {
           },
         )}
       </p>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'mt-8')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), cm.sp('mt', 8))}>
         <Link
           to="/explore"
           className={cm.cn(
             cm.sp('px', 6),
-            'py-3 rounded-full font-bold text-sm bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow',
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.shadow(),
           )}
         >
           {t('notFound.exploreCta', {}, { defaultValue: 'Back to Explore' })}
@@ -69,7 +108,14 @@ export function NotFound() {
           to="/"
           className={cm.cn(
             cm.sp('px', 6),
-            'py-3 rounded-full font-bold text-sm border border-outline-variant hover:bg-surface-container-low transition-colors',
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('notFound.homeCta', {}, { defaultValue: 'Go home' })}

@@ -109,7 +109,10 @@ export function NewContract() {
           cm.textSize('sm'),
           cm.textPrimary,
           // Tap-target floor: bare text link measured 16px tall on phones.
-          'inline-flex items-center py-2 hover:underline',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.sp('py', 2),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
         ← {t('newContract.back', {}, { defaultValue: 'Contracts' })}
@@ -125,23 +128,34 @@ export function NewContract() {
           cm.flex({ gap: 'sm', align: 'center' }),
           cm.sp('mb', 6),
           // Four steps + connectors exceed a 390px column — scroll, never clip.
-          '-mx-1 overflow-x-auto px-1 pb-1',
+          cm.sp('mx', -1),
+          cm.overflow('auto', 'x'),
+          cm.sp('px', 1),
+          cm.sp('pb', 1),
         )}
       >
         {STEPS.map((s, i) => {
           const isActive = i === stepIndex
           const isDone = i < stepIndex
           return (
-            <li key={s} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+            <li
+              key={s}
+              className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}
+            >
               <span
                 className={cm.cn(
-                  'h-8 w-8 rounded-full grid place-items-center text-sm',
+                  cm.h(8),
+                  cm.w(8),
+                  cm.cornerRadius('full'),
+                  cm.display('grid'),
+                  cm.placeItems('center'),
+                  cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   isDone
-                    ? 'bg-success text-on-primary'
+                    ? cm.cn(cm.bgColor('success'), cm.textColor('on-primary'))
                     : isActive
-                      ? 'bg-primary text-on-primary'
-                      : cm.cn('bg-surface-container', 'text-on-surface-variant'),
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                 )}
               >
                 {i + 1}
@@ -149,7 +163,7 @@ export function NewContract() {
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
-                  isActive ? cm.fontWeight('semibold') : 'text-on-surface-variant',
+                  isActive ? cm.fontWeight('semibold') : cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -158,13 +172,15 @@ export function NewContract() {
                   { defaultValue: s.charAt(0).toUpperCase() + s.slice(1) },
                 )}
               </span>
-              {i < STEPS.length - 1 ? <span className={'w-8 h-px bg-outline-variant'} /> : null}
+              {i < STEPS.length - 1 ? (
+                <span className={cm.cn(cm.w(8), cm.h('px'), cm.bgColor('outline-variant'))} />
+              ) : null}
             </li>
           )
         })}
       </ol>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         {step === 'template' && (
           <>
             <h2 className={cm.sectionHeading}>
@@ -188,7 +204,7 @@ export function NewContract() {
               onChange={setTemplate}
               placeholder="tpl_msa_v3"
             />
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'newContract.templateHint',
                 {},
@@ -254,7 +270,7 @@ export function NewContract() {
             <h2 className={cm.sectionHeading}>
               {t('newContract.reviewHeading', {}, { defaultValue: 'Review' })}
             </h2>
-            <dl className={cm.cn('space-y-2', cm.textSize('sm'))}>
+            <dl className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
               <Row
                 label={t('newContract.review.template', {}, { defaultValue: 'Template' })}
                 value={template || '—'}
@@ -279,9 +295,10 @@ export function NewContract() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.sp('pt', 3),
-                'border-t border-outline-variant',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
               )}
             >
               {t(
@@ -305,7 +322,10 @@ export function NewContract() {
             cm.sp('py', 3),
             cm.sp('mt', 4),
             cm.textSize('sm'),
-            'rounded-lg bg-error/10 text-error font-semibold',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
@@ -321,7 +341,11 @@ export function NewContract() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('medium'),
-            'border border-outline rounded-md hover:bg-surface-container disabled:opacity-30',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'disabled' }).opacity(30),
           )}
         >
           {t('common.back', {}, { defaultValue: 'Back' })}
@@ -334,7 +358,9 @@ export function NewContract() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('newContract.nextCta', {}, { defaultValue: 'Next' })}
@@ -348,7 +374,10 @@ export function NewContract() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -380,8 +409,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block" htmlFor={id}>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')} htmlFor={id}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -394,7 +430,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -405,7 +444,7 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-      <dt className={'text-on-surface-variant'}>{label}</dt>
+      <dt className={cm.textColor('on-surface-variant')}>{label}</dt>
       <dd className={cm.fontWeight('medium')}>{value}</dd>
     </div>
   )

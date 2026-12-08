@@ -66,7 +66,8 @@ export function Signup() {
       className={cm.cn(
         cm.minH('screen'),
         cm.grid({ cols: 1 }),
-        'lg:grid-cols-2 bg-surface-container-lowest',
+        cm.when({ from: 'lg' }).gridColumns(2),
+        cm.bgColor('surface-container-lowest'),
       )}
     >
       <AuthBrandPanel />
@@ -76,25 +77,34 @@ export function Signup() {
           cm.sp('p', 8),
         )}
       >
-        <div className={cm.cn(cm.maxW('md'), 'w-full', cm.stack(6))}>
+        <div className={cm.cn(cm.maxW('md'), cm.w('full'), cm.stack(6))}>
           <header className={cm.stack(2)}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('auth.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
             </span>
-            <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'auth.signupTitle',
                 { appName: APP_NAME },
                 { defaultValue: 'Create your {{appName}} workspace' },
               )}
             </h1>
-            <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
               {t(
                 'auth.signupSubtitle',
                 {},
@@ -158,7 +168,17 @@ export function Signup() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'w-full bg-gradient-to-r from-primary to-secondary text-on-primary shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/40 transition-all disabled:opacity-60',
+                cm.w('full'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 25),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'hover' }).shadowColor('primary', 40),
+                cm.transition('all'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {isPending
@@ -170,7 +190,11 @@ export function Signup() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'rounded-lg bg-error/10 text-error border border-error/20',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 20),
                 )}
               >
                 {error.message}
@@ -180,13 +204,17 @@ export function Signup() {
 
           <OAuthButtons />
 
-          <p className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textCenter, cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t('auth.hasAccount', {}, { defaultValue: 'Already have a workspace?' })}{' '}
             <Link
               to="/login"
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'text-secondary hover:text-primary transition-colors',
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}

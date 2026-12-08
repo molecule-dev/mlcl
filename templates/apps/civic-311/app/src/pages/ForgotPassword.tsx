@@ -15,7 +15,13 @@ function ForgotPassword() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const legalLinkClass = cm.cn(
-    'text-[10px] font-bold text-foreground-tertiary uppercase tracking-widest hover:text-sky-500 transition-colors',
+    cm.textSize({ px: 10 }),
+    cm.fontWeight('bold'),
+    cm.textColor('foreground-tertiary'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.when({ on: 'hover' }).textColor('sky-500'),
+    cm.transition('colors'),
   )
   const http = useHttpClient()
   // Cross-view auth form persistence — the email typed here carries to
@@ -56,14 +62,18 @@ function ForgotPassword() {
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 6),
         cm.minH('screen'),
-        'bg-background selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
     >
       <main
         className={cm.cn(
           cm.w('full'),
           cm.stack(10),
-          'max-w-[440px] animate-in fade-in duration-700',
+          cm.maxW({ px: 440 }),
+          cm.enter(),
+          cm.duration(700),
         )}
       >
         {/* Logo Area */}
@@ -74,11 +84,12 @@ function ForgotPassword() {
               cm.h(12),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('mb', 4),
-              'rounded-xl bg-login-gradient login-card-shadow',
+              cm.cornerRadius('xl'),
+              'bg-login-gradient login-card-shadow',
             )}
           >
             <span
-              className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+              className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
               data-icon="cloud_done"
             >
               cloud_done
@@ -88,7 +99,8 @@ function ForgotPassword() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('app.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -97,20 +109,26 @@ function ForgotPassword() {
         {/* Login Card */}
         <div
           className={cm.cn(
-            'bg-surface-container-lowest login-card-shadow rounded-xl overflow-hidden',
+            cm.bgColor('surface-container-lowest'),
+            'login-card-shadow',
+            cm.cornerRadius('xl'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className={cm.cn(cm.sp('p', 8), 'md:p-10', cm.stack(10))}>
+          <div className={cm.cn(cm.sp('p', 8), cm.when({ from: 'md' }).sp('p', 10), cm.stack(10))}>
             <header className={cm.stack(2)}>
               <h2
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[2.25rem] leading-tight tracking-[-0.02em] text-on-surface',
+                  cm.textSize({ rem: 2.25 }),
+                  cm.lineHeight('tight'),
+                  cm.letterSpacing({ em: -0.02 }),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('auth.resetPassword.title', {}, { defaultValue: 'Reset your password' })}
               </h2>
-              <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'forgotPassword.subheading',
                   {},
@@ -128,7 +146,10 @@ function ForgotPassword() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'block text-on-surface-variant tracking-wide uppercase',
+                    cm.display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.letterSpacing('wide'),
+                    cm.textTransform('uppercase'),
                   )}
                   htmlFor="email"
                 >
@@ -139,7 +160,15 @@ function ForgotPassword() {
                   className={cm.cn(
                     cm.w('full'),
                     cm.sp('px', 4),
-                    'py-3.5 bg-surface-container-low border-none rounded-lg text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary-container transition-all',
+                    cm.sp('py', 3.5),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-surface'),
+                    cm.when({ part: 'placeholder' }).textColor('outline'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary-container'),
+                    cm.transition('all'),
                   )}
                   id="email"
                   name="email"
@@ -162,7 +191,9 @@ function ForgotPassword() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.textCenter,
-                    'bg-primary-container text-on-primary-container rounded-lg',
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.cornerRadius('lg'),
                   )}
                   role="status"
                 >
@@ -181,7 +212,9 @@ function ForgotPassword() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.textCenter,
-                    'bg-error-container text-on-error-container rounded-lg',
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.cornerRadius('lg'),
                   )}
                   role="alert"
                 >
@@ -195,7 +228,16 @@ function ForgotPassword() {
                   cm.sp('px', 6),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'py-4 rounded-lg bg-login-gradient text-white tracking-wide transition-all hover:opacity-95 active:scale-[0.98] login-card-shadow disabled:opacity-60',
+                  cm.sp('py', 4),
+                  cm.cornerRadius('lg'),
+                  'bg-login-gradient',
+                  cm.textColor('white'),
+                  cm.letterSpacing('wide'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).opacity(95),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                  'login-card-shadow',
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
                 type="submit"
                 disabled={loading || sent}
@@ -207,8 +249,15 @@ function ForgotPassword() {
             </form>
           </div>
           {/* Card Footer */}
-          <div className={cm.cn(cm.sp('px', 8), cm.textCenter, 'bg-surface-container-low py-5')}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <div
+            className={cm.cn(
+              cm.sp('px', 8),
+              cm.textCenter,
+              cm.bgColor('surface-container-low'),
+              cm.sp('py', 5),
+            )}
+          >
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'forgotPassword.rememberPassword',
                 {},
@@ -217,7 +266,11 @@ function ForgotPassword() {
 
               <Link
                 className={cm.cn(
-                  'font-bold text-primary hover:text-primary-container transition-colors ml-1',
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.sp('ml', 1),
                 )}
                 to="/login"
               >
@@ -234,7 +287,13 @@ function ForgotPassword() {
             cm.stack(4),
           )}
         >
-          <div className={cm.cn(cm.flex({ wrap: 'wrap', justify: 'center' }), 'gap-x-8 gap-y-2')}>
+          <div
+            className={cm.cn(
+              cm.flex({ wrap: 'wrap', justify: 'center' }),
+              cm.columnGap(8),
+              cm.rowGap(2),
+            )}
+          >
             <LegalModalLinks
               linkClassName={legalLinkClass}
               appName={APP_NAME}
@@ -243,7 +302,14 @@ function ForgotPassword() {
               termsLabel={t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
             />
           </div>
-          <p className={cm.cn('text-[10px] text-foreground-secondary uppercase tracking-wider')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+            )}
+          >
             {t(
               'footer.copyright',
               { year: new Date().getFullYear(), appName: APP_NAME },
@@ -256,13 +322,31 @@ function ForgotPassword() {
       <div
         className={cm.cn(
           cm.roundedFull,
-          'fixed top-0 right-0 -z-10 w-1/3 h-1/3 bg-primary/5 blur-[120px] translate-x-1/2 -translate-y-1/2',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.offset('right', 0),
+          cm.zIndex(-10),
+          cm.w('1/3'),
+          cm.h('1/3'),
+          cm.bgColor('primary', 5),
+          cm.blur({ px: 120 }),
+          cm.translateX('1/2'),
+          cm.translateY('-1/2'),
         )}
       ></div>
       <div
         className={cm.cn(
           cm.roundedFull,
-          'fixed bottom-0 left-0 -z-10 w-1/4 h-1/4 bg-secondary/5 blur-[100px] -translate-x-1/3 translate-y-1/3',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.zIndex(-10),
+          cm.w('1/4'),
+          cm.h('1/4'),
+          cm.bgColor('secondary', 5),
+          cm.blur({ px: 100 }),
+          cm.translateX('-1/3'),
+          cm.translateY('1/3'),
         )}
       ></div>
     </div>

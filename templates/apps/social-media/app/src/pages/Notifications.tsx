@@ -9,12 +9,42 @@ import { useNotifications } from '../lib/api.js'
 import { fmtRelativeShort, type SampleNotification, vividGradient } from '../lib/sample-feed.js'
 
 const KIND_META: Record<string, { icon: string; tone: string }> = {
-  like: { icon: 'favorite', tone: 'text-error' },
-  comment: { icon: 'chat_bubble', tone: 'text-blue-500' },
-  follow: { icon: 'person_add', tone: 'text-success' },
-  mention: { icon: 'alternate_email', tone: 'text-violet-500' },
-  live: { icon: 'sensors', tone: 'text-error' },
-  tag: { icon: 'sell', tone: 'text-warning' },
+  like: {
+    icon: 'favorite',
+    get tone() {
+      return getClassMap().textColor('error')
+    },
+  },
+  comment: {
+    icon: 'chat_bubble',
+    get tone() {
+      return getClassMap().textColor('blue-500')
+    },
+  },
+  follow: {
+    icon: 'person_add',
+    get tone() {
+      return getClassMap().textColor('success')
+    },
+  },
+  mention: {
+    icon: 'alternate_email',
+    get tone() {
+      return getClassMap().textColor('violet-500')
+    },
+  },
+  live: {
+    icon: 'sensors',
+    get tone() {
+      return getClassMap().textColor('error')
+    },
+  },
+  tag: {
+    icon: 'sell',
+    get tone() {
+      return getClassMap().textColor('warning')
+    },
+  },
 }
 
 function isWithinDays(iso: string, days: number, now: number = Date.now()): boolean {
@@ -62,27 +92,48 @@ export function Notifications() {
   const older = list.filter((n) => !isWithinDays(n.posted_at, 7))
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-3xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('py', 8),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('3xl'),
+      )}
+    >
       <header
-        className={cm.cn(cm.sp('mb', 6), cm.flex({ align: 'center', justify: 'between' }), 'gap-4')}
+        className={cm.cn(
+          cm.sp('mb', 6),
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('nav.activity', {}, { defaultValue: 'Activity' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight md:text-4xl mt-1')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
             data-testid="notifications-unread"
           >
             {loading
@@ -102,7 +153,13 @@ export function Notifications() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full text-sm font-bold border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
@@ -113,7 +170,15 @@ export function Notifications() {
       {error && (
         <div
           className={cm.cn(
-            'rounded-2xl border border-red-300 bg-error-light text-error px-4 py-3 mb-4 text-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('red-300'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
           )}
         >
           {error.message}
@@ -123,14 +188,22 @@ export function Notifications() {
       {!loading && list.length === 0 && (
         <div
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
           )}
           data-testid="notifications-empty"
         >
           <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'))}>
             {t('notifications.emptyTitle', {}, { defaultValue: "You're all caught up." })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-2')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'notifications.emptyBody',
               {},
@@ -155,16 +228,25 @@ function Group({ label, items }: { label: string; items: SampleNotification[] })
       <h2
         className={cm.cn(
           cm.textSize('xs'),
-          'font-black',
+          cm.fontWeight('black'),
           cm.sp('mb', 3),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </h2>
       <ul
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-sm divide-y divide-outline-variant/40 overflow-hidden',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.divider('y'),
+          cm.dividerColor('outline-variant', 40),
+          cm.overflow('hidden'),
         )}
       >
         {items.map((n) => (
@@ -196,13 +278,21 @@ function Row({ n }: { n: SampleNotification }) {
         cm.sp('px', 5),
         cm.sp('py', 4),
         cm.flex({ align: 'center', gap: 'sm' }),
-        n.unread ? 'bg-primary/5' : '',
+        n.unread ? cm.bgColor('primary', 5) : '',
       )}
     >
-      <span className={cm.cn('relative shrink-0')}>
+      <span className={cm.cn(cm.position('relative'), cm.flexShrink(0))}>
         <span
           className={cm.cn(
-            'inline-flex w-12 h-12 rounded-full items-center justify-center text-white font-extrabold shadow-sm',
+            cm.display('inline-flex'),
+            cm.w(12),
+            cm.h(12),
+            cm.cornerRadius('full'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textColor('white'),
+            cm.fontWeight('extrabold'),
+            cm.shadow('sm'),
           )}
           style={{ background: vividGradient(actor.cover_index) }}
           aria-hidden="true"
@@ -211,12 +301,21 @@ function Row({ n }: { n: SampleNotification }) {
         </span>
         <span
           className={cm.cn(
-            'absolute -bottom-1 -right-1 inline-flex w-6 h-6 rounded-full bg-surface-container-lowest items-center justify-center',
+            cm.position('absolute'),
+            cm.offset('bottom', -1),
+            cm.offset('right', -1),
+            cm.display('inline-flex'),
+            cm.w(6),
+            cm.h(6),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
             meta.tone,
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[14px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -225,22 +324,30 @@ function Row({ n }: { n: SampleNotification }) {
         </span>
       </span>
 
-      <div className={cm.cn('flex-1 min-w-0')}>
-        <p className={cm.cn(cm.textSize('sm'), 'leading-snug')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('snug'))}>
           <Link
             to={`/profile/${actor.handle}`}
-            className={cm.cn(cm.fontWeight('bold'), 'hover:text-primary transition-colors')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
           >
             {actor.display_name}
           </Link>
-          <span className={cm.cn('text-on-surface-variant ml-1')}>{kindToSentence(n.kind, t)}</span>
+          <span className={cm.cn(cm.textColor('on-surface-variant'), cm.sp('ml', 1))}>
+            {kindToSentence(n.kind, t)}
+          </span>
         </p>
         {n.excerpt && (
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 1),
-              'text-on-surface-variant italic line-clamp-1',
+              cm.textColor('on-surface-variant'),
+              cm.italic,
+              cm.lineClamp(1),
             )}
           >
             "{n.excerpt}"
@@ -250,7 +357,10 @@ function Row({ n }: { n: SampleNotification }) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 1),
-            'text-on-surface-variant uppercase tracking-widest tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.tabularNumbers,
           )}
         >
           {fmtRelativeShort(n.posted_at)}
@@ -261,14 +371,30 @@ function Row({ n }: { n: SampleNotification }) {
         <Link
           to={linkTarget}
           className={cm.cn(
-            'relative shrink-0 inline-flex w-11 h-11 rounded-md overflow-hidden hover:ring-2 hover:ring-primary transition-shadow',
+            cm.position('relative'),
+            cm.flexShrink(0),
+            cm.display('inline-flex'),
+            cm.w(11),
+            cm.h(11),
+            cm.cornerRadius('md'),
+            cm.overflow('hidden'),
+            cm.when({ on: 'hover' }).ring(2),
+            cm.when({ on: 'hover' }).ringColor('primary'),
+            cm.transition('shadow'),
           )}
           style={{ background: vividGradient(n.post_cover_index ?? 0) }}
         >
           <span
-            className={cm.cn('absolute inset-0 flex items-center justify-center text-white/60')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('white', 60),
+            )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[20px]')}>photo</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>photo</span>
           </span>
         </Link>
       )}

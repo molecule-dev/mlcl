@@ -10,11 +10,53 @@ import { type ApiAssignment, dueLabel, letterFor, statusFor, subjectFor } from '
 import { unwrapList } from '../lib/unwrap.js'
 
 const FILTERS: readonly { id: 'all' | AssignmentStatus; label: string; tone: string }[] = [
-  { id: 'all', label: 'All', tone: 'bg-primary text-on-primary' },
-  { id: 'due', label: 'Due', tone: 'bg-warning-light text-warning' },
-  { id: 'submitted', label: 'Submitted', tone: 'bg-success-light text-success' },
-  { id: 'graded', label: 'Graded', tone: 'bg-violet-100 text-violet-700' },
-  { id: 'missing', label: 'Missing', tone: 'bg-rose-100 text-error' },
+  {
+    id: 'all',
+    label: 'All',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary'),
+        getClassMap().textColor('on-primary'),
+      )
+    },
+  },
+  {
+    id: 'due',
+    label: 'Due',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
+  {
+    id: 'submitted',
+    label: 'Submitted',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  {
+    id: 'graded',
+    label: 'Graded',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('violet-100'),
+        getClassMap().textColor('violet-700'),
+      )
+    },
+  },
+  {
+    id: 'missing',
+    label: 'Missing',
+    get tone() {
+      return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+    },
+  },
 ] as const
 
 export function Assignments() {
@@ -58,13 +100,28 @@ export function Assignments() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }))} data-mol-id="page-assignments">
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('assignments.eyebrow', {}, { defaultValue: 'All courses · This term' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('assignments.title', {}, { defaultValue: 'Assignments' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'assignments.subtitle',
             {},
@@ -85,10 +142,17 @@ export function Assignments() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.roundedFull,
-              'font-black uppercase tracking-widest transition-colors',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               filter === f.id
                 ? f.tone
-                : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`assignments.filter.${f.id}`, {}, { defaultValue: f.label })}
@@ -97,10 +161,15 @@ export function Assignments() {
       </div>
 
       <section
-        className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+        )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('assignments.loading', {}, { defaultValue: 'Loading assignments…' })}
           </p>
         ) : error ? (
@@ -115,11 +184,11 @@ export function Assignments() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
               cm.sp('py', 12),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl opacity-50')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.opacity(50))}
               aria-hidden="true"
             >
               task_alt
@@ -127,7 +196,7 @@ export function Assignments() {
             <p className={cm.textSize('lg')}>
               {t('assignments.empty', {}, { defaultValue: 'Nothing here' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.textCenter, 'max-w-xs')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.maxW('xs'))}>
               {t(
                 'assignments.emptyBody',
                 {},

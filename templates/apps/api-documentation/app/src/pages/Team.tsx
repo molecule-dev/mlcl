@@ -22,9 +22,24 @@ const ROLE_LABEL_DEFAULT: Record<Role, string> = {
 }
 
 const ROLE_TINT: Record<Role, string> = {
-  admin: 'bg-violet-500/15 text-violet-300',
-  developer: 'bg-emerald-500/15 text-emerald-300',
-  viewer: 'bg-blue-500/15 text-blue-300',
+  get admin() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 15),
+      getClassMap().textColor('violet-300'),
+    )
+  },
+  get developer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 15),
+      getClassMap().textColor('emerald-300'),
+    )
+  },
+  get viewer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 15),
+      getClassMap().textColor('blue-300'),
+    )
+  },
 }
 
 function fmtRelative(iso?: string | null): string {
@@ -121,15 +136,27 @@ export function Team() {
       <header>
         <p
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-widest text-emerald-400 font-mono mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('emerald-400'),
+            cm.fontFamily('mono'),
+            cm.sp('mb', 2),
           )}
         >
           {t('team.eyebrow', {}, { defaultValue: 'TEAM' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('team.heading', {}, { defaultValue: 'Workspace members' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'team.subheading',
             { active: active.length, pending: pending.length },
@@ -139,20 +166,26 @@ export function Team() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <section className={cm.cn('bg-surface-container-lowest rounded-2xl overflow-hidden')}>
+        <section
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+          )}
+        >
           {active.length === 0 ? (
             <p
               className={cm.cn(
                 cm.sp('py', 12),
                 cm.sp('px', 6),
                 cm.textCenter,
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -162,8 +195,13 @@ export function Team() {
               )}
             </p>
           ) : (
-            <table className={cm.cn('w-full')}>
-              <thead className={cm.cn('border-b border-outline-variant/30')}>
+            <table className={cm.cn(cm.w('full'))}>
+              <thead
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                )}
+              >
                 <tr>
                   {(
                     [
@@ -175,7 +213,15 @@ export function Team() {
                     <th
                       key={h}
                       className={cm.cn(
-                        'text-left px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant font-mono',
+                        cm.textAlign('left'),
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {t(`team.col.${h}`, {}, { defaultValue: label })}
@@ -183,39 +229,67 @@ export function Team() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/20">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
                 {active.map((m) => {
                   const role: Role = (m.role as Role) ?? 'viewer'
                   const initial = (m.email ?? '?').charAt(0).toUpperCase()
                   return (
                     <tr
                       key={m.id}
-                      className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                     >
-                      <td className={cm.cn('px-6 py-4')}>
+                      <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
                         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                           <div
                             className={cm.cn(
-                              'w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-xs font-bold text-emerald-300',
+                              cm.w(8),
+                              cm.h(8),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('emerald-500', 20),
+                              cm.display('flex'),
+                              cm.alignItems('center'),
+                              cm.justifyContent('center'),
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('emerald-300'),
                             )}
                             aria-hidden="true"
                           >
                             {initial}
                           </div>
-                          <span className={cm.cn('text-sm font-mono')}>{m.email ?? '—'}</span>
+                          <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
+                            {m.email ?? '—'}
+                          </span>
                         </div>
                       </td>
-                      <td className={cm.cn('px-6 py-4')}>
+                      <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
                         <span
                           className={cm.cn(
-                            'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest',
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
+                            cm.textSize({ px: 9 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                             ROLE_TINT[role],
                           )}
                         >
                           {roleLabel(role)}
                         </span>
                       </td>
-                      <td className={cm.cn('px-6 py-4 text-xs text-on-surface-variant font-mono')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 6),
+                          cm.sp('py', 4),
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontFamily('mono'),
+                        )}
+                      >
                         {fmtRelative(m.joined_at)}
                       </td>
                     </tr>
@@ -227,10 +301,22 @@ export function Team() {
         </section>
       )}
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <h2
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant font-mono mb-4',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
+            cm.sp('mb', 4),
           )}
         >
           {t('team.inviteHeading', {}, { defaultValue: 'INVITE_MEMBER' })}
@@ -250,7 +336,18 @@ export function Team() {
               { defaultValue: 'colleague@yourcompany.com' },
             )}
             className={cm.cn(
-              'flex-1 min-w-[260px] px-4 py-2 rounded-full border border-outline-variant bg-surface-container-low font-mono text-sm focus:outline-none focus:border-primary',
+              cm.flexFactor(1),
+              cm.minW({ px: 260 }),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
           <select
@@ -258,7 +355,14 @@ export function Team() {
             value={inviteRole}
             onChange={(e) => setInviteRole(e.target.value as Role)}
             className={cm.cn(
-              'px-4 py-2 rounded-full border border-outline-variant bg-surface-container-low font-mono text-sm',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
             )}
           >
             <option value="admin">{roleLabel('admin')}</option>
@@ -269,7 +373,19 @@ export function Team() {
             type="submit"
             disabled={inviting}
             className={cm.cn(
-              'px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed',
+              cm.sp('px', 5),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {inviting
@@ -278,19 +394,34 @@ export function Team() {
           </button>
         </form>
         {inviteError ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error', cm.sp('mt', 2))}>{inviteError}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.sp('mt', 2))}>
+            {inviteError}
+          </p>
         ) : null}
 
         {pending.length > 0 && (
-          <div className={cm.cn('mt-6 pt-4 border-t border-outline-variant/30')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.sp('pt', 4),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 30),
+            )}
+          >
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant font-mono mb-3',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
+                cm.sp('mb', 3),
               )}
             >
               {t('team.pendingHeading', {}, { defaultValue: 'PENDING_INVITATIONS' })}
             </p>
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {pending.map((p) => {
                 const role: Role = (p.role as Role) ?? 'viewer'
                 return (
@@ -298,17 +429,31 @@ export function Team() {
                     key={p.id ?? p.email ?? Math.random()}
                     className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}
                   >
-                    <span className={cm.cn('text-sm font-mono')}>{p.email ?? '—'}</span>
+                    <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
+                      {p.email ?? '—'}
+                    </span>
                     <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                       <span
                         className={cm.cn(
-                          'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest',
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 9 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           ROLE_TINT[role],
                         )}
                       >
                         {roleLabel(role)}
                       </span>
-                      <span className={cm.cn('text-xs text-on-surface-variant font-mono')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontFamily('mono'),
+                        )}
+                      >
                         {fmtRelative(p.invited_at)}
                       </span>
                     </div>

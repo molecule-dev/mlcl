@@ -13,22 +13,28 @@ export default function SettingsTopBar() {
         cm.h(16),
         cm.sp('px', 8),
         cm.w('full'),
-        'sticky top-0 z-10 bg-surface-secondary/80 backdrop-blur-xl',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(10),
+        cm.bgColor('surface-secondary', 80),
+        cm.backdropBlur('xl'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
         <Link
           to="/"
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
         >
           {t('common.home', {}, { defaultValue: 'Home' })}
         </Link>
         <span
-          className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined text-outline-variant')}
+          className={cm.cn(cm.textSize('xs'), cm.iconGlyphFont, cm.textColor('outline-variant'))}
         >
           chevron_right
         </span>
@@ -36,10 +42,14 @@ export default function SettingsTopBar() {
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </span>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
         <Link
           to="/notifications"
-          className={cm.cn('text-foreground-secondary hover:text-sky-600 transition-all')}
+          className={cm.cn(
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('sky-600'),
+            cm.transition('all'),
+          )}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="notifications">
@@ -48,7 +58,11 @@ export default function SettingsTopBar() {
         </Link>
         <Link
           to="/knowledge-base"
-          className={cm.cn('text-foreground-secondary hover:text-sky-600 transition-all')}
+          className={cm.cn(
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('sky-600'),
+            cm.transition('all'),
+          )}
           aria-label={t('common.help', {}, { defaultValue: 'Help' })}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="help_outline">

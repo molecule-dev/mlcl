@@ -23,7 +23,15 @@ export function KbdBadge({ children, depth = true, className }: KbdBadgeProps) {
         cm.sp('py', 1),
         cm.textSize('xs'),
         cm.fontWeight('medium'),
-        'inline-flex font-mono leading-none rounded-md border border-outline-variant bg-surface-container text-on-surface-variant min-w-[20px]',
+        cm.display('inline-flex'),
+        cm.fontFamily('mono'),
+        cm.lineHeight('none'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container'),
+        cm.textColor('on-surface-variant'),
+        cm.minW({ px: 20 }),
         className,
       )}
       style={depth ? { boxShadow: '0 1px 0 0 rgba(0, 0, 0, 0.08)' } : undefined}

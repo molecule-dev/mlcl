@@ -112,11 +112,25 @@ export function SwapRequests() {
     : filtered
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.stack(6),
+      )}
+    >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('swapRequests.eyebrow', {}, { defaultValue: 'Approvals' })}
           </p>
@@ -124,12 +138,20 @@ export function SwapRequests() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('swapRequests.heading', {}, { defaultValue: 'Swap requests' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'swapRequests.subheading',
               {},
@@ -143,7 +165,11 @@ export function SwapRequests() {
         <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('swapRequests.viewAs', {}, { defaultValue: 'View as' })}
@@ -155,7 +181,15 @@ export function SwapRequests() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl border border-outline-variant/30 bg-surface-container-lowest focus:border-primary outline-none text-sm font-medium text-on-surface',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
             )}
           >
             <option value="">
@@ -170,8 +204,8 @@ export function SwapRequests() {
         </label>
       </header>
 
-      <div className={cm.cn('grid gap-6 xl:grid-cols-3')}>
-        <div className={cm.cn('xl:col-span-2', cm.stack(6))}>
+      <div className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'xl' }).gridColumns(3))}>
+        <div className={cm.cn(cm.when({ from: 'xl' }).columnSpan(2), cm.stack(6))}>
           <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
             {FILTERS.map((f) => (
               <button
@@ -181,10 +215,19 @@ export function SwapRequests() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-full text-[10px] font-black uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   filter === f.key
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(`swapRequests.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -193,7 +236,7 @@ export function SwapRequests() {
           </div>
 
           {loading ? (
-            <p className={cm.cn('text-on-surface-variant')}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : error ? (
@@ -204,13 +247,19 @@ export function SwapRequests() {
                 <section
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.shadow('sm'),
                   )}
                 >
                   <h2
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'font-extrabold tracking-tight text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t('swapRequests.mineHeading', {}, { defaultValue: 'My requests' })}
@@ -220,7 +269,7 @@ export function SwapRequests() {
                       className={cm.cn(
                         cm.sp('mt', 4),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('swapRequests.mineEmpty', {}, { defaultValue: 'Nothing requested yet.' })}
@@ -245,13 +294,19 @@ export function SwapRequests() {
               <section
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.shadow('sm'),
                 )}
               >
                 <h2
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {mineStaffId
@@ -260,7 +315,11 @@ export function SwapRequests() {
                 </h2>
                 {incoming.length === 0 ? (
                   <p
-                    className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('mt', 4),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('swapRequests.empty', {}, { defaultValue: 'Nothing here.' })}
                   </p>
@@ -288,7 +347,12 @@ export function SwapRequests() {
           data-mol-id="swap-policies"
           className={cm.cn(
             cm.sp('p', 6),
-            'self-start rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.alignSelf('start'),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
             cm.stack(4),
           )}
         >
@@ -296,24 +360,37 @@ export function SwapRequests() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.sp('pb', 3),
-              'border-b border-outline-variant/20',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 20),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-8 w-8 rounded-lg bg-primary/10 shrink-0',
+                  cm.h(8),
+                  cm.w(8),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary', 10),
+                  cm.flexShrink(0),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-lg text-primary-dark')}>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('lg'),
+                    cm.textColor('primary-dark'),
+                  )}
+                >
                   policy
                 </span>
               </span>
@@ -325,7 +402,11 @@ export function SwapRequests() {
                 cm.sp('py', 1),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded bg-surface-container text-primary-dark uppercase tracking-wider',
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container'),
+                cm.textColor('primary-dark'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('swapRequests.policyActive', {}, { defaultValue: 'Active' })}
@@ -365,22 +446,34 @@ export function SwapRequests() {
                   aria-hidden="true"
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-8 w-8 rounded-lg bg-surface-container-low text-primary-dark shrink-0',
+                    cm.h(8),
+                    cm.w(8),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('primary-dark'),
+                    cm.flexShrink(0),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')}>{row.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{row.icon}</span>
                 </span>
-                <span className={cm.cn('min-w-0')}>
+                <span className={cm.cn(cm.minW(0))}>
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'block text-on-surface',
+                      cm.display('block'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(row.titleKey, {}, { defaultValue: row.titleDefault })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.display('block'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(row.bodyKey, {}, { defaultValue: row.bodyDefault })}
                   </span>
                 </span>
@@ -414,20 +507,36 @@ function RequestRow({
       data-mol-id={`swap-request-${r.id}`}
       className={cm.cn(
         cm.sp('p', 4),
-        'rounded-xl bg-surface-container-low border border-outline-variant/20',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
       )}
     >
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
             className={cm.cn(
-              'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold',
+              cm.display('grid'),
+              cm.h(10),
+              cm.w(10),
+              cm.placeItems('center'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary-dark'),
+              cm.fontWeight('bold'),
             )}
           >
             {r.requester_initial}
           </span>
-          <div className={cm.cn('min-w-0')}>
-            <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+          <div className={cm.cn(cm.minW(0))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {r.requester_name}{' '}
               {r.kind === 'drop'
                 ? t('dashboard.wantsToDrop', {}, { defaultValue: 'wants to drop' })
@@ -437,7 +546,10 @@ function RequestRow({
                 className={cm.cn(
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'inline-flex items-center text-primary-dark hover:underline',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.textColor('primary-dark'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {r.shift_role} · {r.shift_date} · {r.shift_time_label}
@@ -445,7 +557,9 @@ function RequestRow({
               {r.target_name ? ` → ${r.target_name}` : ''}
             </p>
             {r.note ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{r.note}</p>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                {r.note}
+              </p>
             ) : null}
           </div>
         </span>
@@ -460,7 +574,12 @@ function RequestRow({
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('common.approve', {}, { defaultValue: 'Approve' })}
@@ -474,7 +593,12 @@ function RequestRow({
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-error/10 text-error hover:bg-error/15 transition-colors disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error', 15),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('common.deny', {}, { defaultValue: 'Deny' })}

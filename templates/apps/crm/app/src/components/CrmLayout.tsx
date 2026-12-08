@@ -380,7 +380,7 @@ export function CrmLayout(): ReactElement {
               {userProfile}
             </div>
           }
-          className="h-full"
+          className={cm.h('full')}
         >
           {nav}
         </ResponsiveAppShell.Drawer>
@@ -390,7 +390,7 @@ export function CrmLayout(): ReactElement {
           above the routed page; on mobile the wrapper passes the shell
           column's Content straight through.
         */}
-        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
           {isDesktop && (
             <ResponsiveAppShell.TopBar
               dataMolId="crm-topbar"

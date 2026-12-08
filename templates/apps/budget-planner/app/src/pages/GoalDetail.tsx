@@ -133,13 +133,13 @@ export function GoalDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !goal)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('goalDetail.notFound', {}, { defaultValue: 'Goal not found.' })}
       </div>
     )
@@ -152,12 +152,19 @@ export function GoalDetail() {
       : null
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/goals" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/goals"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('goalDetail.back', {}, { defaultValue: 'All goals' })}
       </Link>
 
-      <header className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <header className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {goal.name}
@@ -169,7 +176,11 @@ export function GoalDetail() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('extrabold'),
-                  'rounded-full bg-success/15 text-success uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('success', 15),
+                  cm.textColor('success'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('common.completed', {}, { defaultValue: 'Completed' })}
@@ -182,21 +193,32 @@ export function GoalDetail() {
             onClick={() => {
               void deleteGoal()
             }}
-            className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
             data-testid="goal-delete"
           >
             {t('goalDetail.deleteCta', {}, { defaultValue: 'Delete goal' })}
           </button>
         </div>
-        <div className={cm.cn('h-3', cm.roundedFull, 'bg-surface-container overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.h(3),
+            cm.roundedFull,
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
-            className={cm.cn('h-full bg-primary', cm.roundedFull)}
+            className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.roundedFull)}
             style={{ width: `${percent}%` }}
             data-testid="goal-progress-bar"
           />
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-          <span className={'text-on-surface-variant'} data-testid="goal-saved">
+          <span className={cm.textColor('on-surface-variant')} data-testid="goal-saved">
             {fmt(goal.saved_cents)} / {fmt(goal.target_cents)}
           </span>
           <span className={cm.fontWeight('semibold')} data-testid="goal-percent">
@@ -205,40 +227,47 @@ export function GoalDetail() {
         </div>
         <dl className={cm.cn(cm.grid({ cols: 3, gap: 'md' }), cm.textSize('sm'))}>
           <div>
-            <dt className={'text-on-surface-variant'}>
+            <dt className={cm.textColor('on-surface-variant')}>
               {t('goalDetail.remaining', {}, { defaultValue: 'Remaining' })}
             </dt>
-            <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {fmt(remaining)}
             </dd>
           </div>
           <div>
-            <dt className={'text-on-surface-variant'}>
+            <dt className={cm.textColor('on-surface-variant')}>
               {t('goalDetail.monthly', {}, { defaultValue: 'Monthly target' })}
             </dt>
-            <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {fmt(goal.monthly_contribution_cents)}
             </dd>
           </div>
           <div>
-            <dt className={'text-on-surface-variant'}>
+            <dt className={cm.textColor('on-surface-variant')}>
               {t('goalDetail.eta', {}, { defaultValue: 'Est. months left' })}
             </dt>
-            <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {monthsRemaining ?? '—'}
             </dd>
           </div>
         </dl>
         <form
           onSubmit={addContribution}
-          className={cm.cn(cm.flex({ align: 'end', gap: 'sm' }), cm.sp('pt', 2), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'end', gap: 'sm' }),
+            cm.sp('pt', 2),
+            cm.flexWrap('wrap'),
+          )}
         >
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'block uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('goalDetail.contribute.label', {}, { defaultValue: 'Add contribution' })}
@@ -255,7 +284,11 @@ export function GoalDetail() {
                 cm.sp('py', 2),
                 cm.sp('mt', 1),
                 cm.textSize('sm'),
-                'w-32 border border-outline-variant rounded-md tabular-nums',
+                cm.w(32),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.tabularNumbers,
               )}
               data-testid="goal-contribute-amount"
               aria-label={t(
@@ -273,7 +306,10 @@ export function GoalDetail() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             data-testid="goal-contribute-submit"
           >
@@ -282,37 +318,43 @@ export function GoalDetail() {
               : t('common.add', {}, { defaultValue: 'Add' })}
           </button>
           {contribError ? (
-            <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error w-full')}>
+            <p
+              role="alert"
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.w('full'))}
+            >
               {contribError}
             </p>
           ) : null}
         </form>
       </header>
 
-      <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+      <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
         <header
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'bg-surface-container border-b border-outline-variant',
+            cm.bgColor('surface-container'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('goalDetail.contributionsHeading', {}, { defaultValue: 'Contributions' })}
           </h2>
         </header>
         {contributions.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('goalDetail.empty', {}, { defaultValue: 'No contributions yet.' })}
           </p>
         ) : (
-          <ul className="divide-y divide-outline-variant">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {contributions.map((c) => (
               <li
                 key={c.id}
@@ -324,7 +366,7 @@ export function GoalDetail() {
               >
                 <div>
                   <p className={cm.fontWeight('medium')}>{c.source}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {fmtDate(c.contributed_at)}
                   </p>
                 </div>
@@ -332,7 +374,8 @@ export function GoalDetail() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'tabular-nums text-success',
+                    cm.tabularNumbers,
+                    cm.textColor('success'),
                   )}
                 >
                   +{fmt(c.amount_cents)}

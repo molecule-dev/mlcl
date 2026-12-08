@@ -30,9 +30,18 @@ const STATUS_LABEL: Record<NonNullable<LicenseKeyDisplayProps['status']>, string
 }
 
 const STATUS_CLASS: Record<NonNullable<LicenseKeyDisplayProps['status']>, string> = {
-  active: 'bg-info-light text-info',
-  expired: 'bg-bg-tertiary text-on-surface-variant',
-  revoked: 'bg-error-light text-error',
+  get active() {
+    return getClassMap().cn(getClassMap().bgColor('info-light'), getClassMap().textColor('info'))
+  },
+  get expired() {
+    return getClassMap().cn(
+      getClassMap().bgColor('bg-tertiary'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get revoked() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
 }
 
 function formatLicenseKey(raw: string) {
@@ -66,7 +75,10 @@ export default function LicenseKeyDisplay({
     <div
       className={cm.cn(
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-lowest border border-border',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
@@ -76,13 +88,15 @@ export default function LicenseKeyDisplay({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-widest',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {productName}
             </p>
           )}
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('licenseKeyDisplay.label', {}, { defaultValue: 'License key' })}
           </p>
         </div>
@@ -93,7 +107,8 @@ export default function LicenseKeyDisplay({
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             STATUS_CLASS[status],
           )}
         >
@@ -105,12 +120,17 @@ export default function LicenseKeyDisplay({
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-xl',
+          cm.cornerRadius('xl'),
         )}
         style={{ backgroundColor: 'var(--color-code-block, var(--color-code-block))' }}
       >
         <code
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'flex-1 truncate')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.flexFactor(1),
+            cm.textTruncate,
+          )}
           style={{
             fontFamily: 'var(--font-family-mono)',
             color: 'var(--color-license-key, #c4b5fd)',
@@ -129,7 +149,13 @@ export default function LicenseKeyDisplay({
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'rounded-md uppercase tracking-widest text-white/80 hover:text-white hover:bg-surface/10 transition-colors',
+            cm.cornerRadius('md'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 80),
+            cm.when({ on: 'hover' }).textColor('white'),
+            cm.when({ on: 'hover' }).bgColor('surface', 10),
+            cm.transition('colors'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }}>
@@ -141,7 +167,7 @@ export default function LicenseKeyDisplay({
         </button>
       </div>
       {issuedAt && (
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}>
           {t(
             'licenseKeyDisplay.issuedAt',
             { date: new Date(issuedAt).toLocaleDateString() },

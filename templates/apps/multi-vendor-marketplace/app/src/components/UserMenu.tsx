@@ -24,7 +24,8 @@ function UserMenuPanel() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: '18px' }} aria-hidden>
@@ -59,7 +60,10 @@ export function UserMenu() {
             cm.sp('px', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'min-h-[40px] text-on-surface-variant hover:text-primary transition-colors',
+            cm.minH({ px: 40 }),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -74,7 +78,11 @@ export function UserMenu() {
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
             cm.roundedFull,
-            'min-h-[40px] bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+            cm.minH({ px: 40 }),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
           )}
         >
           {t('landing.nav.signUp', {}, { defaultValue: 'Join' })}

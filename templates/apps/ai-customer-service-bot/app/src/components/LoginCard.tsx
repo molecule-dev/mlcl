@@ -16,7 +16,10 @@ function LoginCard() {
         cm.w('full'),
         cm.maxW('[420px]'),
         cm.sp('p', 10),
-        'bg-surface-container-lowest rounded-xl relative z-10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.position('relative'),
+        cm.zIndex(10),
       )}
       style={{ boxShadow: 'var(--shadow-lg)' }}
     >
@@ -26,23 +29,38 @@ function LoginCard() {
             cm.fontWeight('bold'),
             cm.textPrimary,
             cm.sp('mb', 2),
-            'text-[2.75rem] tracking-tight leading-none font-headline',
+            cm.textSize({ rem: 2.75 }),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.fontFamily('headline'),
           )}
         >
           {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t('login.subtitle', {}, { defaultValue: 'Sign in to your support console' })}
         </p>
       </div>
       <LoginForm />
       <div className={cm.cn(cm.sp('mt', 8), cm.textCenter, cm.textSize('sm'))}>
-        <span className="text-on-surface-variant">
+        <span className={cm.textColor('on-surface-variant')}>
           {t('login.noAccount', {}, { defaultValue: 'Need an account?' })}
         </span>
         <Link
           data-mol-id="login-signup-link"
-          className="font-medium text-primary hover:text-primary-container transition-colors ml-1"
+          className={cm.cn(
+            cm.fontWeight('medium'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary-container'),
+            cm.transition('colors'),
+            cm.sp('ml', 1),
+          )}
           to="/signup"
         >
           {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}

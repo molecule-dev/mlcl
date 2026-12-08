@@ -11,26 +11,52 @@ export function NotFound() {
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-        'bg-background text-on-surface px-6 py-12 text-center',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.sp('px', 6),
+        cm.sp('py', 12),
+        cm.textAlign('center'),
       )}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'material-symbols-outlined text-[48px] text-primary bg-primary/10 p-5 rounded-full mb-6',
+          cm.iconGlyphFont,
+          cm.textSize({ px: 48 }),
+          cm.textColor('primary'),
+          cm.bgColor('primary', 10),
+          cm.sp('p', 5),
+          cm.cornerRadius('full'),
+          cm.sp('mb', 6),
         )}
       >
         explore_off
       </span>
-      <p className={cm.cn('text-xs uppercase tracking-widest font-bold text-primary')}>404</p>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.fontWeight('bold'),
+          cm.textColor('primary'),
+        )}
+      >
+        404
+      </p>
       <h1
         className={cm.cn(
-          'mt-2 text-4xl font-bold tracking-tight font-headline text-on-surface max-w-lg',
+          cm.sp('mt', 2),
+          cm.textSize('4xl'),
+          cm.fontWeight('bold'),
+          cm.letterSpacing('tight'),
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface'),
+          cm.maxW('lg'),
         )}
       >
         {t('notFound.heading', {}, { defaultValue: 'We can’t find that page.' })}
       </h1>
-      <p className={cm.cn('mt-4 text-on-surface-variant max-w-md')}>
+      <p className={cm.cn(cm.sp('mt', 4), cm.textColor('on-surface-variant'), cm.maxW('md'))}>
         {t(
           'notFound.body',
           {},
@@ -41,12 +67,29 @@ export function NotFound() {
         )}
       </p>
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'gap-3 mt-8 flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'center' }),
+          cm.gap(3),
+          cm.sp('mt', 8),
+          cm.flexWrap('wrap'),
+        )}
       >
         <Link
           to="/dashboard"
           className={cm.cn(
-            'bg-gradient-to-br from-primary to-primary-container text-white font-bold text-sm uppercase tracking-wide px-5 py-3 rounded-lg hover:shadow-md transition-shadow',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('shadow'),
           )}
         >
           {t('notFound.goDashboard', {}, { defaultValue: 'Open dashboard' })}
@@ -54,12 +97,31 @@ export function NotFound() {
         <Link
           to="/queue"
           className={cm.cn(
-            'border border-outline-variant text-on-surface font-bold text-sm uppercase tracking-wide px-5 py-3 rounded-lg hover:bg-surface-container-low transition-colors',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('notFound.goQueue', {}, { defaultValue: 'Open queue' })}
         </Link>
-        <Link to="/" className={cm.cn('text-sm text-primary font-semibold hover:underline')}>
+        <Link
+          to="/"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('auth.backToLanding', {}, { defaultValue: 'Back to landing' })}
         </Link>
       </div>

@@ -26,7 +26,9 @@ function HeaderAuthActions() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-on-surface-variant hover:text-on-surface transition-colors',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
       >
         {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -39,7 +41,11 @@ function HeaderAuthActions() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+          cm.cornerRadius('full'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).bgColor('primary', 90),
+          cm.transition('colors'),
         )}
       >
         {t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}

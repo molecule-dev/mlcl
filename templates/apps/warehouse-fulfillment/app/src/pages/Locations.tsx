@@ -114,18 +114,34 @@ export function Locations() {
   return (
     <div className={cm.stack(8)} data-testid="locations-page">
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('locations.eyebrow', {}, { defaultValue: 'Warehouse map' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('locations.title', {}, { defaultValue: 'Zones, aisles & bins' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'locations.subtitle',
               { count: zones.length },
@@ -142,7 +158,12 @@ export function Locations() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-on-primary shadow shadow-primary/30 hover:opacity-95',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow(),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
           )}
         >
           {showForm
@@ -157,14 +178,23 @@ export function Locations() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ gap: 'sm' }),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest items-end flex-wrap',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.alignItems('end'),
+            cm.flexWrap('wrap'),
           )}
           data-testid="locations-new-form"
         >
-          <label className={cm.cn(cm.stack(1), 'flex-1 min-w-[200px]')}>
+          <label className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW({ px: 200 }))}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.name', {}, { defaultValue: 'Name' })}
@@ -177,14 +207,23 @@ export function Locations() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface w-full',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.w('full'),
               )}
             />
           </label>
           <label className={cm.stack(1)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.kind', {}, { defaultValue: 'Kind' })}
@@ -196,7 +235,11 @@ export function Locations() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             >
               {ZONE_KINDS.map((k) => (
@@ -215,7 +258,11 @@ export function Locations() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-primary text-on-primary hover:opacity-95 disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('locations.create', {}, { defaultValue: 'Add zone' })}
@@ -223,15 +270,37 @@ export function Locations() {
         </form>
       )}
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         {loading && (
-          <p className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-sm sm:col-span-2 lg:col-span-3')}>
+          <p
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.textMuted,
+              cm.textSize('sm'),
+              cm.when({ from: 'sm' }).columnSpan(2),
+              cm.when({ from: 'lg' }).columnSpan(3),
+            )}
+          >
             {t('locations.loading', {}, { defaultValue: 'Loading zones…' })}
           </p>
         )}
         {!loading && zones.length === 0 && (
           <p
-            className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-sm sm:col-span-2 lg:col-span-3')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.textMuted,
+              cm.textSize('sm'),
+              cm.when({ from: 'sm' }).columnSpan(2),
+              cm.when({ from: 'lg' }).columnSpan(3),
+            )}
             data-testid="locations-empty"
           >
             {t('locations.empty', {}, { defaultValue: 'No zones — add one above.' })}
@@ -247,7 +316,12 @@ export function Locations() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.stack(3),
-                  'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest hover:shadow-md transition-all',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
                 )}
                 data-testid="zone-card"
               >
@@ -255,25 +329,34 @@ export function Locations() {
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
                       className={cm.cn(
-                        'h-12 w-12 rounded-xl inline-flex font-mono font-extrabold text-xl',
+                        cm.h(12),
+                        cm.w(12),
+                        cm.cornerRadius('xl'),
+                        cm.display('inline-flex'),
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('extrabold'),
+                        cm.textSize('xl'),
                       )}
                       style={{ backgroundColor: meta.bg, color: meta.color }}
                     >
-                      <span className={cm.cn('m-auto')}>{zone.code ?? '?'}</span>
+                      <span className={cm.cn(cm.sp('m', 'auto'))}>{zone.code ?? '?'}</span>
                     </span>
                     <div className={cm.stack(0)}>
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {zone.name}
                       </p>
                       <p
                         className={cm.cn(
-                          'text-[11px] uppercase tracking-wider text-on-surface-variant',
+                          cm.textSize({ px: 11 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {meta.label}
@@ -281,11 +364,20 @@ export function Locations() {
                     </div>
                   </div>
                   <span
-                    className={cm.cn('inline-flex h-8 w-8 rounded-full')}
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.h(8),
+                      cm.w(8),
+                      cm.cornerRadius('full'),
+                    )}
                     style={{ backgroundColor: meta.bg, color: meta.color }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[16px] m-auto')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 16 }),
+                        cm.sp('m', 'auto'),
+                      )}
                       data-icon={meta.icon}
                     >
                       {meta.icon}
@@ -296,25 +388,35 @@ export function Locations() {
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                     <p
                       className={cm.cn(
-                        'text-[10px] uppercase tracking-wider text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('locations.utilization', {}, { defaultValue: 'Utilization' })}
                     </p>
-                    <p className={cm.cn('font-mono font-bold tabular-nums text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {utilPct}%
                     </p>
                   </div>
                   <div
-                    className={cm.cn('h-2 rounded-full overflow-hidden')}
+                    className={cm.cn(cm.h(2), cm.cornerRadius('full'), cm.overflow('hidden'))}
                     style={{ backgroundColor: 'var(--color-background-secondary)' }}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full transition-all')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
                       style={{ width: `${utilPct}%`, backgroundColor: meta.color }}
                     />
                   </div>
-                  <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
                     {t(
                       'locations.bins',
                       { count: Number(zone.bins ?? 0) },

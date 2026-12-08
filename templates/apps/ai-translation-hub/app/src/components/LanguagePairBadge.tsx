@@ -16,18 +16,27 @@ interface LanguagePairBadgeProps {
  */
 export function LanguagePairBadge({ source, target, size = 'md' }: LanguagePairBadgeProps) {
   const cm = getClassMap()
-  const padding = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+  const padding =
+    size === 'sm'
+      ? cm.cn(cm.sp('px', 2), cm.sp('py', 0.5), cm.textSize({ px: 11 }))
+      : cm.cn(cm.sp('px', 2.5), cm.sp('py', 1), cm.textSize('xs'))
 
   return (
     <span
       className={cm.cn(
         cm.fontWeight('medium'),
-        'inline-flex items-center gap-1 rounded-md bg-secondary-fixed/50 text-on-secondary-fixed font-mono',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.cornerRadius('md'),
+        cm.bgColor('secondary-fixed', 50),
+        cm.textColor('on-secondary-fixed'),
+        cm.fontFamily('mono'),
         padding,
       )}
     >
       <span>{source}</span>
-      <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
         arrow_forward
       </span>
       <span>{target}</span>

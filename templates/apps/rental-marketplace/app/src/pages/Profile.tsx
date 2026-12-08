@@ -79,14 +79,20 @@ export function Profile() {
 
   if (loading) {
     return (
-      <p className={'p-12 text-center text-on-surface-variant'}>
+      <p
+        className={cm.cn(
+          cm.sp('p', 12),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   }
   if (error || !profile) {
     return (
-      <p className={'p-12 text-center text-error'}>
+      <p className={cm.cn(cm.sp('p', 12), cm.textAlign('center'), cm.textColor('error'))}>
         {error ?? t('profile.notFound', {}, { defaultValue: 'Profile not found.' })}
       </p>
     )
@@ -104,7 +110,13 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-white relative overflow-hidden',
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
@@ -112,24 +124,45 @@ export function Profile() {
             cm.w(48),
             cm.h(48),
             cm.roundedFull,
-            'absolute -right-12 -top-12 bg-accent/40 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('top', -12),
+            cm.bgColor('accent', 40),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
-          className={'relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-8 items-center'}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridTemplate(['auto', { fr: 1 }]),
+            cm.gap(8),
+            cm.alignItems('center'),
+          )}
         >
           <img
             src={photo}
             alt={fullName}
-            className={cm.cn(cm.roundedFull, 'w-32 h-32 object-cover ring-4 ring-white/30')}
+            className={cm.cn(
+              cm.roundedFull,
+              cm.w(32),
+              cm.h(32),
+              cm.objectFit('cover'),
+              cm.ring(4),
+              cm.ringColor('white', 30),
+            )}
           />
           <div>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-accent-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('accent-on-surface'),
               )}
             >
               {t(
@@ -143,7 +176,8 @@ export function Profile() {
                 cm.textSize('5xl'),
                 cm.fontWeight('extrabold'),
                 cm.sp('mt', 2),
-                'leading-[0.95] tracking-tight',
+                cm.lineHeight({ ratio: 0.95 }),
+                cm.letterSpacing('tight'),
               )}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
@@ -158,11 +192,16 @@ export function Profile() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'inline-flex rounded-full bg-amber-500 text-white uppercase tracking-widest',
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('amber-500'),
+                  cm.textColor('white'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 <span
-                  className={'material-symbols-outlined text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   aria-hidden="true"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -175,7 +214,15 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-3', cm.sp('mt', 6))}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.gap(3),
+          cm.sp('mt', 6),
+        )}
+      >
         <Stat
           label={t('profile.trips', {}, { defaultValue: 'Trips hosted' })}
           value={profile.stats.trips_hosted.toString()}
@@ -190,11 +237,22 @@ export function Profile() {
         />
       </section>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6', cm.sp('mt', 8))}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+          cm.sp('mt', 8),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-2 bg-surface rounded-2xl shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'primary' }),
           )}
         >
@@ -204,7 +262,13 @@ export function Profile() {
           >
             {t('profile.about', { name: fullName }, { defaultValue: 'About {{name}}' })}
           </h2>
-          <p className={cm.cn(cm.textSize('base'), 'leading-relaxed text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('profile.bio', { name: fullName }, { defaultValue: FALLBACK_ABOUT })}
           </p>
         </section>
@@ -212,7 +276,10 @@ export function Profile() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm space-y-3',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(3, 'vertical'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}
@@ -226,7 +293,7 @@ export function Profile() {
           <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.textSize('sm'))}>
             <li className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
-                className="material-symbols-outlined text-success"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -237,7 +304,7 @@ export function Profile() {
             {profile.oauthData?.phone && (
               <li className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
-                  className="material-symbols-outlined text-success"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                   aria-hidden="true"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -249,7 +316,7 @@ export function Profile() {
             {profile.is_superhost && (
               <li className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
-                  className="material-symbols-outlined text-success"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                   aria-hidden="true"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -270,20 +337,40 @@ export function Profile() {
           {t('profile.hostedListings', { name: fullName }, { defaultValue: "{{name}}'s listings" })}
         </h2>
         {listings.length === 0 ? (
-          <p className={'text-on-surface-variant'}>
+          <p className={cm.textColor('on-surface-variant')}>
             {t('profile.noListings', {}, { defaultValue: 'No active listings yet.' })}
           </p>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-5')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(5),
+            )}
+          >
             {listings.map((l) => (
               <Link
                 key={l.id}
                 to={`/listings/${l.id}`}
                 className={cm.cn(
-                  'group block bg-surface rounded-2xl shadow-sm hover:shadow-lg transition-all overflow-hidden',
+                  'group',
+                  cm.display('block'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('all'),
+                  cm.overflow('hidden'),
                 )}
               >
-                <div className="aspect-[4/3] bg-surface-variant overflow-hidden">
+                <div
+                  className={cm.cn(
+                    cm.aspectRatio([4, 3]),
+                    cm.bgColor('surface-variant'),
+                    cm.overflow('hidden'),
+                  )}
+                >
                   {l.thumbnail_url ? (
                     <img
                       src={l.thumbnail_url}
@@ -291,7 +378,10 @@ export function Profile() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.h('full'),
-                        'object-cover transition-transform duration-500 group-hover:scale-105',
+                        cm.objectFit('cover'),
+                        cm.transition('transform'),
+                        cm.duration(500),
+                        cm.when({ group: 'hover' }).scale(105),
                       )}
                     />
                   ) : null}
@@ -303,7 +393,7 @@ export function Profile() {
                   >
                     {l.title}
                   </h3>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {l.city}, {l.country}
                   </p>
                   <p
@@ -311,11 +401,16 @@ export function Profile() {
                       cm.textSize('xs'),
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.sp('mt', 2),
-                      'text-on-surface-variant tabular-nums',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     <span
-                      className={'material-symbols-outlined text-sm text-warning'}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('sm'),
+                        cm.textColor('warning'),
+                      )}
                       aria-hidden="true"
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
@@ -340,7 +435,9 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface rounded-2xl shadow-sm',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
         cm.accentCard({ tone: 'primary' }),
       )}
     >
@@ -350,7 +447,7 @@ function Stat({ label, value }: { label: string; value: string }) {
           cm.textSize('3xl'),
           cm.fontWeight('extrabold'),
           cm.sp('mt', 1),
-          'tabular-nums',
+          cm.tabularNumbers,
         )}
       >
         {value}

@@ -68,19 +68,38 @@ export default function ProfileSettingsSection() {
   }
 
   return (
-    <section className={cm.cn(cm.sp('p', 10), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), 'md:flex-row')}>
-        <div className={cm.cn(cm.w('full'), cm.stack(2), 'md:w-1/3')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xl' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
+        <div className={cm.cn(cm.w('full'), cm.stack(2), cm.when({ from: 'md' }).w('1/3'))}>
           <h3
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-on-background tracking-tight',
+              cm.textColor('on-background'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.profile', {}, { defaultValue: 'Profile' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'profileSettings.description',
               {},
@@ -91,14 +110,22 @@ export default function ProfileSettingsSection() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.w('full'), cm.stack(8), 'md:w-2/3')}>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+        <div className={cm.cn(cm.w('full'), cm.stack(8), cm.when({ from: 'md' }).w('2/3'))}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <div className={cm.stack(2)}>
               <label
                 htmlFor="profile-display-name"
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[0.68rem] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ rem: 0.68 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('profileSettings.displayNameLabel', {}, { defaultValue: 'Display Name' })}
@@ -114,7 +141,14 @@ export default function ProfileSettingsSection() {
                   cm.w('full'),
                   cm.h(12),
                   cm.sp('px', 4),
-                  'rounded-lg bg-surface-container-low border-none focus:bg-surface focus:ring-1 focus:ring-primary-container/20 transition-all outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).bgColor('surface'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary-container', 20),
+                  cm.transition('all'),
+                  cm.outline('none'),
                 )}
                 type="text"
                 value={displayName}
@@ -126,7 +160,10 @@ export default function ProfileSettingsSection() {
                 htmlFor="profile-email"
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[0.68rem] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ rem: 0.68 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('profileSettings.emailLabel', {}, { defaultValue: 'Email Address' })}
@@ -138,7 +175,14 @@ export default function ProfileSettingsSection() {
                   cm.w('full'),
                   cm.h(12),
                   cm.sp('px', 4),
-                  'rounded-lg bg-surface-container-low border-none focus:bg-surface focus:ring-1 focus:ring-primary-container/20 transition-all outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).bgColor('surface'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary-container', 20),
+                  cm.transition('all'),
+                  cm.outline('none'),
                 )}
                 type="email"
                 value={email}
@@ -151,7 +195,10 @@ export default function ProfileSettingsSection() {
               htmlFor="profile-bio"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[0.68rem] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ rem: 0.68 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.bio', {}, { defaultValue: 'Bio' })}
@@ -162,7 +209,15 @@ export default function ProfileSettingsSection() {
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('p', 4),
-                'rounded-lg bg-surface-container-low border-none focus:bg-surface focus:ring-1 focus:ring-primary-container/20 transition-all outline-none resize-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).bgColor('surface'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary-container', 20),
+                cm.transition('all'),
+                cm.outline('none'),
+                cm.resize('none'),
               )}
               rows={4}
               value={bio}
@@ -177,7 +232,7 @@ export default function ProfileSettingsSection() {
           >
             {saved && (
               <span
-                className={cm.cn(cm.textSize('sm'), 'text-success')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
                 role="status"
                 data-testid="profile-saved"
               >
@@ -190,7 +245,12 @@ export default function ProfileSettingsSection() {
                 cm.sp('px', 8),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-lg text-on-primary brand-gradient active:scale-95 transition-transform disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.textColor('on-primary'),
+                'brand-gradient',
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               disabled={loading}
               onClick={onSave}

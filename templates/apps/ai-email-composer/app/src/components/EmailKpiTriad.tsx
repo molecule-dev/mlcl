@@ -26,10 +26,18 @@ const ACCENT_VAR: Record<KpiSpec['accent'], string> = {
 }
 
 const ACCENT_TINT: Record<KpiSpec['accent'], string> = {
-  primary: 'text-primary',
-  secondary: 'text-secondary-dark',
-  info: 'text-info',
-  success: 'text-success',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get secondary() {
+    return getClassMap().textColor('secondary-dark')
+  },
+  get info() {
+    return getClassMap().textColor('info')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
 }
 
 /**
@@ -84,7 +92,14 @@ export function EmailKpiTriad({
   ]
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
+    >
       {items.map((item) => (
         <div
           key={item.key}
@@ -92,8 +107,12 @@ export function EmailKpiTriad({
           className={cm.cn(
             cm.sp('p', 6),
             cm.accentCard({ tone: 'custom' }),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
-            'hover:-translate-y-0.5 hover:shadow-md transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('all'),
           )}
           style={{ ['--mol-accent' as string]: ACCENT_VAR[item.accent] }}
         >
@@ -105,19 +124,28 @@ export function EmailKpiTriad({
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.roundedFull,
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 ACCENT_TINT[item.accent],
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {item.icon}
               </span>
             </span>
           </div>
-          <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+            )}
+          >
             {item.value}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {item.hint}
           </p>
         </div>

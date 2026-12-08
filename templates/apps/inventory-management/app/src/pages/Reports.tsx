@@ -148,16 +148,33 @@ export function Reports() {
   return (
     <div className={cm.stack(6)}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('nav.reports', {}, { defaultValue: 'Reports' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'reports.subtitle',
               {},
@@ -168,7 +185,11 @@ export function Reports() {
         <div
           className={cm.cn(
             cm.flex({ gap: 'xs' }),
-            'rounded-lg border border-outline-variant bg-surface-container-lowest p-1',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('p', 1),
           )}
         >
           {(['wk', 'mo', 'qtr'] as const).map((option) => (
@@ -182,10 +203,22 @@ export function Reports() {
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 // 44px-wide / 36px-tall tap target on touch screens.
-                'inline-flex min-h-[36px] min-w-[44px] items-center justify-center rounded-md text-xs uppercase tracking-wider transition-colors',
+                cm.display('inline-flex'),
+                cm.minH({ px: 36 }),
+                cm.minW({ px: 44 }),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('md'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.transition('colors'),
                 range === option
-                  ? 'bg-primary text-white shadow'
-                  : 'text-on-surface-variant hover:bg-background-secondary',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow())
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                    ),
               )}
             >
               {t(`reports.range.${option}`, {}, { defaultValue: option.toUpperCase() })}
@@ -194,7 +227,15 @@ export function Reports() {
         </div>
       </header>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <InventoryKpiCard
           label={t('reports.kpis.turnover', {}, { defaultValue: 'Turnover (LTM)' })}
           value={`${summary.kpis.turnoverLtm.toFixed(1)}×`}
@@ -222,30 +263,51 @@ export function Reports() {
         />
       </section>
 
-      <div className={cm.cn('grid lg:grid-cols-3 gap-6 [&>*]:min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+          cm.when({ children: true }).minW(0),
+        )}
+      >
         <article
           data-testid="reports-turnover-chart"
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'lg:col-span-2 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('reports.turnover.eyebrow', {}, { defaultValue: 'Turnover trend' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('reports.turnover.title', {}, { defaultValue: 'Inventory turnover' })}
             </h2>
           </header>
           <svg
             viewBox="0 0 100 100"
-            className={cm.cn('w-full h-48')}
+            className={cm.cn(cm.w('full'), cm.h(48))}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -268,7 +330,8 @@ export function Reports() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
-              'text-[11px] text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {turnover.map((point) => (
@@ -281,33 +344,63 @@ export function Reports() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('reports.aging.eyebrow', {}, { defaultValue: 'Aging' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('reports.aging.title', {}, { defaultValue: 'How old is my stock?' })}
             </h2>
           </header>
           <div className={cm.stack(3)}>
             {summary.aging.map((bucket) => (
               <div key={bucket.bucket} className={cm.stack(1)}>
-                <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'text-sm')}>
-                  <span className={cm.cn('font-semibold text-on-surface')}>{bucket.bucket}</span>
-                  <span className={cm.cn('font-mono tabular-nums')} style={{ color: bucket.color }}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ align: 'center', justify: 'between' }),
+                    cm.textSize('sm'),
+                  )}
+                >
+                  <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                    {bucket.bucket}
+                  </span>
+                  <span
+                    className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}
+                    style={{ color: bucket.color }}
+                  >
                     {bucket.value}%
                   </span>
                 </div>
-                <div className={cm.cn('h-2 rounded-full bg-background-secondary overflow-hidden')}>
+                <div
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('background-secondary'),
+                    cm.overflow('hidden'),
+                  )}
+                >
                   <div
-                    className={cm.cn('h-full rounded-full')}
+                    className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                     style={{ width: `${bucket.value}%`, backgroundColor: bucket.color }}
                   />
                 </div>
@@ -322,23 +415,36 @@ export function Reports() {
         className={cm.cn(
           cm.stack(4),
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <header>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reports.topValue.eyebrow', {}, { defaultValue: 'Concentration' })}
           </p>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('reports.topValue.title', {}, { defaultValue: 'Top SKUs by inventory value' })}
           </h2>
         </header>
         {summary.topValue.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
             {loading
               ? t('reports.topValue.loading', {}, { defaultValue: 'Computing top SKUs…' })
               : t(
@@ -351,53 +457,86 @@ export function Reports() {
                 )}
           </p>
         ) : (
-          <div className={cm.cn('overflow-x-auto')}>
-            <table className={cm.cn(cm.w('full'), 'text-left')}>
+          <div className={cm.cn(cm.overflow('auto', 'x'))}>
+            <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
               <thead>
                 <tr
                   className={cm.cn(
-                    'border-b border-outline-variant/40 text-[10px] font-black uppercase tracking-[0.16em] text-on-surface-variant',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.16 }),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <th className={cm.cn('py-2')}>SKU</th>
-                  <th className={cm.cn('py-2')}>
+                  <th className={cm.cn(cm.sp('py', 2))}>SKU</th>
+                  <th className={cm.cn(cm.sp('py', 2))}>
                     {t('nav.product', {}, { defaultValue: 'Product' })}
                   </th>
-                  <th className={cm.cn('py-2 text-right')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                     {t('reports.topValue.col.value', {}, { defaultValue: 'Value' })}
                   </th>
-                  <th className={cm.cn('py-2 text-right')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                     {t('reports.topValue.col.share', {}, { defaultValue: '% of total' })}
                   </th>
-                  <th className={cm.cn('py-2 w-32')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.w(32))}>
                     {t('reports.topValue.col.distribution', {}, { defaultValue: 'Distribution' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                 {summary.topValue.map((row) => (
                   <tr key={row.sku}>
                     <td
-                      className={cm.cn('py-3 font-mono text-sm')}
+                      className={cm.cn(cm.sp('py', 3), cm.fontFamily('mono'), cm.textSize('sm'))}
                       style={{ color: 'var(--color-sku)' }}
                     >
                       {row.sku}
                     </td>
-                    <td className={cm.cn('py-3 text-sm text-on-surface')}>{row.name}</td>
-                    <td className={cm.cn('py-3 text-right font-mono text-sm tabular-nums')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('py', 3),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
+                      {row.name}
+                    </td>
+                    <td
+                      className={cm.cn(
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       ${row.value.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </td>
-                    <td className={cm.cn('py-3 text-right font-mono text-sm tabular-nums')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {row.share}%
                     </td>
-                    <td className={cm.cn('py-3')}>
+                    <td className={cm.cn(cm.sp('py', 3))}>
                       <div
                         className={cm.cn(
-                          'h-1.5 rounded-full bg-background-secondary overflow-hidden',
+                          cm.h(1.5),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('background-secondary'),
+                          cm.overflow('hidden'),
                         )}
                       >
                         <div
-                          className={cm.cn('h-full rounded-full')}
+                          className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                           style={{
                             width: `${(row.share / maxShare) * 100}%`,
                             backgroundColor: 'var(--color-primary)',

@@ -75,7 +75,11 @@ function NavSection({ heading, items }: { heading: string; items: NavItem[] }): 
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('mb', 2),
-          'text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {heading}
@@ -89,10 +93,23 @@ function NavSection({ heading, items }: { heading: string; items: NavItem[] }): 
                 cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 3),
-                  'min-h-[44px] rounded-lg text-sm font-medium transition-all duration-150',
+                  cm.minH({ px: 44 }),
+                  cm.cornerRadius('lg'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.transition('all'),
+                  cm.duration(150),
                   isActive
-                    ? 'bg-primary/10 text-primary border-l-[3px] border-primary'
-                    : 'text-on-surface hover:bg-surface-container-low',
+                    ? cm.cn(
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.borderWidth({ px: 3 }, 'left'),
+                        cm.borderColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )
               }
             >
@@ -131,7 +148,14 @@ export function EmployeeOnboardingLayout(): ReactElement {
     >
       <div>
         <BrandWordmark as="span" />
-        <p className="text-[10px] uppercase tracking-[0.18em] text-on-surface-variant">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('layout.tagline', {}, { defaultValue: APP_TAGLINE })}
         </p>
       </div>
@@ -157,7 +181,7 @@ export function EmployeeOnboardingLayout(): ReactElement {
       onSubmit={onSearchSubmit}
     >
       <span
-        className="material-symbols-outlined text-on-surface-variant"
+        className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
         style={{ fontSize: '20px' }}
       >
         search
@@ -171,7 +195,7 @@ export function EmployeeOnboardingLayout(): ReactElement {
           {},
           { defaultValue: 'Search teammates by name or role…' },
         )}
-        className="bg-transparent outline-none"
+        className={cm.cn(cm.bgColor('transparent'), cm.outline('none'))}
         style={{ width: '320px' }}
       />
     </form>
@@ -201,7 +225,7 @@ export function EmployeeOnboardingLayout(): ReactElement {
         shared panel ships no height token). Same `layout-sidebar` locator
         as the sidebar — the two never mount together.
       */}
-      <ResponsiveAppShell.Drawer dataMolId="layout-sidebar" header={brand} className="h-full">
+      <ResponsiveAppShell.Drawer dataMolId="layout-sidebar" header={brand} className={cm.h('full')}>
         {nav}
       </ResponsiveAppShell.Drawer>
 
@@ -210,7 +234,7 @@ export function EmployeeOnboardingLayout(): ReactElement {
         the routed page; on mobile the wrapper passes the shell column's
         Content straight through.
       */}
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
         {isDesktop && (
           <ResponsiveAppShell.TopBar
             actions={

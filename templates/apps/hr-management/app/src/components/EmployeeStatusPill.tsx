@@ -66,15 +66,26 @@ export function EmployeeStatusPill({
       className={cm.cn(
         cm.sp('px', size === 'xs' ? 2 : 3),
         cm.sp('py', 1),
-        size === 'xs' ? 'text-[9px]' : 'text-[10px]',
-        'inline-flex items-center gap-1.5 font-black uppercase tracking-widest rounded-full',
+        size === 'xs' ? cm.textSize({ px: 9 }) : cm.textSize({ px: 10 }),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1.5),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
       )}
       style={{ backgroundColor: STATUS_BG[canonical], color: STATUS_FG[canonical] }}
     >
       {withDot ? (
         <span
           aria-hidden="true"
-          className={cm.cn('inline-block h-1.5 w-1.5 rounded-full')}
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.h(1.5),
+            cm.w(1.5),
+            cm.cornerRadius('full'),
+          )}
           style={{ backgroundColor: STATUS_FG[canonical] }}
         />
       ) : null}

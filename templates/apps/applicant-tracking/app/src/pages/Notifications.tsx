@@ -144,20 +144,27 @@ export function Notifications() {
   }))
 
   return (
-    <div data-mol-id="page-notifications" className={cm.cn(cm.sp('py', 8), 'px-4 md:px-8')}>
+    <div
+      data-mol-id="page-notifications"
+      className={cm.cn(cm.sp('py', 8), cm.sp('px', 4), cm.when({ from: 'md' }).sp('px', 8))}
+    >
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
       </h1>
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <div className="col-span-12 lg:col-span-8">
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : items.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('nav.noNewNotifications', {}, { defaultValue: 'No new notifications.' })}
             </p>
           ) : (
@@ -168,7 +175,13 @@ export function Notifications() {
           )}
         </div>
 
-        <aside className="col-span-12 lg:col-span-4 space-y-6">
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <section
             data-testid="pipeline-digests"
             aria-labelledby="pipeline-digests-title"
@@ -180,24 +193,33 @@ export function Notifications() {
                 cm.textSize('base'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 4),
-                'flex items-center gap-2',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 aria-hidden="true"
               >
                 insights
               </span>
               {t('notifications.digests.heading', {}, { defaultValue: 'Pipeline Digests' })}
             </h2>
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {DIGESTS.map((d) => (
                 <li
                   key={d.key}
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'flex items-center justify-between gap-3 rounded-lg border border-outline-variant/50 bg-surface-container-low',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.gap(3),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <div>
@@ -208,7 +230,7 @@ export function Notifications() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`${d.key}.cadence`, {}, { defaultValue: d.cadence })}
@@ -222,7 +244,11 @@ export function Notifications() {
                       cm.sp('py', 1),
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'rounded text-primary hover:bg-primary/10 transition-colors shrink-0',
+                      cm.cornerRadius('default'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 10),
+                      cm.transition('colors'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {t('notifications.digests.view', {}, { defaultValue: 'View' })}
@@ -235,7 +261,7 @@ export function Notifications() {
           <section
             data-testid="quick-preferences"
             aria-labelledby="quick-preferences-title"
-            className={cm.cn(cm.card(), 'overflow-hidden')}
+            className={cm.cn(cm.card(), cm.overflow('hidden'))}
           >
             <h2
               id="quick-preferences-title"
@@ -244,18 +270,22 @@ export function Notifications() {
                 cm.fontWeight('semibold'),
                 cm.sp('px', 5),
                 cm.sp('py', 4),
-                'flex items-center gap-2 border-b border-outline-variant/50',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 50),
               )}
             >
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 aria-hidden="true"
               >
                 tune
               </span>
               {t('notifications.quick.heading', {}, { defaultValue: 'Quick Preferences' })}
             </h2>
-            <ul className="divide-y divide-outline-variant/50">
+            <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
               {QUICK_PREFS.map((p) => (
                 <li
                   key={p.storageKey}
@@ -285,7 +315,10 @@ export function Notifications() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'bg-surface-container-low border-t border-outline-variant/50 text-center',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.textAlign('center'),
               )}
             >
               <Link
@@ -294,7 +327,8 @@ export function Notifications() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('notifications.quick.manageAll', {}, { defaultValue: 'Manage all settings →' })}

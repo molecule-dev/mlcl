@@ -54,14 +54,28 @@ export function FlightSearchLayout() {
       to={item.to}
       className={({ isActive }) =>
         cm.cn(
-          'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors',
+          cm.display('flex'),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.gap(1.5),
+          cm.whiteSpace('nowrap'),
+          cm.cornerRadius('full'),
+          cm.sp('px', 3.5),
+          cm.sp('py', 2),
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.transition('colors'),
           isActive
-            ? 'bg-primary text-on-primary shadow-sm'
-            : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+            ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )
       }
     >
-      <span className="material-symbols-outlined text-base" aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
         {item.icon}
       </span>
       <span>
@@ -76,8 +90,10 @@ export function FlightSearchLayout() {
         brand={
           // The shell wraps `brand` in a plain div, so the brand link and the
           // inline nav need their own flex row to sit side by side.
-          <div className="flex min-w-0 items-center gap-3">
-            <NavLink to="/" className={cm.cn('shrink-0')}>
+          <div
+            className={cm.cn(cm.display('flex'), cm.minW(0), cm.alignItems('center'), cm.gap(3))}
+          >
+            <NavLink to="/" className={cm.cn(cm.flexShrink(0))}>
               <BrandWordmark as="span" />
             </NavLink>
             {isDesktop ? (
@@ -85,7 +101,7 @@ export function FlightSearchLayout() {
               // TopBar has no nav slot, so it rides beside the brand — the
               // documented top-nav-on-desktop composition.
               <nav
-                className="flex items-center gap-1"
+                className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(1))}
                 aria-label={navAriaLabel}
                 data-mol-id="primary-nav"
               >
@@ -97,7 +113,19 @@ export function FlightSearchLayout() {
         actions={
           // Styled cell so the menu doesn't render as a bare browser control
           // in the styled header row (fleet chrome pattern).
-          <div className="flex min-w-0 shrink-0 items-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface">
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.minW(0),
+              cm.flexShrink(0),
+              cm.alignItems('center'),
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+            )}
+          >
             <UserMenu />
           </div>
         }
@@ -106,7 +134,7 @@ export function FlightSearchLayout() {
       {/* Mobile nav drawer (<768px) — the shell renders the menu trigger in
           the TopBar, owns open/close + focus/Escape/backdrop + auto-close on
           navigation, and wraps the items in its own <nav> landmark. */}
-      <ResponsiveAppShell.Drawer navLabel={navAriaLabel} className="h-full">
+      <ResponsiveAppShell.Drawer navLabel={navAriaLabel} className={cm.h('full')}>
         {navItems}
       </ResponsiveAppShell.Drawer>
 

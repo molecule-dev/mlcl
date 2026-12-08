@@ -32,7 +32,11 @@ function LanguageSwitcher() {
     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
       <label
         htmlFor="language-switcher"
-        className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('languageSwitcher.label', {}, { defaultValue: 'Language' })}
       </label>
@@ -46,7 +50,14 @@ function LanguageSwitcher() {
           cm.sp('px', 3),
           cm.h(9),
           cm.textSize('sm'),
-          'rounded-lg bg-surface-container-low border-none focus:ring-1 focus:ring-primary outline-none appearance-none cursor-pointer',
+          cm.cornerRadius('lg'),
+          cm.bgColor('surface-container-low'),
+          cm.borderStyle('none'),
+          cm.when({ on: 'focus' }).ring(1),
+          cm.when({ on: 'focus' }).ringColor('primary'),
+          cm.outline('none'),
+          cm.appearance,
+          cm.cursorPointer,
         )}
       >
         {[...locales]

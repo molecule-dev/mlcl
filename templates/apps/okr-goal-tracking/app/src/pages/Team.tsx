@@ -109,7 +109,13 @@ export function Team() {
   return (
     <div className={cm.cn(cm.stack(8))} data-testid="team-page">
       <header
-        className={cm.cn('relative overflow-hidden rounded-[2rem] text-white', cm.sp('p', 8))}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-nav-bg) 0%, var(--color-primary-hover) 60%, var(--color-secondary) 100%)',
@@ -118,32 +124,55 @@ export function Team() {
         <div
           aria-hidden
           className={cm.cn(
-            'absolute -right-24 -top-20 w-72 h-72 rounded-full bg-sky-400/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('sky-400', 30),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'center', gap: 'lg' }),
-            'relative flex-col md:flex-row',
+            cm.position('relative'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
           )}
         >
-          <div className={cm.cn(cm.stack(3), 'max-w-xl')}>
+          <div className={cm.cn(cm.stack(3), cm.maxW('xl'))}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-[0.22em] text-sky-200',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.22 }),
+                cm.textColor('sky-200'),
               )}
             >
               {t('team.eyebrow', {}, { defaultValue: 'Workspace · Teams' })}
             </span>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight leading-[1.05] text-white',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+                cm.textColor('white'),
               )}
             >
               {t('team.heading', {}, { defaultValue: 'Your teams' })}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'text-indigo-100 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('indigo-100'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'team.subheading',
                 { teams: teamRows.length, objectives: objectiveRows.length },
@@ -162,7 +191,7 @@ export function Team() {
               overallProgress >= 75 ? 'on-track' : overallProgress >= 50 ? 'at-risk' : 'behind'
             }
             label={t('team.progressLabel', {}, { defaultValue: 'Workspace progress' })}
-            className="text-white"
+            className={cm.textColor('white')}
           />
         </div>
       </header>
@@ -173,14 +202,22 @@ export function Team() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ align: 'center', gap: 'sm' }),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm flex-wrap',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.flexWrap('wrap'),
         )}
       >
         <label
           htmlFor="new-team-name"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('team.newTeamLabel', {}, { defaultValue: 'New team' })}
@@ -201,7 +238,13 @@ export function Team() {
             cm.flex1,
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-xl bg-surface-container-low text-on-surface ring-1 ring-outline-variant focus:ring-indigo-600 focus:outline-none',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.when({ on: 'focus' }).ringColor('indigo-600'),
+            cm.when({ on: 'focus' }).outline('none'),
           )}
         />
         <button
@@ -213,7 +256,12 @@ export function Team() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-colors disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {creating
@@ -229,7 +277,11 @@ export function Team() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-light text-error border border-red-200',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
           )}
         >
           {error}
@@ -237,7 +289,7 @@ export function Team() {
       )}
 
       {teamsLoading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('team.loading', {}, { defaultValue: 'Loading teams…' })}
         </p>
       ) : teamsError ? (
@@ -246,7 +298,11 @@ export function Team() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-light text-error border border-red-200',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
           )}
         >
           {t('team.loadError', {}, { defaultValue: 'Could not load teams.' })}
@@ -257,13 +313,19 @@ export function Team() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(2),
-            'rounded-2xl border border-dashed border-outline-variant text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textAlign('center'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('team.empty.heading', {}, { defaultValue: 'No teams yet' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'team.empty.body',
               {},
@@ -292,7 +354,15 @@ export function Team() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
+                  cm.duration(200),
                 )}
               >
                 <header
@@ -313,7 +383,12 @@ export function Team() {
                         cm.flex1,
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'rounded-lg bg-surface-container ring-1 ring-indigo-600 text-on-surface focus:outline-none',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('surface-container'),
+                        cm.ring(1),
+                        cm.ringColor('indigo-600'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'focus' }).outline('none'),
                       )}
                     />
                   ) : (
@@ -326,7 +401,11 @@ export function Team() {
                       data-testid={`team-name-${team.id}`}
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-on-surface text-left flex-1 hover:text-indigo-700 transition-colors',
+                        cm.textColor('on-surface'),
+                        cm.textAlign('left'),
+                        cm.flexFactor(1),
+                        cm.when({ on: 'hover' }).textColor('indigo-700'),
+                        cm.transition('colors'),
                       )}
                     >
                       {team.name}
@@ -340,7 +419,10 @@ export function Team() {
                       { defaultValue: 'Delete {{name}}' },
                     )}
                     label={
-                      <span aria-hidden className="material-symbols-outlined text-[20px]">
+                      <span
+                        aria-hidden
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                      >
                         delete
                       </span>
                     }
@@ -353,7 +435,7 @@ export function Team() {
                     disarmSeconds={6}
                     color="error"
                     variant="ghost"
-                    className={cm.cn('transition-colors')}
+                    className={cm.cn(cm.transition('colors'))}
                   />
                 </header>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
@@ -361,7 +443,10 @@ export function Team() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('team.objectivesLabel', {}, { defaultValue: 'Objectives' })}
@@ -370,7 +455,9 @@ export function Team() {
                       data-testid={`team-objective-count-${team.id}`}
                       className={cm.cn(
                         cm.textSize('xl'),
-                        'font-extrabold tabular-nums text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {teamObjs.length}

@@ -212,15 +212,25 @@ export function Notifications() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('common.countUnread', { count: unreadCount }, { defaultValue: '{{count}} unread' })}
           </p>
         </div>
@@ -234,11 +244,17 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-xl border border-primary/40 text-primary hover:bg-primary-container transition-all disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 40),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           data-mol-id="cta-mark-all-read"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>done_all</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>done_all</span>
           {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
         </button>
       </div>
@@ -249,12 +265,22 @@ export function Notifications() {
         </p>
       ) : items.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
           data-mol-id="notifications-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             notifications_off
@@ -262,7 +288,7 @@ export function Notifications() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('notifications.empty.title', {}, { defaultValue: "You're all caught up" })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('notifications.empty.body', {}, { defaultValue: 'New activity will show up here.' })}
           </p>
         </div>
@@ -311,8 +337,12 @@ function Card({ id, category, title, body, timeLabel, unread, link, onMarkRead }
       className={cm.cn(
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('p', 5),
-        'rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
-        unread ? 'bg-primary-container/40' : 'bg-surface-container-lowest',
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        unread ? cm.bgColor('primary-container', 40) : cm.bgColor('surface-container-lowest'),
         unread && cm.accentCard({ tone: 'primary' }),
       )}
     >
@@ -321,7 +351,8 @@ function Card({ id, category, title, body, timeLabel, unread, link, onMarkRead }
           cm.shrink0,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
-          'w-10 h-10',
+          cm.w(10),
+          cm.h(10),
         )}
         style={{
           backgroundColor: 'color-mix(in srgb, ' + CATEGORY_COLOR[category] + ' 18%, white)',
@@ -330,21 +361,31 @@ function Card({ id, category, title, body, timeLabel, unread, link, onMarkRead }
         aria-hidden="true"
       >
         <span
-          className={cm.cn('material-symbols-outlined text-base')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           {CATEGORY_ICON[category]}
         </span>
       </span>
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'truncate')}>{title}</p>
-          <span className={cm.cn(cm.textSize('xs'), 'shrink-0 text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textTruncate)}>
+            {title}
+          </p>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.flexShrink(0),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {timeLabel}
           </span>
         </div>
         {body && (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {body}
           </p>
         )}
@@ -358,16 +399,20 @@ function Card({ id, category, title, body, timeLabel, unread, link, onMarkRead }
             onMarkRead()
           }}
           aria-label={t('common.markAsRead', {}, { defaultValue: 'Mark as read' })}
-          className={cm.cn(cm.shrink0, 'text-on-surface-variant hover:text-primary')}
+          className={cm.cn(
+            cm.shrink0,
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+          )}
           data-mol-id={`mark-read-${id}`}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>check_circle</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>check_circle</span>
         </button>
       )}
     </article>
   )
   return link ? (
-    <Link to={link} className={cm.cn('block')}>
+    <Link to={link} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

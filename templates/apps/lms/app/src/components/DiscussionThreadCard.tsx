@@ -38,12 +38,15 @@ export default function DiscussionThreadCard({
   }
   const categoryLabel = CATEGORY_LABELS[category] ?? category
   const categoryTone: Record<string, string> = {
-    'project-help': 'text-violet-700 dark:text-violet-300',
-    qa: 'text-sky-700 dark:text-sky-300',
-    general: 'text-warning',
-    'off-topic': 'text-foreground-secondary',
+    'project-help': cm.cn(
+      cm.textColor('violet-700'),
+      cm.when({ dark: true }).textColor('violet-300'),
+    ),
+    qa: cm.cn(cm.textColor('sky-700'), cm.when({ dark: true }).textColor('sky-300')),
+    general: cm.textColor('warning'),
+    'off-topic': cm.textColor('foreground-secondary'),
   }
-  const categoryClass = categoryTone[category] ?? 'text-primary'
+  const categoryClass = categoryTone[category] ?? cm.textColor('primary')
   const dateStr = String(discussion.updatedAt ?? discussion.createdAt ?? '')
   const timeAgo = dateStr ? formatTimeAgo(dateStr, t) : ''
   return (
@@ -52,14 +55,30 @@ export default function DiscussionThreadCard({
         cm.flex({ gap: 5 }),
         cm.sp('p', 6),
         cm.cursorPointer,
-        'bg-surface-container-lowest rounded-2xl shadow-sm transition-all hover:scale-[1.01] hover:shadow-xl hover:shadow-on-surface/5 group relative',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        'group',
+        cm.position('relative'),
       )}
     >
       <div
-        className={cm.cn(cm.w(1), 'absolute left-0 top-0 bottom-0 bg-primary rounded-l-xl')}
+        className={cm.cn(
+          cm.w(1),
+          cm.position('absolute'),
+          cm.offset('left', 0),
+          cm.offset('top', 0),
+          cm.offset('bottom', 0),
+          cm.bgColor('primary'),
+          cm.cornerRadius('xl', 'left'),
+        )}
       ></div>
       <img
-        className={cm.cn(cm.w(12), cm.h(12), cm.roundedFull, cm.shrink0, 'object-cover')}
+        className={cm.cn(cm.w(12), cm.h(12), cm.roundedFull, cm.shrink0, cm.objectFit('cover'))}
         src={String(
           discussion.authorAvatar ??
             `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(
@@ -74,24 +93,34 @@ export default function DiscussionThreadCard({
             className={cm.cn(
               cm.fontWeight('bold'),
               categoryClass,
-              'text-[10px] uppercase tracking-wider',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {categoryLabel}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{timeAgo}</span>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {timeAgo}
+          </span>
         </div>
         <h3
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'text-on-surface leading-snug group-hover:text-primary transition-colors',
+            cm.textColor('on-surface'),
+            cm.lineHeight('snug'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <Link
             to={`/discussions/${String(discussion.id ?? '')}`}
-            className={cm.cn('after:absolute after:inset-0')}
+            className={cm.cn(
+              cm.when({ part: 'after' }).position('absolute'),
+              cm.when({ part: 'after' }).inset(0),
+            )}
           >
             {String(discussion.title ?? '')}
           </Link>
@@ -100,7 +129,9 @@ export default function DiscussionThreadCard({
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mb', 4),
-            'text-on-surface-variant line-clamp-1 opacity-80',
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(1),
+            cm.opacity(80),
           )}
         >
           {String(discussion.body ?? discussion.excerpt ?? '')}
@@ -111,10 +142,10 @@ export default function DiscussionThreadCard({
               cm.flex({ align: 'center', gap: 2 }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="forum">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="forum">
               forum
             </span>
             {t(
@@ -128,10 +159,10 @@ export default function DiscussionThreadCard({
               cm.flex({ align: 'center', gap: 2 }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="person">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="person">
               person
             </span>
             {t(
@@ -147,7 +178,11 @@ export default function DiscussionThreadCard({
           className={cm.cn(
             cm.roundedFull,
             cm.sp('mb', 2),
-            'w-2.5 h-2.5 bg-primary shadow-glow shadow-primary/50',
+            cm.w(2.5),
+            cm.h(2.5),
+            cm.bgColor('primary'),
+            'shadow-glow',
+            cm.shadowColor('primary', 50),
           )}
         ></div>
       </div>

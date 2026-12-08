@@ -34,11 +34,46 @@ const STATUS_ICON: Record<RecentInvoiceItem['status'], string> = {
 }
 
 const STATUS_TONE: Record<RecentInvoiceItem['status'], { bg: string; text: string }> = {
-  draft: { bg: 'bg-surface-container', text: 'text-on-surface-variant' },
-  sent: { bg: 'bg-info/15', text: 'text-info' },
-  paid: { bg: 'bg-success/15', text: 'text-success' },
-  overdue: { bg: 'bg-error/15', text: 'text-error' },
-  void: { bg: 'bg-surface-container', text: 'text-on-surface-variant' },
+  draft: {
+    get bg() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
+  sent: {
+    get bg() {
+      return getClassMap().bgColor('info', 15)
+    },
+    get text() {
+      return getClassMap().textColor('info')
+    },
+  },
+  paid: {
+    get bg() {
+      return getClassMap().bgColor('success', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
+  overdue: {
+    get bg() {
+      return getClassMap().bgColor('error', 15)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  void: {
+    get bg() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
 }
 
 function fmtUsd(cents: number): string {
@@ -63,11 +98,17 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
     : invoices
 
   return (
-    <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-lowest rounded-[2rem]')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 2 }),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
           cm.sp('mb', 6),
         )}
       >
@@ -76,7 +117,9 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('recentInvoicesCard.eyebrow', {}, { defaultValue: 'Accounts receivable' })}
@@ -86,7 +129,7 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('recentInvoicesCard.title', {}, { defaultValue: 'Recent transactions' })}
@@ -94,11 +137,16 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
         </div>
         {/* Max-w keeps the desktop 16rem footprint; w-full stops the fixed
             width clipping past the viewport at 390px. */}
-        <div className={cm.cn('relative w-full max-w-64')}>
+        <div className={cm.cn(cm.position('relative'), cm.w('full'), cm.maxW(64))}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
@@ -125,18 +173,22 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
               cm.textSize('sm'),
               cm.roundedFull,
               cm.w('full'),
-              'bg-surface-container border-none focus:ring-2 focus:ring-primary/30 placeholder:text-on-surface-variant',
+              cm.bgColor('surface-container'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('recentInvoicesCard.empty', {}, { defaultValue: 'No invoices match.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {filtered.map((inv) => {
             const tone = STATUS_TONE[inv.status]
             const icon = STATUS_ICON[inv.status]
@@ -148,8 +200,12 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 4),
-                    'rounded-xl',
-                    'bg-surface-container-low hover:shadow-sm hover:shadow-on-surface/5 transition-all group',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.when({ on: 'hover' }).shadow('sm'),
+                    cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+                    cm.transition('all'),
+                    'group',
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -157,7 +213,7 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
                       className={cm.cn(
                         cm.w(11),
                         cm.h(11),
-                        'rounded-xl',
+                        cm.cornerRadius('xl'),
                         cm.flex({ align: 'center', justify: 'center' }),
                         tone.bg,
                         tone.text,
@@ -166,14 +222,20 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
                     >
                       <span className="material-symbols-outlined">{icon}</span>
                     </div>
-                    <div className={cm.cn('min-w-0')}>
-                      <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface truncate')}>
+                    <div className={cm.cn(cm.minW(0))}>
+                      <p
+                        className={cm.cn(
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {inv.number}
                         <span
                           className={cm.cn(
                             cm.fontWeight('normal'),
                             cm.sp('ml', 2),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           · {inv.customer_name}
@@ -183,7 +245,7 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 0),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -202,7 +264,8 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'uppercase tracking-widest',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         tone.bg,
                         tone.text,
                       )}
@@ -212,8 +275,8 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'tabular-nums',
-                        isPositive ? 'text-success' : 'text-on-surface',
+                        cm.tabularNumbers,
+                        isPositive ? cm.textColor('success') : cm.textColor('on-surface'),
                       )}
                     >
                       {fmtUsd(inv.amount_cents)}
@@ -229,7 +292,16 @@ export function RecentInvoicesCard({ invoices }: RecentInvoicesCardProps) {
       <Link
         to="/invoices"
         className={cm.cn(
-          'block w-full mt-6 py-3 text-sm font-bold text-center text-on-surface-variant hover:text-primary transition-colors',
+          cm.display('block'),
+          cm.w('full'),
+          cm.sp('mt', 6),
+          cm.sp('py', 3),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {t('recentInvoicesCard.viewAll', {}, { defaultValue: 'View all invoices →' })}

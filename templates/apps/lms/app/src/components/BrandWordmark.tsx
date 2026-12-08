@@ -41,11 +41,11 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined shrink-0', glyphSize)}
+        className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0), glyphSize)}
         style={{ fontVariationSettings: "'FILL' 1" }}
       >
         school
@@ -53,9 +53,11 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'tracking-tight leading-none truncate',
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          invert ? 'text-surface' : 'text-primary',
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -64,7 +66,11 @@ export function BrandWordmark({
   )
   if (footer || as === 'span') return mark
   return (
-    <Link to="/dashboard" className={cm.cn('min-w-0 truncate shrink-0')} aria-label={APP_NAME}>
+    <Link
+      to="/dashboard"
+      className={cm.cn(cm.minW(0), cm.textTruncate, cm.flexShrink(0))}
+      aria-label={APP_NAME}
+    >
       {mark}
     </Link>
   )

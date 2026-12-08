@@ -280,7 +280,10 @@ export function Profile() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded-md border border-outline-variant disabled:opacity-50',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -295,7 +298,10 @@ export function Profile() {
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-md bg-error text-on-error disabled:opacity-50',
+              cm.cornerRadius('md'),
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {revokingDeviceId === device.id
@@ -315,7 +321,9 @@ export function Profile() {
           cm.sp('py', 1),
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'rounded-md border border-outline-variant',
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
         )}
       >
         {t('settings.signOutDevice', {}, { defaultValue: 'Sign out' })}
@@ -354,22 +362,32 @@ export function Profile() {
   const twoFACodeFormVisible = twoFAMode === 'disable' || (twoFAMode === 'enable' && !!twoFASetup)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.yourAccount', {}, { defaultValue: 'Your account' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'profile.subheading',
             {},
@@ -380,7 +398,7 @@ export function Profile() {
 
       <form
         onSubmit={saveProfile}
-        className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+        className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         data-mol-id="form-identity"
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
@@ -405,9 +423,14 @@ export function Profile() {
           value={draft.timezone}
           onChange={(v) => setDraft((d) => ({ ...d, timezone: v }))}
         />
-        {saveError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{saveError}</p> : null}
+        {saveError ? (
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{saveError}</p>
+        ) : null}
         {savedAt ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-success')} data-mol-id="profile-saved-pill">
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
+            data-mol-id="profile-saved-pill"
+          >
             {t(
               'common.savedAt',
               { time: new Date(savedAt).toLocaleTimeString() },
@@ -425,7 +448,10 @@ export function Profile() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -435,11 +461,11 @@ export function Profile() {
         </div>
       </form>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('nav.security', {}, { defaultValue: 'Security' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {profile?.twoFactorEnabled
             ? t(
                 'profile.security.twoFaOn',
@@ -466,7 +492,9 @@ export function Profile() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
@@ -481,7 +509,9 @@ export function Profile() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'border border-outline-variant rounded-md',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('profile.security.disable2fa', {}, { defaultValue: 'Disable 2FA' })}
@@ -497,7 +527,9 @@ export function Profile() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'border border-outline-variant rounded-md',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('profile.security.enable2fa', {}, { defaultValue: 'Enable 2FA' })}
@@ -507,21 +539,23 @@ export function Profile() {
       </section>
 
       <section
-        className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+        className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         data-mol-id="section-notifications"
       >
         <NotificationsSection />
       </section>
 
       <section
-        className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+        className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         data-mol-id="section-devices"
       >
         <div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('settings.devices', {}, { defaultValue: 'Devices' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'profile.devices.subheading',
               {},
@@ -530,11 +564,11 @@ export function Profile() {
           </p>
         </div>
         {devicesLoading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : devices.length > 0 ? (
-          <ul className={'space-y-2'} data-mol-id="list-devices">
+          <ul className={cm.spaceBetween(2, 'vertical')} data-mol-id="list-devices">
             {devices.map((device) => (
               <li
                 key={device.id}
@@ -542,7 +576,9 @@ export function Profile() {
                   cm.textSize('sm'),
                   cm.sp('py', 2),
                   cm.sp('px', 3),
-                  'rounded-md border border-outline-variant',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
@@ -555,7 +591,7 @@ export function Profile() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                             cm.sp('ml', 2),
                           )}
                         >
@@ -564,7 +600,7 @@ export function Profile() {
                       ) : null}
                     </span>
                     {device.lastSeen ? (
-                      <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {new Date(device.lastSeen).toLocaleString()}
                       </div>
                     ) : null}
@@ -573,7 +609,11 @@ export function Profile() {
                 </div>
                 {confirmingDeviceId === device.id ? (
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 2),
+                    )}
                     data-mol-id="device-revoke-warning"
                   >
                     {t(
@@ -590,7 +630,7 @@ export function Profile() {
           </ul>
         ) : (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-mol-id="devices-empty"
           >
             {t('settings.noDevices', {}, { defaultValue: 'No registered devices.' })}
@@ -599,14 +639,24 @@ export function Profile() {
       </section>
 
       <section
-        className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4 border border-error')}
+        className={cm.cn(
+          cm.card(),
+          cm.sp('p', 6),
+          cm.spaceBetween(4, 'vertical'),
+          cm.borderWidth(),
+          cm.borderColor('error'),
+        )}
         data-mol-id="section-danger-zone"
       >
         <div>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}
+          >
             {t('profile.dangerZone.title', {}, { defaultValue: 'Danger zone' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'settings.deleteAccountConfirm',
               {},
@@ -628,7 +678,10 @@ export function Profile() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md border border-error text-error',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('error'),
+              cm.textColor('error'),
             )}
           >
             {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -641,11 +694,21 @@ export function Profile() {
           role="dialog"
           aria-modal="true"
           data-mol-id="dialog-change-password"
-          className={cm.cn(cm.overlay, cm.flex({ align: 'center', justify: 'center' }), 'z-50')}
+          className={cm.cn(
+            cm.overlay,
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.zIndex(50),
+          )}
         >
           <form
             onSubmit={submitChangePassword}
-            className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('md'), 'w-full space-y-4')}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <header>
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
@@ -680,9 +743,14 @@ export function Profile() {
               onChange={(v) => setPwDraft((d) => ({ ...d, confirm: v }))}
               required
             />
-            {pwError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{pwError}</p> : null}
+            {pwError ? (
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{pwError}</p>
+            ) : null}
             {pwSuccess ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-success')} data-mol-id="pw-changed">
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
+                data-mol-id="pw-changed"
+              >
                 {t(
                   'profile.security.pwChanged',
                   {},
@@ -703,7 +771,9 @@ export function Profile() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md border border-outline-variant',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -717,7 +787,10 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {pwSubmitting
@@ -734,11 +807,21 @@ export function Profile() {
           role="dialog"
           aria-modal="true"
           data-mol-id="dialog-2fa"
-          className={cm.cn(cm.overlay, cm.flex({ align: 'center', justify: 'center' }), 'z-50')}
+          className={cm.cn(
+            cm.overlay,
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.zIndex(50),
+          )}
         >
           <form
             onSubmit={submitTwoFA}
-            className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('md'), 'w-full space-y-4')}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <header>
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
@@ -754,7 +837,13 @@ export function Profile() {
                       { defaultValue: 'Enable two-factor authentication' },
                     )}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {twoFAMode === 'disable'
                   ? t(
                       'profile.security.twoFaDisableIntro',
@@ -776,29 +865,34 @@ export function Profile() {
             </header>
 
             {twoFAError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="2fa-error">
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+                data-mol-id="2fa-error"
+              >
                 {twoFAError}
               </p>
             ) : null}
 
             {twoFAMode === 'enable' && !twoFASetup && !twoFAError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : null}
 
             {twoFAMode === 'enable' && twoFASetup?.QRImageUrl ? (
-              <div className={'space-y-3'}>
+              <div className={cm.spaceBetween(3, 'vertical')}>
                 <img
                   src={twoFASetup.QRImageUrl}
                   alt={t('profile.security.twoFaQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-                  className={cm.cn('mx-auto', cm.maxW('xs'))}
+                  className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
                 />
                 {twoFASetup.secret ? (
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant text-center break-all',
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('center'),
+                      cm.wordBreak('all'),
                     )}
                     data-mol-id="2fa-secret"
                   >
@@ -828,7 +922,9 @@ export function Profile() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md border border-outline-variant',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -843,10 +939,11 @@ export function Profile() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-md disabled:opacity-50',
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                     twoFAMode === 'disable'
-                      ? 'bg-error text-on-error'
-                      : 'bg-primary text-on-primary',
+                      ? cm.cn(cm.bgColor('error'), cm.textColor('on-error'))
+                      : cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')),
                   )}
                 >
                   {twoFASubmitLabel}
@@ -862,17 +959,35 @@ export function Profile() {
           role="dialog"
           aria-modal="true"
           data-mol-id="dialog-delete-account"
-          className={cm.cn(cm.overlay, cm.flex({ align: 'center', justify: 'center' }), 'z-50')}
+          className={cm.cn(
+            cm.overlay,
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.zIndex(50),
+          )}
         >
           <form
             onSubmit={deleteAccount}
-            className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('md'), 'w-full space-y-4')}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <header>
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-error')}>
+              <h2
+                className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('error'))}
+              >
                 {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'profile.dangerZone.modalWarning',
                   {},
@@ -892,7 +1007,7 @@ export function Profile() {
               required
             />
             {deleteError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{deleteError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{deleteError}</p>
             ) : null}
             <footer className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pt', 2))}>
               <button
@@ -906,7 +1021,9 @@ export function Profile() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md border border-outline-variant',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -920,7 +1037,10 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-md bg-error text-on-error disabled:opacity-50',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {deleteSubmitting
@@ -958,8 +1078,15 @@ function Field({
 }: FieldProps) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -973,8 +1100,13 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface text-on-surface',
-          readOnly ? 'opacity-70 cursor-not-allowed' : '',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          readOnly ? cm.cn(cm.opacity(70), cm.cursor('not-allowed')) : '',
         )}
       />
     </label>

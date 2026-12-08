@@ -62,16 +62,26 @@ export function DeliveryRow({ delivery, to, interactive = true }: DeliveryRowPro
     <>
       <MethodBadge method={delivery.method} />
 
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <p
-          className={cm.cn('font-mono text-[13px] font-semibold truncate')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 13 }),
+            cm.fontWeight('semibold'),
+            cm.textTruncate,
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {delivery.url}
         </p>
         {delivery.event_type ? (
           <p
-            className={cm.cn('mt-0.5 font-mono text-[11px] truncate')}
+            className={cm.cn(
+              cm.sp('mt', 0.5),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTruncate,
+            )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
             {delivery.event_type}
@@ -79,35 +89,72 @@ export function DeliveryRow({ delivery, to, interactive = true }: DeliveryRowPro
         ) : null}
       </div>
 
-      <div className={cm.cn('hidden md:block shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.flexShrink(0),
+        )}
+      >
         <StatusPill
           status={family}
           label={`${delivery.status_code}${delivery.status_text ? ' ' + delivery.status_text : ''}`}
         />
       </div>
 
-      <div className={cm.cn('hidden sm:flex shrink-0 flex-col items-end w-20')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(20),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--mol-color-text-tertiary)' }}
         >
           time
         </span>
-        <span className={cm.cn('font-mono text-xs font-extrabold')} style={{ color: timing }}>
+        <span
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('extrabold'))}
+          style={{ color: timing }}
+        >
           {fmtDurationMs(delivery.duration_ms)}
         </span>
       </div>
 
       {delivery.retry_count != null && delivery.retry_count > 0 ? (
-        <div className={cm.cn('hidden lg:flex shrink-0 flex-col items-end w-16')}>
+        <div
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.flexShrink(0),
+            cm.flexDirection('col'),
+            cm.alignItems('end'),
+            cm.w(16),
+          )}
+        >
           <span
-            className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
             retry
           </span>
           <span
-            className={cm.cn('font-mono text-xs font-extrabold')}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('extrabold'))}
             style={{ color: 'var(--mol-color-warning)' }}
           >
             ×{delivery.retry_count}
@@ -115,15 +162,29 @@ export function DeliveryRow({ delivery, to, interactive = true }: DeliveryRowPro
         </div>
       ) : null}
 
-      <div className={cm.cn('hidden xl:flex shrink-0 flex-col items-end w-20')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'xl' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(20),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--mol-color-text-tertiary)' }}
         >
           when
         </span>
         <span
-          className={cm.cn('font-mono text-xs')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {fmtRelative(delivery.delivered_at)}
@@ -133,7 +194,13 @@ export function DeliveryRow({ delivery, to, interactive = true }: DeliveryRowPro
       {interactive ? (
         <span
           className={cm.cn(
-            'material-symbols-outlined text-base shrink-0 transition-all opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5',
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.flexShrink(0),
+            cm.transition('all'),
+            cm.opacity(50),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.when({ group: 'hover' }).translateX(0.5),
           )}
           style={{ color: 'var(--mol-color-text-secondary)' }}
           aria-hidden="true"
@@ -146,8 +213,20 @@ export function DeliveryRow({ delivery, to, interactive = true }: DeliveryRowPro
 
   const className = cm.cn(
     cm.accentCard({ tone: 'custom' }),
-    'group flex items-center gap-4 rounded-xl px-4 py-3 transition-all',
-    interactive && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+    'group',
+    cm.display('flex'),
+    cm.alignItems('center'),
+    cm.gap(4),
+    cm.cornerRadius('xl'),
+    cm.sp('px', 4),
+    cm.sp('py', 3),
+    cm.transition('all'),
+    interactive &&
+      cm.cn(
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.cursor('pointer'),
+      ),
   )
   const style = {
     backgroundColor: 'var(--mol-color-surface)',

@@ -22,15 +22,43 @@ interface HostListing {
 }
 
 const STATUS_THEME: Record<string, { className: string; label: string; icon: string }> = {
-  active: { className: 'bg-success-light text-success', label: 'Live', icon: 'check_circle' },
-  paused: { className: 'bg-warning-light text-warning', label: 'Paused', icon: 'pause_circle' },
+  active: {
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+    label: 'Live',
+    icon: 'check_circle',
+  },
+  paused: {
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+    label: 'Paused',
+    icon: 'pause_circle',
+  },
   archived: {
-    className: 'bg-surface-secondary text-foreground-secondary',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().textColor('foreground-secondary'),
+      )
+    },
     label: 'Archived',
     icon: 'archive',
   },
   draft: {
-    className: 'bg-surface-secondary text-foreground-secondary',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().textColor('foreground-secondary'),
+      )
+    },
     label: 'Draft',
     icon: 'draft',
   },
@@ -78,7 +106,9 @@ export function HostListings() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('hostListings.eyebrow', {}, { defaultValue: 'Your portfolio' })}
@@ -88,7 +118,8 @@ export function HostListings() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
           >
@@ -103,10 +134,14 @@ export function HostListings() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container shadow-sm',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.shadow('sm'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('hostListings.create', {}, { defaultValue: 'Create new listing' })}
@@ -116,7 +151,15 @@ export function HostListings() {
       {loading ? (
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className={cm.cn('h-32 rounded-2xl bg-surface-container animate-pulse')} />
+            <div
+              key={i}
+              className={cm.cn(
+                cm.h(32),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
+            />
           ))}
         </div>
       ) : (
@@ -130,24 +173,38 @@ export function HostListings() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'group block bg-surface rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all',
+                    'group',
+                    cm.display('block'),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.transition('all'),
                     cm.accentCard({ tone: 'primary' }),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'w-32 aspect-[4/3] flex-shrink-0 bg-surface-variant rounded-xl overflow-hidden',
+                      cm.w(32),
+                      cm.aspectRatio([4, 3]),
+                      cm.flexShrink(0),
+                      cm.bgColor('surface-variant'),
+                      cm.cornerRadius('xl'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     {l.thumbnail_url ? (
                       <img
                         src={l.thumbnail_url}
                         alt=""
-                        className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                        className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                       />
                     ) : null}
                   </div>
-                  <div className={'flex-1 min-w-0 space-y-1'}>
+                  <div
+                    className={cm.cn(cm.flexFactor(1), cm.minW(0), cm.spaceBetween(1, 'vertical'))}
+                  >
                     <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                       <h3
                         className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}
@@ -162,17 +219,22 @@ export function HostListings() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.flex({ align: 'center', gap: 'xs' }),
-                          'uppercase tracking-widest rounded-full',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
                           theme.className,
                         )}
                       >
-                        <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
+                          aria-hidden="true"
+                        >
                           {theme.icon}
                         </span>
                         {t(`hostListings.status.${l.status}`, {}, { defaultValue: theme.label })}
                       </span>
                     </div>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {l.city}, {l.country} · {l.max_guests} guests ·{' '}
                       {fmtPrice(l.price_per_night_cents)}/night
                     </p>
@@ -180,13 +242,18 @@ export function HostListings() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
-                        'text-on-surface-variant tabular-nums',
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {l.review_count > 0 ? (
                         <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                           <span
-                            className={'material-symbols-outlined text-sm text-warning'}
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textSize('sm'),
+                              cm.textColor('warning'),
+                            )}
                             aria-hidden="true"
                             style={{ fontVariationSettings: "'FILL' 1" }}
                           >
@@ -206,12 +273,14 @@ export function HostListings() {
                       </span>
                     </p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className={cm.cn(cm.textAlign('right'), cm.flexShrink(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('hostListings.nightlyRate', {}, { defaultValue: 'Nightly' })}
@@ -220,7 +289,7 @@ export function HostListings() {
                       className={cm.cn(
                         cm.textSize('xl'),
                         cm.fontWeight('extrabold'),
-                        'tabular-nums',
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtPrice(l.price_per_night_cents)}

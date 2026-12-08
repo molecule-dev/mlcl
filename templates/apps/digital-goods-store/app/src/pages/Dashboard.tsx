@@ -171,14 +171,19 @@ export function Dashboard() {
   return (
     <div className={cm.cn(cm.sp('p', 8), cm.stack(8))}>
       <div
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Creator dashboard' })}
@@ -188,12 +193,14 @@ export function Dashboard() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subtitle',
               { count: analytics.monthSales },
@@ -208,7 +215,16 @@ export function Dashboard() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl shadow-md shadow-primary/30 hover:bg-primary-hover transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -228,13 +244,22 @@ export function Dashboard() {
 
       <CreatorStatGrid stats={stats} />
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn('lg:col-span-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
           {loading && !loading && sales.length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest text-center text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -244,14 +269,19 @@ export function Dashboard() {
           )}
         </div>
         <aside
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+          )}
         >
           <h3
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('dashboard.topProducts', {}, { defaultValue: 'Top products' })}
@@ -262,7 +292,9 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-bg-secondary text-on-surface-variant',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('bg-secondary'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -278,7 +310,9 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 3),
-                  'rounded-xl hover:bg-bg-secondary transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).bgColor('bg-secondary'),
+                  cm.transition('colors'),
                 )}
               >
                 <Link
@@ -286,11 +320,12 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.fontWeight('semibold'),
-                    'text-on-surface hover:text-primary',
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-primary-dark"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary-dark'))}
                     style={{ fontSize: 20 }}
                   >
                     inventory_2
@@ -298,7 +333,11 @@ export function Dashboard() {
                   <span>{p.name}</span>
                 </Link>
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   {formatUsdCompact(p.revenue_cents)}

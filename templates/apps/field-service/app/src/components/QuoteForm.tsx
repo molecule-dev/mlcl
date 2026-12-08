@@ -137,7 +137,10 @@ export function QuoteForm({
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
   )
 
   return (
@@ -212,10 +215,15 @@ export function QuoteForm({
         </label>
       </div>
 
-      <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-        <table className={'w-full text-left text-sm'}>
+      <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
           <thead>
-            <tr className={'border-b border-outline-variant'}>
+            <tr
+              className={cm.cn(
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+              )}
+            >
               <Th>{t('quotes.form.col.description', {}, { defaultValue: 'Description' })}</Th>
               <Th>{t('quotes.form.col.qty', {}, { defaultValue: 'Qty' })}</Th>
               <Th>{t('quotes.form.col.unit', {}, { defaultValue: 'Unit' })}</Th>
@@ -226,7 +234,13 @@ export function QuoteForm({
           </thead>
           <tbody>
             {items.map((row) => (
-              <tr key={row.id} className={'border-b border-outline-variant'}>
+              <tr
+                key={row.id}
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2))}>
                   <input
                     type="text"
@@ -246,7 +260,11 @@ export function QuoteForm({
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'border border-outline-variant rounded-md w-full min-w-48',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.w('full'),
+                      cm.minW(48),
                     )}
                   />
                 </td>
@@ -262,7 +280,10 @@ export function QuoteForm({
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'border border-outline-variant rounded-md w-20',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.w(20),
                     )}
                   />
                 </td>
@@ -276,7 +297,10 @@ export function QuoteForm({
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'border border-outline-variant rounded-md w-20',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.w(20),
                     )}
                   />
                 </td>
@@ -292,7 +316,11 @@ export function QuoteForm({
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'border border-outline-variant rounded-md w-24 font-mono',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.w(24),
+                      cm.fontFamily('mono'),
                     )}
                   />
                 </td>
@@ -300,7 +328,8 @@ export function QuoteForm({
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'font-mono text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {formatMoney(dollarsToCents(row.rate) * (Number(row.qty) || 0))}
@@ -314,7 +343,11 @@ export function QuoteForm({
                       )
                     }
                     aria-label={t('quotes.form.removeItem', {}, { defaultValue: 'Remove line' })}
-                    className={cm.cn(cm.textSize('sm'), 'text-error hover:opacity-80')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).opacity(80),
+                    )}
                   >
                     ✕
                   </button>
@@ -331,20 +364,23 @@ export function QuoteForm({
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             + {t('quotes.form.addLine', {}, { defaultValue: 'Add line' })}
           </button>
           <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('quotes.form.total', {}, { defaultValue: 'Total' })}{' '}
-            <span className={'font-mono'}>{formatMoney(totalCents)}</span>
+            <span className={cm.fontFamily('mono')}>{formatMoney(totalCents)}</span>
           </p>
         </div>
       </div>
 
       {validationError || error ? (
-        <p className={'text-error text-sm'} role="alert">
+        <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
           {validationError ?? error}
         </p>
       ) : null}
@@ -358,7 +394,10 @@ export function QuoteForm({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {submitting ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' }) : submitLabel}
@@ -384,7 +423,9 @@ function Th({
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

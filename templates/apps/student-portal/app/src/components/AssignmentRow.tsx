@@ -32,21 +32,54 @@ export interface AssignmentRowProps {
 }
 
 const SUBJECT_DOT: Record<AssignmentSubject, string> = {
-  math: 'bg-blue-500',
-  science: 'bg-green-600',
-  english: 'bg-violet-500',
-  history: 'bg-amber-500',
-  art: 'bg-pink-500',
-  pe: 'bg-teal-500',
-  language: 'bg-orange-500',
-  other: 'bg-slate-400',
+  get math() {
+    return getClassMap().bgColor('blue-500')
+  },
+  get science() {
+    return getClassMap().bgColor('green-600')
+  },
+  get english() {
+    return getClassMap().bgColor('violet-500')
+  },
+  get history() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get art() {
+    return getClassMap().bgColor('pink-500')
+  },
+  get pe() {
+    return getClassMap().bgColor('teal-500')
+  },
+  get language() {
+    return getClassMap().bgColor('orange-500')
+  },
+  get other() {
+    return getClassMap().bgColor('slate-400')
+  },
 }
 
 const STATUS_TONE: Record<AssignmentStatus, string> = {
-  due: 'bg-warning-light text-warning',
-  submitted: 'bg-success-light text-success',
-  graded: 'bg-violet-100 text-violet-700',
-  missing: 'bg-rose-100 text-error',
+  get due() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get submitted() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get graded() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-100'),
+      getClassMap().textColor('violet-700'),
+    )
+  },
+  get missing() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
 }
 
 export function AssignmentRow(props: AssignmentRowProps) {
@@ -56,7 +89,11 @@ export function AssignmentRow(props: AssignmentRowProps) {
     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'rounded-xl border-b border-outline-variant/40 hover:bg-surface-container-low transition-colors',
+    cm.cornerRadius('xl'),
+    cm.borderWidth(undefined, 'bottom'),
+    cm.borderColor('outline-variant', undefined, 40),
+    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+    cm.transition('colors'),
   )
   const dataMolId = `assignment-row-${id}`
 
@@ -89,16 +126,35 @@ function RowBody({
 
   return (
     <>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
         <span
           aria-hidden="true"
-          className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'shrink-0', SUBJECT_DOT[subject])}
+          className={cm.cn(
+            cm.w(2),
+            cm.h(2),
+            cm.roundedFull,
+            cm.flexShrink(0),
+            SUBJECT_DOT[subject],
+          )}
         />
-        <div className={cm.cn('min-w-0')}>
-          <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface truncate')}>
+        <div className={cm.cn(cm.minW(0))}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+            )}
+          >
             {title}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             {t(
               'assignmentRow.courseDue',
               { course, due: dueLabel },
@@ -107,7 +163,7 @@ function RowBody({
           </p>
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
         {grade ? (
           <GradeBadge letter={grade} percentage={gradePercentage} size="sm" />
         ) : (
@@ -116,7 +172,10 @@ function RowBody({
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'text-[10px] font-black uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               STATUS_TONE[status],
             )}
           >

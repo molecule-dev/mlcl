@@ -141,7 +141,15 @@ export function Dashboard() {
     <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col' }), cm.stack(8))}>
       <header className={cm.flex({ justify: 'between', align: 'start', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('primary-dark'),
+            )}
+          >
             {t(
               'dashboard.eyebrow',
               { appName: APP_NAME },
@@ -151,12 +159,22 @@ export function Dashboard() {
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
-              'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('base'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {boards.length === 0
               ? t(
                   'dashboard.subline.empty',
@@ -175,8 +193,17 @@ export function Dashboard() {
           onClick={() => setCreateOpen(true)}
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-            'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('opacity'),
           )}
           data-testid="dashboard-new-board"
         >
@@ -200,14 +227,26 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 12),
-            'text-center rounded-2xl border-2 border-dashed border-outline-variant/40 bg-surface-container-lowest/40',
+            cm.textAlign('center'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest', 40),
           )}
         >
-          <span className="material-symbols-outlined text-5xl text-primary/70">view_kanban</span>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 70))}
+          >
+            view_kanban
+          </span>
           <h2
             className={cm.cn(
               cm.sp('mt', 4),
-              'text-2xl font-extrabold tracking-tight text-on-surface',
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -216,7 +255,14 @@ export function Dashboard() {
               { defaultValue: 'Welcome to {{appName}}' },
             )}
           </h2>
-          <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant max-w-md mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {t(
               'dashboard.empty.subline',
               {},
@@ -228,8 +274,20 @@ export function Dashboard() {
             onClick={() => setCreateOpen(true)}
             className={cm.cn(
               cm.sp('mt', 6),
-              'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
             )}
             data-testid="dashboard-empty-create"
           >
@@ -239,7 +297,15 @@ export function Dashboard() {
         </section>
       ) : (
         <>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.gap(5),
+            )}
+          >
             <KpiTile
               icon="view_kanban"
               label={t('dashboard.kpis.activeBoards', {}, { defaultValue: 'Active boards' })}
@@ -266,11 +332,23 @@ export function Dashboard() {
             />
           </div>
 
-          <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
+          >
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'lg:col-span-2 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(2),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.shadow('sm'),
               )}
             >
               <header
@@ -280,12 +358,14 @@ export function Dashboard() {
                   <h2
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'font-extrabold tracking-tight text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t('dashboard.recent.heading', {}, { defaultValue: 'Recent cards' })}
                   </h2>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'dashboard.recent.sub',
                       {},
@@ -313,35 +393,71 @@ export function Dashboard() {
                           className={cm.cn(
                             cm.sp('px', 3),
                             cm.sp('py', 2),
-                            'flex items-center gap-3 rounded-xl cursor-pointer hover:bg-surface-container-low transition-colors',
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(3),
+                            cm.cornerRadius('xl'),
+                            cm.cursor('pointer'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.transition('colors'),
                           )}
                         >
                           <span
-                            className="w-2 h-2 rounded-full shrink-0"
+                            className={cm.cn(
+                              cm.w(2),
+                              cm.h(2),
+                              cm.cornerRadius('full'),
+                              cm.flexShrink(0),
+                            )}
                             style={{ background: board?.background_color ?? '#0079bf' }}
                           />
-                          <div className="flex-1 min-w-0">
+                          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                             <p
                               className={cm.cn(
                                 cm.textSize('sm'),
-                                'font-bold text-on-surface truncate',
+                                cm.fontWeight('bold'),
+                                cm.textColor('on-surface'),
+                                cm.textTruncate,
                               )}
                             >
                               {card.title}
                             </p>
-                            <p className="text-[11px] text-on-surface-variant font-semibold truncate">
+                            <p
+                              className={cm.cn(
+                                cm.textSize({ px: 11 }),
+                                cm.textColor('on-surface-variant'),
+                                cm.fontWeight('semibold'),
+                                cm.textTruncate,
+                              )}
+                            >
                               {board?.name ??
                                 t(
                                   'dashboard.recent.unknownBoard',
                                   {},
                                   { defaultValue: 'Unknown board' },
                                 )}
-                              <span className="mx-1.5 text-outline-variant">{'\u00b7'}</span>
+                              <span
+                                className={cm.cn(cm.sp('mx', 1.5), cm.textColor('outline-variant'))}
+                              >
+                                {'\u00b7'}
+                              </span>
                               {relative(card.updated_at, t)}
                             </p>
                           </div>
                           {card.is_archived ? (
-                            <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/10 text-success">
+                            <span
+                              className={cm.cn(
+                                cm.textSize({ px: 10 }),
+                                cm.fontWeight('black'),
+                                cm.textTransform('uppercase'),
+                                cm.letterSpacing('widest'),
+                                cm.sp('px', 2),
+                                cm.sp('py', 0.5),
+                                cm.cornerRadius('full'),
+                                cm.bgColor('emerald-500', 10),
+                                cm.textColor('success'),
+                              )}
+                            >
                               {t('dashboard.recent.shipped', {}, { defaultValue: 'Shipped' })}
                             </span>
                           ) : null}
@@ -356,7 +472,11 @@ export function Dashboard() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.shadow('sm'),
               )}
             >
               <header
@@ -365,7 +485,9 @@ export function Dashboard() {
                 <h2
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('dashboard.boards.heading', {}, { defaultValue: 'Your boards' })}
@@ -380,21 +502,39 @@ export function Dashboard() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'w-full flex items-center gap-3 rounded-xl text-left hover:bg-surface-container-low transition-colors',
+                        cm.w('full'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.cornerRadius('xl'),
+                        cm.textAlign('left'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                       data-testid={`dashboard-board-${board.id}`}
                     >
                       <span
-                        className="w-9 h-9 rounded-lg shrink-0"
+                        className={cm.cn(cm.w(9), cm.h(9), cm.cornerRadius('lg'), cm.flexShrink(0))}
                         style={{ background: board.background_color ?? '#0079bf' }}
                       />
-                      <div className="flex-1 min-w-0">
+                      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                         <p
-                          className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface truncate')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                            cm.textTruncate,
+                          )}
                         >
                           {board.name}
                         </p>
-                        <p className="text-[11px] text-on-surface-variant font-semibold">
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('on-surface-variant'),
+                            cm.fontWeight('semibold'),
+                          )}
+                        >
                           {t(
                             'dashboard.boards.updated',
                             { ago: relative(board.updated_at, t) },

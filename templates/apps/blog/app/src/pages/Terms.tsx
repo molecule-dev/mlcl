@@ -78,17 +78,24 @@ export function Terms() {
     >
       <p
         data-mol-id="terms-effective"
-        className={cm.cn(cm.textSize('sm'), cm.sp('mb', 8), 'font-body text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.sp('mb', 8),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('terms.effective', {}, { defaultValue: 'Last updated: 1 May 2026' })}
       </p>
       <div data-mol-id="terms-sections" className={cm.cn(cm.stack(8))}>
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`terms-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(s.bodyKey, { appName: APP_NAME }, { defaultValue: s.bodyDefault })}
             </p>
           </section>

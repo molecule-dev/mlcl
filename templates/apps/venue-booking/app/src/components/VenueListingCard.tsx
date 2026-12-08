@@ -44,13 +44,49 @@ export interface VenueListing {
 }
 
 const BADGE_THEME: Record<string, { bg: string; text: string; label: string }> = {
-  editor_pick: { bg: 'bg-accent/95', text: 'text-on-primary', label: "Editor's pick" },
-  rare_find: { bg: 'bg-warning-container', text: 'text-on-warning-container', label: 'Rare find' },
-  new: { bg: 'bg-success-container', text: 'text-on-success-container', label: 'New' },
-  instant_book: { bg: 'bg-info-container', text: 'text-on-info-container', label: 'Instant book' },
+  editor_pick: {
+    get bg() {
+      return getClassMap().bgColor('accent', 95)
+    },
+    get text() {
+      return getClassMap().textColor('on-primary')
+    },
+    label: "Editor's pick",
+  },
+  rare_find: {
+    get bg() {
+      return getClassMap().bgColor('warning-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-warning-container')
+    },
+    label: 'Rare find',
+  },
+  new: {
+    get bg() {
+      return getClassMap().bgColor('success-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-success-container')
+    },
+    label: 'New',
+  },
+  instant_book: {
+    get bg() {
+      return getClassMap().bgColor('info-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-info-container')
+    },
+    label: 'Instant book',
+  },
   superhost: {
-    bg: 'bg-secondary-container',
-    text: 'text-on-secondary-container',
+    get bg() {
+      return getClassMap().bgColor('secondary-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-secondary-container')
+    },
     label: 'Superhost',
   },
 }
@@ -100,10 +136,26 @@ export function VenueListingCard({
     <Link
       to={target}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-2xl bg-surface shadow-sm hover:shadow-xl transition-all hover:-translate-y-0.5',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
     >
-      <div className={cm.cn('relative aspect-[4/3] overflow-hidden bg-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([4, 3]),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-variant'),
+        )}
+      >
         {venue.thumbnail_url ? (
           <img
             src={venue.thumbnail_url}
@@ -115,17 +167,27 @@ export function VenueListingCard({
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-500 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(500),
+              cm.when({ group: 'hover' }).scale(105),
             )}
           />
         ) : null}
 
         {badgeStack.length > 0 ? (
-          <div className={cm.cn('absolute top-3 left-3', cm.flex({ direction: 'col', gap: 'xs' }))}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.flex({ direction: 'col', gap: 'xs' }),
+            )}
+          >
             {badgeStack.slice(0, 2).map((b) => {
               const theme = BADGE_THEME[b] ?? {
-                bg: 'bg-primary',
-                text: 'text-on-primary',
+                bg: cm.bgColor('primary'),
+                text: cm.textColor('on-primary'),
                 label: b,
               }
               return (
@@ -136,7 +198,10 @@ export function VenueListingCard({
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest rounded-full backdrop-blur-md',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.backdropBlur('md'),
                     theme.bg,
                     theme.text,
                   )}
@@ -161,12 +226,18 @@ export function VenueListingCard({
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'absolute top-3 right-3 bg-surface/95 shadow-sm hover:scale-110 transition-transform',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.bgColor('surface', 95),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
             aria-label={t('venueListingCard.bookmarkAria', {}, { defaultValue: 'Save venue' })}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
               style={{ fontVariationSettings: bookmarked ? "'FILL' 1" : "'FILL' 0" }}
               aria-hidden="true"
             >
@@ -179,7 +250,12 @@ export function VenueListingCard({
       <div className={cm.sp('p', 5)}>
         <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'sm' }))}>
           <h3
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'leading-tight truncate')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.lineHeight('tight'),
+              cm.textTruncate,
+            )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif' }}
           >
             {venue.name}
@@ -190,11 +266,11 @@ export function VenueListingCard({
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'shrink-0',
+                cm.flexShrink(0),
               )}
             >
               <span
-                className={'material-symbols-outlined text-base text-warning'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('warning'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -202,14 +278,14 @@ export function VenueListingCard({
               </span>
               {venue.rating.toFixed(1)}
               {typeof venue.review_count === 'number' ? (
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   ({venue.review_count})
                 </span>
               ) : null}
             </span>
           ) : null}
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {venue.neighborhood ? `${venue.neighborhood} · ${venue.city}` : venue.city}
           {typeof venue.capacity === 'number'
             ? ` · ${t('venueListingCard.capacity', { count: venue.capacity }, { defaultValue: 'up to {{count}} guests' })}`
@@ -221,7 +297,8 @@ export function VenueListingCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 3),
-              'text-on-surface-variant line-clamp-1',
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(1),
             )}
           >
             {venue.amenities.slice(0, 3).join(' · ')}
@@ -231,7 +308,7 @@ export function VenueListingCard({
         <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mt', 4))}>
           {rate ? (
             <p>
-              <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+              <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {fmtPrice(rate.cents)}
               </span>
               <span
@@ -239,7 +316,7 @@ export function VenueListingCard({
                   cm.sp('ml', 1),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  rate.kind === 'hour' ? 'text-indigo-600' : 'text-violet-600',
+                  rate.kind === 'hour' ? cm.textColor('indigo-600') : cm.textColor('violet-600'),
                 )}
               >
                 {rate.kind === 'hour'
@@ -248,7 +325,7 @@ export function VenueListingCard({
               </span>
             </p>
           ) : (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('venueListingCard.priceOnRequest', {}, { defaultValue: 'Price on request' })}
             </p>
           )}
@@ -262,7 +339,11 @@ export function VenueListingCard({
                 /* text-primary-dark — text-primary on the 10% primary tint
                    composites to 4.48:1 (axe color-contrast serious);
                    #1a3a35 on that tint is 10.86:1. */
-                'uppercase tracking-widest rounded-md bg-primary/10 text-primary-dark',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('md'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary-dark'),
               )}
             >
               {t(

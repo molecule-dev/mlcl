@@ -15,13 +15,21 @@ export default function AgentProfileStatsSection({
   return (
     <>
       {/* Stats Section: Tonal Layering Cards */}
-      <section className={cm.cn(cm.grid({ gap: 'lg', cols: 2 }), 'md:grid-cols-4 mb-24')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg', cols: 2 }),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 24),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center' }),
             cm.sp('p', 8),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-lg ambient-shadow',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('lg'),
+            'ambient-shadow',
           )}
         >
           <span
@@ -29,7 +37,8 @@ export default function AgentProfileStatsSection({
               cm.textSize('3xl'),
               cm.textPrimary,
               cm.sp('mb', 1),
-              'font-headline font-extrabold',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {listingsCount ?? agent.stats?.totalListings ?? agent.listingsCount ?? 0}
@@ -38,7 +47,8 @@ export default function AgentProfileStatsSection({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-label text-on-surface-variant',
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('agentProfileStatsSection.listings', {}, { defaultValue: 'Listings' })}
@@ -49,7 +59,9 @@ export default function AgentProfileStatsSection({
             cm.flex({ direction: 'col', align: 'center' }),
             cm.sp('p', 8),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-lg ambient-shadow',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('lg'),
+            'ambient-shadow',
           )}
         >
           <span
@@ -57,7 +69,8 @@ export default function AgentProfileStatsSection({
               cm.textSize('3xl'),
               cm.textPrimary,
               cm.sp('mb', 1),
-              'font-headline font-extrabold',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {agent.stats?.salesThisYear || agent.salesThisYear || 18}
@@ -66,7 +79,8 @@ export default function AgentProfileStatsSection({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-label text-on-surface-variant',
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('agentProfileStatsSection.salesThisYear', {}, { defaultValue: 'Sales This Year' })}
@@ -77,7 +91,9 @@ export default function AgentProfileStatsSection({
             cm.flex({ direction: 'col', align: 'center' }),
             cm.sp('p', 8),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-lg ambient-shadow',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('lg'),
+            'ambient-shadow',
           )}
         >
           <span
@@ -85,7 +101,8 @@ export default function AgentProfileStatsSection({
               cm.textSize('3xl'),
               cm.textPrimary,
               cm.sp('mb', 1),
-              'font-headline font-extrabold',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {agent.stats?.avgSalePrice || agent.avgSalePrice || '$425K'}
@@ -94,7 +111,8 @@ export default function AgentProfileStatsSection({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-label text-on-surface-variant',
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('agentProfileStatsSection.avgSalePrice', {}, { defaultValue: 'Avg Sale Price' })}
@@ -105,7 +123,9 @@ export default function AgentProfileStatsSection({
             cm.flex({ direction: 'col', align: 'center' }),
             cm.sp('p', 8),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-lg ambient-shadow',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('lg'),
+            'ambient-shadow',
           )}
         >
           <span
@@ -113,7 +133,8 @@ export default function AgentProfileStatsSection({
               cm.textSize('3xl'),
               cm.textPrimary,
               cm.sp('mb', 1),
-              'font-headline font-extrabold',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {agent.stats?.yearsExperience || agent.yearsExperience || agent.experience || 12}
@@ -122,7 +143,8 @@ export default function AgentProfileStatsSection({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-label text-on-surface-variant',
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

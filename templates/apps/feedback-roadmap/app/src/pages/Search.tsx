@@ -91,12 +91,19 @@ export function Search() {
   ]
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'max-w-3xl')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.maxW('3xl'))}>
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('search.title', {}, { defaultValue: 'Search Feedback & Roadmap' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'search.subtitle',
             {},
@@ -128,7 +135,14 @@ export function Search() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.flex1,
-              'rounded-full border border-outline-variant/50 bg-input-background text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.bgColor('input-background'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
           <button
@@ -139,7 +153,12 @@ export function Search() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(11),
               cm.h(11),
-              'rounded-full bg-primary text-on-primary disabled:opacity-40 hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
             aria-label={t('search.submit', {}, { defaultValue: 'Search' })}
           >
@@ -155,7 +174,11 @@ export function Search() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
             )}
           >
             {error}
@@ -165,7 +188,7 @@ export function Search() {
           <div
             role="group"
             aria-label={t('search.boardFilter', {}, { defaultValue: 'Filter by board' })}
-            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}
+            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}
           >
             <button
               key="all"
@@ -177,10 +200,20 @@ export function Search() {
                 cm.textSize('xs'),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'rounded-full border transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 boardFilter === ''
-                  ? 'border-primary bg-primary-container/30 text-primary'
-                  : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                  ? cm.cn(
+                      cm.borderColor('primary'),
+                      cm.bgColor('primary-container', 30),
+                      cm.textColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                    ),
               )}
             >
               {t('search.allBoards', {}, { defaultValue: 'All boards' })}
@@ -198,10 +231,20 @@ export function Search() {
                     cm.textSize('xs'),
                     cm.sp('px', 3),
                     cm.sp('py', 1),
-                    'rounded-full border transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     selected
-                      ? 'border-primary bg-primary-container/30 text-primary'
-                      : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary-container', 30),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                        ),
                   )}
                 >
                   {board.icon ? `${board.icon} ` : ''}
@@ -216,7 +259,10 @@ export function Search() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'xs' }),
             cm.sp('p', 4),
-            'rounded-xl border border-outline-variant/40 bg-surface-container-low/40',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low', 40),
           )}
         >
           <h3
@@ -225,7 +271,7 @@ export function Search() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             <span
@@ -233,7 +279,8 @@ export function Search() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(6),
                 cm.h(6),
-                'rounded-md shrink-0',
+                cm.cornerRadius('md'),
+                cm.flexShrink(0),
               )}
               style={{
                 backgroundColor: 'var(--color-primary-container)',
@@ -241,14 +288,14 @@ export function Search() {
               }}
               aria-hidden="true"
             >
-              <span className={cm.cn('material-symbols-outlined text-sm')}>filter_list</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>filter_list</span>
             </span>
             {t('search.facetsTitle', {}, { defaultValue: 'Faceted Refinements' })}
           </h3>
           <div
             role="group"
             aria-label={t('search.facetsLabel', {}, { defaultValue: 'Refine by status' })}
-            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}
+            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}
           >
             {statusFacets.map((facet) => {
               const selected = facet.id === statusFilter
@@ -264,10 +311,20 @@ export function Search() {
                     cm.textSize('xs'),
                     cm.sp('px', 3),
                     cm.sp('py', 1),
-                    'rounded-full border transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     selected
-                      ? 'border-primary bg-primary-container/30 text-primary'
-                      : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary-container', 30),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                        ),
                   )}
                 >
                   {facet.label}
@@ -275,7 +332,7 @@ export function Search() {
               )
             })}
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'search.facetsNotify',
               {},
@@ -289,7 +346,7 @@ export function Search() {
       </header>
 
       {hits === null && !error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'search.hint',
             {},
@@ -299,7 +356,7 @@ export function Search() {
           )}
         </p>
       ) : error ? null : searching ? (
-        <p role="status" className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p role="status" className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('search.searching', {}, { defaultValue: 'Searching…' })}
         </p>
       ) : filtered.length === 0 ? (
@@ -307,20 +364,24 @@ export function Search() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 10),
-            'rounded-xl border border-dashed border-outline-variant/50 text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.textAlign('center'),
           )}
         >
           <span
             className={cm.cn(
               'material-symbols-outlined',
               cm.textSize('3xl'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
             search_off
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('search.empty', {}, { defaultValue: 'No requests match that search.' })}
           </p>
           <Link
@@ -330,7 +391,11 @@ export function Search() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
             {t('search.submitNew', {}, { defaultValue: 'Post it as a new request' })}

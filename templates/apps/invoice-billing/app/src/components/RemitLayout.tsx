@@ -96,7 +96,12 @@ export function RemitLayout() {
         data-mol-id="sidebar-cta-new-invoice"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-          'min-h-[44px] rounded-[10px] px-3.5 py-2.5 text-sm font-bold',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius({ px: 10 }),
+          cm.sp('px', 3.5),
+          cm.sp('py', 2.5),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
         )}
         style={{
           backgroundColor: 'var(--color-accent)',
@@ -122,7 +127,11 @@ export function RemitLayout() {
             aria-current={isActive ? 'page' : undefined}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'min-h-[44px] rounded-lg px-3.5 py-2.5 text-sm',
+              cm.minH({ px: 44 }),
+              cm.cornerRadius('lg'),
+              cm.sp('px', 3.5),
+              cm.sp('py', 2.5),
+              cm.textSize('sm'),
               isActive ? cm.fontWeight('semibold') : cm.fontWeight('medium'),
             )}
             style={{
@@ -173,7 +182,11 @@ export function RemitLayout() {
   const navAriaLabel = t('remitLayout.primaryNavLabel', {}, { defaultValue: 'Primary navigation' })
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" dataMolId="remit-shell" className="md:flex-wrap">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      dataMolId="remit-shell"
+      className={cm.when({ from: 'md' }).flexWrap('wrap')}
+    >
       {/*
         Top bar (both breakpoints, full-width row on desktop): the shell's
         menu trigger renders itself below 768px; brand lives in the sidebar,
@@ -181,7 +194,7 @@ export function RemitLayout() {
       */}
       <ResponsiveAppShell.TopBar
         dataMolId="remit-topbar"
-        className="w-full"
+        className={cm.w('full')}
         actions={
           <>
             <form
@@ -262,10 +275,24 @@ export function RemitLayout() {
             </Link>
             {/* Styled cells so the toggle + menu don't render as bare browser
                 controls inside the styled top bar (fleet chrome pattern). */}
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
           </>
@@ -279,7 +306,11 @@ export function RemitLayout() {
       <ResponsiveAppShell.Sidebar
         navLabel={navAriaLabel}
         dataMolId="remit-sidebar"
-        className={cm.cn('bg-[var(--color-primary-dark)]', cm.sp('py', 5), cm.sp('px', 3))}
+        className={cm.cn(
+          cm.bgColor({ var: '--color-primary-dark' }),
+          cm.sp('py', 5),
+          cm.sp('px', 3),
+        )}
         footer={tagline}
       >
         <div style={{ padding: '4px 10px 22px 10px' }}>{brand}</div>
@@ -292,15 +323,18 @@ export function RemitLayout() {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
-        className={cm.cn('h-full bg-[var(--color-primary-dark)]')}
+        className={cm.cn(cm.h('full'), cm.bgColor({ var: '--color-primary-dark' }))}
         header={brand}
         footer={tagline}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content dataMolId="remit-main" className="overflow-x-auto">
-        <div style={{ maxWidth: '1360px', margin: '0 auto' }} className="px-3 py-4 md:p-7">
+      <ResponsiveAppShell.Content dataMolId="remit-main" className={cm.overflow('auto', 'x')}>
+        <div
+          style={{ maxWidth: '1360px', margin: '0 auto' }}
+          className={cm.cn(cm.sp('px', 3), cm.sp('py', 4), cm.when({ from: 'md' }).sp('p', 7))}
+        >
           <Outlet />
         </div>
       </ResponsiveAppShell.Content>

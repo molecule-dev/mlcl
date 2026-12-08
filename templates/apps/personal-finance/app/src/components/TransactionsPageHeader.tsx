@@ -20,15 +20,20 @@ function TransactionsPageHeader({
       cm.sp('py', 2),
       cm.textSize('sm'),
       cm.fontWeight('bold'),
-      'rounded-xl transition-all',
-      active ? 'text-success bg-surface shadow-sm' : 'text-foreground-secondary hover:bg-surface',
+      cm.cornerRadius('xl'),
+      cm.transition('all'),
+      active
+        ? cm.cn(cm.textColor('success'), cm.bgColor('surface'), cm.shadow('sm'))
+        : cm.cn(cm.textColor('foreground-secondary'), cm.when({ on: 'hover' }).bgColor('surface')),
     )
 
   return (
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
-        'flex-wrap md:flex-row md:items-end',
+        cm.flexWrap('wrap'),
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
       )}
     >
       <div>
@@ -36,12 +41,15 @@ function TransactionsPageHeader({
           className={cm.cn(
             cm.textSize('4xl'),
             cm.sp('mb', 2),
-            'font-extrabold font-headline tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {t(
             'transactionsPageHeader.subtitle',
             {},
@@ -53,7 +61,9 @@ function TransactionsPageHeader({
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'bg-surface-container-low p-1.5 rounded-xl',
+          cm.bgColor('surface-container-low'),
+          cm.sp('p', 1.5),
+          cm.cornerRadius('xl'),
         )}
       >
         <button

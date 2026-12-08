@@ -59,15 +59,15 @@ function unwrapList<T>(res: unknown): T[] {
 function statusBadgeClass(status: Lead['status'], cm: ReturnType<typeof getClassMap>): string {
   switch (status) {
     case 'new':
-      return cm.cn('bg-secondary-container text-on-secondary-container')
+      return cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container'))
     case 'contacted':
-      return cm.cn('bg-warning-light text-warning')
+      return cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))
     case 'qualified':
-      return cm.cn('bg-success-light text-success')
+      return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
     case 'lost':
-      return cm.cn('bg-rose-100 text-error')
+      return cm.cn(cm.bgColor('rose-100'), cm.textColor('error'))
     default:
-      return cm.cn('bg-surface-secondary text-foreground')
+      return cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground'))
   }
 }
 
@@ -156,10 +156,13 @@ function AgentLeadsPage() {
   }
 
   return (
-    <AdminShell rootMolId="page-agent-leads" className={cm.cn(cm.surface, 'text-on-surface')}>
+    <AdminShell
+      rootMolId="page-agent-leads"
+      className={cm.cn(cm.surface, cm.textColor('on-surface'))}
+    >
       <h1 className={cm.srOnly}>{t('agentLeads.pageTitle', {}, { defaultValue: 'Leads' })}</h1>
       <TopAppBar />
-      <div className={cm.cn(cm.sp('pr', 12), 'pl-4 pb-20 pt-8')}>
+      <div className={cm.cn(cm.sp('pr', 12), cm.sp('pl', 4), cm.sp('pb', 20), cm.sp('pt', 8))}>
         <div className={cm.stack(8)}>
           <header className={cm.cn(cm.flex({ justify: 'between', align: 'end' }))}>
             <div>
@@ -168,12 +171,12 @@ function AgentLeadsPage() {
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 1),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('leads.heading', {}, { defaultValue: 'Leads' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'leads.subheading',
                   {},
@@ -181,16 +184,23 @@ function AgentLeadsPage() {
                 )}
               </p>
             </div>
-            <div className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-success')}>
+            <div
+              className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('success'))}
+            >
               {leads.length}
             </div>
           </header>
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
-            <div className={cm.cn('flex-1 min-w-64 relative')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
+            <div className={cm.cn(cm.flexFactor(1), cm.minW(64), cm.position('relative'))}>
               <span
                 className={cm.cn(
-                  'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline',
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('left', 3),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('outline'),
                 )}
               >
                 search
@@ -205,7 +215,11 @@ function AgentLeadsPage() {
                   cm.sp('pl', 10),
                   cm.sp('pr', 4),
                   cm.roundedFull,
-                  'bg-surface-container-low border-none focus:ring-1 focus:ring-primary/20 transition-all',
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.transition('all'),
                 )}
                 placeholder={t('leads.searchPlaceholder', {}, { defaultValue: 'Search leads…' })}
                 type="text"
@@ -218,10 +232,19 @@ function AgentLeadsPage() {
                 onClick={() => setFilter(opt)}
                 data-mol-id={`filter-${opt}`}
                 className={cm.cn(
-                  'px-5 py-2 rounded-full text-sm font-semibold transition-colors',
+                  cm.sp('px', 5),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.transition('colors'),
                   filter === opt
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-highest text-on-surface-variant hover:bg-success-light',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-highest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('success-light'),
+                      ),
                 )}
               >
                 {opt === 'all' ? t('status.all', {}, { defaultValue: 'All' }) : opt}
@@ -238,7 +261,10 @@ function AgentLeadsPage() {
                   cm.w(8),
                   cm.h(8),
                   cm.roundedFull,
-                  'border-4 border-emerald-600 border-t-transparent animate-spin',
+                  cm.borderWidth(4),
+                  cm.borderColor('emerald-600'),
+                  cm.borderColor('transparent', 'top'),
+                  cm.animation('spin'),
                 )}
                 aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
               />
@@ -250,14 +276,21 @@ function AgentLeadsPage() {
               className={cm.cn(
                 cm.sp('p', 12),
                 cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
-                'rounded-xl bg-surface-container-low text-on-surface-variant text-center',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
               data-mol-id="empty-leads"
             >
-              <span className={cm.cn('material-symbols-outlined text-5xl text-success/30')}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('success', 30))}
+              >
                 inbox
               </span>
-              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-success')}>
+              <p
+                className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('success'))}
+              >
                 {leads.length === 0
                   ? t('leads.emptyTitle', {}, { defaultValue: 'No leads yet' })
                   : t('leads.noMatchTitle', {}, { defaultValue: 'No leads match your search' })}
@@ -288,10 +321,18 @@ function AgentLeadsPage() {
                   className={cm.cn(
                     cm.grid({ cols: 12 }),
                     cm.sp('p', 6),
-                    'gap-x-4 bg-surface-container-lowest rounded-xl shadow-sm border border-border hover:shadow-md transition-shadow items-center',
+                    cm.columnGap(4),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
+                    cm.alignItems('center'),
                   )}
                 >
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'col-span-3')}>
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.columnSpan(3))}>
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
@@ -300,7 +341,8 @@ function AgentLeadsPage() {
                         cm.roundedFull,
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'bg-primary-container text-on-primary-container',
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
                       )}
                     >
                       {getInitials(lead.name)}
@@ -310,45 +352,62 @@ function AgentLeadsPage() {
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.textSize('sm'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {lead.name}
                       </h3>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {lead.email}
                       </p>
                     </div>
                   </div>
-                  <div className={cm.cn('col-span-3')}>
+                  <div className={cm.cn(cm.columnSpan(3))}>
                     {lead.message ? (
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant line-clamp-2')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.lineClamp(2),
+                        )}
                       >
                         {lead.message}
                       </p>
                     ) : (
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.italic,
+                        )}
+                      >
                         {t('leads.noMessage', {}, { defaultValue: '(no message)' })}
                       </p>
                     )}
                   </div>
-                  <div className={cm.cn('col-span-2')}>
+                  <div className={cm.cn(cm.columnSpan(2))}>
                     <span
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'rounded-md',
+                        cm.cornerRadius('md'),
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'uppercase tracking-wider',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                         statusBadgeClass(lead.status, cm),
                       )}
                     >
                       {lead.status}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'col-span-2 text-on-surface-variant')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.columnSpan(2),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {lead.created_at
                       ? new Date(lead.created_at).toLocaleDateString(undefined, {
                           month: 'short',
@@ -360,7 +419,7 @@ function AgentLeadsPage() {
                   <div
                     className={cm.cn(
                       cm.flex({ justify: 'end', gap: 'sm', align: 'center' }),
-                      'col-span-2',
+                      cm.columnSpan(2),
                     )}
                   >
                     <select
@@ -373,7 +432,11 @@ function AgentLeadsPage() {
                         cm.sp('py', 1),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'bg-surface-container-low border border-border rounded-md text-on-surface',
+                        cm.bgColor('surface-container-low'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.cornerRadius('md'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       <option value="new">new</option>

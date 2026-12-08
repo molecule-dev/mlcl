@@ -46,7 +46,10 @@ function TaskReviewSection({ tasks }: { tasks: Task[] }) {
         <h3
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('taskReviewSection.heading', {}, { defaultValue: 'In Review' })}
@@ -58,7 +61,8 @@ function TaskReviewSection({ tasks }: { tasks: Task[] }) {
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
-            'bg-surface-container-high text-[10px]',
+            cm.bgColor('surface-container-high'),
+            cm.textSize({ px: 10 }),
           )}
         >
           {tasks.length}
@@ -70,7 +74,7 @@ function TaskReviewSection({ tasks }: { tasks: Task[] }) {
             <Link
               key={task.id}
               to={`/projects/${projectId}/tasks/${task.id}`}
-              className={cm.cn('contents')}
+              className={cm.cn(cm.display('contents'))}
               onClick={(e) => e.stopPropagation()}
             >
               <TaskCard task={task} />
@@ -81,8 +85,8 @@ function TaskReviewSection({ tasks }: { tasks: Task[] }) {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('py', 4),
-                'text-left',
-                'text-on-surface-variant',
+                cm.textAlign('left'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('taskReviewSection.emptyState', {}, { defaultValue: 'No tasks in review' })}

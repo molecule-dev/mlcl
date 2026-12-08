@@ -146,14 +146,23 @@ export function VendorProductForm() {
   }
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1200px] space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1200 }),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <div className={cm.cn(cm.stack(2))}>
         <Link
           to="/vendor/products"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'text-on-surface-variant hover:text-primary',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: '18px' }} aria-hidden>
@@ -165,7 +174,10 @@ export function VendorProductForm() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-sky-700 dark:text-info',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('sky-700'),
+            cm.when({ dark: true }).textColor('info'),
           )}
         >
           {isEdit
@@ -175,7 +187,10 @@ export function VendorProductForm() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('vendorProductForm.title', {}, { defaultValue: 'Tell shoppers about your piece' })}
@@ -183,7 +198,10 @@ export function VendorProductForm() {
       </div>
 
       <form
-        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-[1.5fr_1fr]')}
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.5 }, { fr: 1 }]),
+        )}
         onSubmit={submit}
         data-testid="vendor-product-form"
       >
@@ -192,14 +210,25 @@ export function VendorProductForm() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-3xl border border-outline-variant bg-surface',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
             )}
           >
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('xl'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('vendorProductForm.basics.title', {}, { defaultValue: 'Basics' })}
             </h2>
             <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-              <span className="font-semibold text-on-surface-variant">
+              <span
+                className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+              >
                 {t('vendorProductForm.nameLabel', {}, { defaultValue: 'Product name' })}
               </span>
               <input
@@ -211,12 +240,20 @@ export function VendorProductForm() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-              <span className="font-semibold text-on-surface-variant">
+              <span
+                className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+              >
                 {t('form.description', {}, { defaultValue: 'Description' })}
               </span>
               <textarea
@@ -232,13 +269,27 @@ export function VendorProductForm() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors resize-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
+                  cm.resize('none'),
                 )}
               />
             </label>
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'md' }),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                <span className="font-semibold text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t('form.price', {}, { defaultValue: 'Price' })}
                 </span>
                 <input
@@ -251,12 +302,21 @@ export function VendorProductForm() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors tabular-nums',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
+                    cm.tabularNumbers,
                   )}
                 />
               </label>
               <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                <span className="font-semibold text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t('form.category', {}, { defaultValue: 'Category' })}
                 </span>
                 <select
@@ -265,7 +325,13 @@ export function VendorProductForm() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
                   )}
                 >
                   {CATEGORIES.map((c) => (
@@ -285,13 +351,22 @@ export function VendorProductForm() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-3xl border border-outline-variant bg-surface',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
             )}
           >
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('xl'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('vendorProductForm.images.title', {}, { defaultValue: 'Photos' })}
             </h2>
-            <p className={'text-on-surface-variant text-sm'}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
               {t(
                 'vendorProductForm.images.body',
                 {},
@@ -305,24 +380,31 @@ export function VendorProductForm() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
                 cm.sp('p', 12),
-                'rounded-2xl border-2 border-dashed border-outline-variant bg-surface-container-low text-center',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 style={{ fontSize: '40px' }}
                 aria-hidden
               >
                 add_photo_alternate
               </span>
-              <p className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 3), 'text-on-surface')}>
+              <p
+                className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 3), cm.textColor('on-surface'))}
+              >
                 {t(
                   'vendorProductForm.images.cta',
                   {},
                   { defaultValue: 'Drag photos here or browse' },
                 )}
               </p>
-              <p className={'text-on-surface-variant text-sm'}>
+              <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                 {t(
                   'vendorProductForm.images.hint',
                   {},
@@ -336,15 +418,32 @@ export function VendorProductForm() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-3xl border border-outline-variant bg-surface',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
             )}
           >
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('xl'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('vendorProductForm.variants.title', {}, { defaultValue: 'Variants & inventory' })}
             </h2>
             <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className="text-left text-on-surface-variant uppercase tracking-widest text-[10px]">
+                <tr
+                  className={cm.cn(
+                    cm.textAlign('left'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
+                  )}
+                >
                   <th className={cm.cn(cm.sp('py', 2))}>
                     {t('vendorProductForm.variants.colVariant', {}, { defaultValue: 'Variant' })}
                   </th>
@@ -358,7 +457,7 @@ export function VendorProductForm() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {[
                   { name: 'Sienna · regular', price: '$48.00', stock: 24 },
                   { name: 'Bone · regular', price: '$48.00', stock: 12 },
@@ -366,8 +465,8 @@ export function VendorProductForm() {
                 ].map((row) => (
                   <tr key={row.name}>
                     <td className={cm.cn(cm.sp('py', 3), cm.fontWeight('semibold'))}>{row.name}</td>
-                    <td className="tabular-nums">{row.price}</td>
-                    <td className="tabular-nums">{row.stock}</td>
+                    <td className={cm.tabularNumbers}>{row.price}</td>
+                    <td className={cm.tabularNumbers}>{row.stock}</td>
                   </tr>
                 ))}
               </tbody>
@@ -380,19 +479,31 @@ export function VendorProductForm() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'rounded-3xl border border-outline-variant bg-surface',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
             )}
           >
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('xl'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('vendorProductForm.preview.title', {}, { defaultValue: 'Storefront preview' })}
             </h2>
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-2xl border border-outline-variant bg-surface-container-low',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
               )}
             >
-              <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                 {name ||
                   t(
                     'vendorProductForm.preview.namePlaceholder',
@@ -400,7 +511,7 @@ export function VendorProductForm() {
                     { defaultValue: 'Product name' },
                   )}
               </p>
-              <p className={'text-on-surface-variant text-sm'}>
+              <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                 {t(
                   `catalog.category.${category}`,
                   {},
@@ -411,7 +522,8 @@ export function VendorProductForm() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.sp('mt', 2),
-                  'text-on-surface tabular-nums',
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
                 )}
               >
                 {price || '$0.00'}
@@ -422,7 +534,14 @@ export function VendorProductForm() {
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
             {error && (
               <p
-                className={'rounded-2xl bg-error/10 px-4 py-3 text-sm text-error'}
+                className={cm.cn(
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('error', 10),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.textColor('error'),
+                )}
                 data-testid="vendor-product-error"
               >
                 {error}
@@ -437,7 +556,13 @@ export function VendorProductForm() {
                 cm.sp('px', 6),
                 cm.sp('py', 4),
                 cm.roundedFull,
-                'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {submitting
@@ -457,7 +582,11 @@ export function VendorProductForm() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.roundedFull,
-                'border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               {t('common.saveDraft', {}, { defaultValue: 'Save draft' })}

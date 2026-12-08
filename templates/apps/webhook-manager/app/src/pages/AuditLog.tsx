@@ -147,26 +147,47 @@ export function AuditLog() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
       data-mol-id="audit-log-root"
     >
-      <div className={cm.cn('flex items-end justify-between gap-4 flex-wrap mb-6')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('auditLog.eyebrow', {}, { defaultValue: 'audit · signed · immutable' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--mol-color-text)' }}
           >
             {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
           </h1>
           <p
-            className={cm.cn('mt-2 text-sm max-w-xl')}
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('xl'))}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t(
@@ -184,7 +205,18 @@ export function AuditLog() {
           onClick={() => exportJson(filtered)}
           disabled={filtered.length === 0}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           style={{
             border: '1px solid var(--mol-color-border)',
@@ -192,7 +224,7 @@ export function AuditLog() {
           }}
           data-mol-id="audit-log-export"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             file_download
           </span>
           {t('auditLog.export', {}, { defaultValue: 'Export signed JSON' })}
@@ -201,7 +233,7 @@ export function AuditLog() {
 
       {error && (
         <p
-          className={cm.cn('mb-4 text-xs font-mono')}
+          className={cm.cn(cm.sp('mb', 4), cm.textSize('xs'), cm.fontFamily('mono'))}
           style={{ color: 'var(--mol-color-error)' }}
           role="alert"
         >
@@ -209,7 +241,15 @@ export function AuditLog() {
         </p>
       )}
 
-      <div className={cm.cn('grid gap-4 mb-6 grid-cols-1 sm:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.sp('mb', 6),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('auditLog.metric.entries', {}, { defaultValue: 'Entries · 30d' })}
           value={String(last30d.length)}
@@ -241,7 +281,15 @@ export function AuditLog() {
       </div>
 
       <div
-        className={cm.cn('rounded-xl p-3 mb-5 flex items-center gap-1 flex-wrap')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.sp('p', 3),
+          cm.sp('mb', 5),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.flexWrap('wrap'),
+        )}
         style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
         data-mol-id="audit-log-filter-bar"
       >
@@ -253,7 +301,17 @@ export function AuditLog() {
               type="button"
               onClick={() => setFilter(f.key)}
               className={cm.cn(
-                'inline-flex items-center px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active
@@ -273,13 +331,22 @@ export function AuditLog() {
       </div>
 
       <div
-        className={cm.cn('rounded-xl overflow-hidden')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
         style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
         data-mol-id="audit-log-table"
       >
         <div
           className={cm.cn(
-            'grid grid-cols-12 gap-3 px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest',
+            cm.display('grid'),
+            cm.gridColumns(12),
+            cm.gap(3),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-background) 60%, transparent)',
@@ -287,26 +354,46 @@ export function AuditLog() {
             borderBottom: '1px solid var(--mol-color-border)',
           }}
         >
-          <span className={cm.cn('col-span-2')}>
+          <span className={cm.cn(cm.columnSpan(2))}>
             {t('auditLog.columns.when', {}, { defaultValue: 'When' })}
           </span>
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('auditLog.columns.actor', {}, { defaultValue: 'Actor' })}
           </span>
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('auditLog.columns.action', {}, { defaultValue: 'Action' })}
           </span>
-          <span className={cm.cn('col-span-2 hidden md:block')}>
+          <span
+            className={cm.cn(
+              cm.columnSpan(2),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+            )}
+          >
             {t('auditLog.columns.target', {}, { defaultValue: 'Target' })}
           </span>
-          <span className={cm.cn('col-span-2 hidden md:block')}>
+          <span
+            className={cm.cn(
+              cm.columnSpan(2),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+            )}
+          >
             {t('auditLog.columns.signature', {}, { defaultValue: 'IP / source' })}
           </span>
         </div>
         {filtered.length === 0 ? (
-          <div className={cm.cn('px-8 py-12 text-center')} data-mol-id="audit-log-empty">
+          <div
+            className={cm.cn(cm.sp('px', 8), cm.sp('py', 12), cm.textAlign('center'))}
+            data-mol-id="audit-log-empty"
+          >
             <p
-              className={cm.cn('font-mono text-sm font-bold mb-1')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.sp('mb', 1),
+              )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {events.length === 0
@@ -317,7 +404,10 @@ export function AuditLog() {
                     { defaultValue: 'No entries match that filter.' },
                   )}
             </p>
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--mol-color-text-tertiary)' }}
+            >
               {t(
                 'auditLog.emptyHint',
                 {},
@@ -339,7 +429,14 @@ export function AuditLog() {
                 <li
                   key={entry.id}
                   className={cm.cn(
-                    'grid grid-cols-12 gap-3 px-5 py-3 items-center transition-colors hover:bg-surface/5',
+                    cm.display('grid'),
+                    cm.gridColumns(12),
+                    cm.gap(3),
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.alignItems('center'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
                   )}
                   style={{
                     borderBottom:
@@ -348,29 +445,47 @@ export function AuditLog() {
                   data-mol-id={`audit-log-row-${entry.id}`}
                 >
                   <span
-                    className={cm.cn('col-span-2 font-mono text-xs')}
+                    className={cm.cn(cm.columnSpan(2), cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--mol-color-text-secondary)' }}
                   >
                     {new Date(entry.occurred_at).toLocaleString()}
                   </span>
-                  <span className={cm.cn('col-span-3 min-w-0')}>
+                  <span className={cm.cn(cm.columnSpan(3), cm.minW(0))}>
                     <span
-                      className={cm.cn('block text-sm font-bold truncate')}
+                      className={cm.cn(
+                        cm.display('block'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--mol-color-text)' }}
                     >
                       {entry.actor ?? (entry.actor_type === 'system' ? 'system' : 'you')}
                     </span>
                     <span
-                      className={cm.cn('block font-mono text-[11px] truncate')}
+                      className={cm.cn(
+                        cm.display('block'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--mol-color-text-tertiary)' }}
                     >
                       {entry.actor_type}
                     </span>
                   </span>
-                  <span className={cm.cn('col-span-3')}>
+                  <span className={cm.cn(cm.columnSpan(3))}>
                     <span
                       className={cm.cn(
-                        'inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-extrabold tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ backgroundColor: tint.bg, color: tint.fg }}
                     >
@@ -378,14 +493,28 @@ export function AuditLog() {
                     </span>
                   </span>
                   <span
-                    className={cm.cn('col-span-2 font-mono text-xs truncate hidden md:block')}
+                    className={cm.cn(
+                      cm.columnSpan(2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.textTruncate,
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('block'),
+                    )}
                     style={{ color: 'var(--mol-color-text-secondary)' }}
                     title={entry.target ?? ''}
                   >
                     {entry.target ?? '—'}
                   </span>
                   <span
-                    className={cm.cn('col-span-2 font-mono text-[11px] truncate hidden md:block')}
+                    className={cm.cn(
+                      cm.columnSpan(2),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textTruncate,
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('block'),
+                    )}
                     style={{ color: 'var(--mol-color-text-tertiary)' }}
                     title={entry.ip_address ?? ''}
                   >

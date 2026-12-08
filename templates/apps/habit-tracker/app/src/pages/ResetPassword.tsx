@@ -77,15 +77,25 @@ export function ResetPassword() {
                 cm.textPrimary,
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
               {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
             </Link>
-            <p className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
               <button
                 type="button"
                 onClick={openTerms}
-                className={cm.cn(cm.fontWeight('semibold'), cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
               </button>{' '}
@@ -93,7 +103,11 @@ export function ResetPassword() {
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={cm.cn(cm.fontWeight('semibold'), cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </button>
@@ -101,7 +115,7 @@ export function ResetPassword() {
           </>
         }
       >
-        <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+        <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <AuthInput
             type="email"
             value={email}
@@ -163,7 +177,9 @@ export function ResetPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-error-container text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {t('resetPassword.mismatchError', {}, { defaultValue: 'Passwords don’t match.' })}
@@ -175,7 +191,9 @@ export function ResetPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-error-container text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {confirmError.message}
@@ -189,7 +207,14 @@ export function ResetPassword() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'w-full text-on-primary rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.w('full'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
             style={{
               background:

@@ -57,7 +57,14 @@ export function ResetPassword() {
       footerPrompt={
         <span>
           {t('resetPassword.backPrompt', {}, { defaultValue: 'Decided not to reset? ' })}
-          <Link to="/login" className={cm.cn('font-bold text-indigo-700 hover:text-indigo-900')}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('indigo-700'),
+              cm.when({ on: 'hover' }).textColor('indigo-900'),
+            )}
+          >
             {t('resetPassword.backLink', {}, { defaultValue: 'Sign in instead' })}
           </Link>
         </span>
@@ -68,7 +75,10 @@ export function ResetPassword() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -83,7 +93,19 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full rounded-xl border border-outline-variant bg-surface text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('indigo-500'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(4),
+              cm.when({ on: 'focus' }).ringColor('indigo-100'),
+              cm.transition('all'),
             )}
           />
         </label>
@@ -91,7 +113,10 @@ export function ResetPassword() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.resetPassword.resetToken', {}, { defaultValue: 'Reset token' })}
@@ -109,7 +134,19 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full rounded-xl border border-outline-variant bg-surface text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('indigo-500'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(4),
+              cm.when({ on: 'focus' }).ringColor('indigo-100'),
+              cm.transition('all'),
             )}
           />
         </label>
@@ -117,7 +154,10 @@ export function ResetPassword() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('resetPassword.passwordLabel', {}, { defaultValue: 'New password' })}
@@ -136,7 +176,19 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full rounded-xl border border-outline-variant bg-surface text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('indigo-500'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(4),
+              cm.when({ on: 'focus' }).ringColor('indigo-100'),
+              cm.transition('all'),
             )}
           />
         </label>
@@ -145,7 +197,11 @@ export function ResetPassword() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-light text-error border border-red-200',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('red-200'),
             )}
           >
             {confirmError.message}
@@ -160,7 +216,14 @@ export function ResetPassword() {
             cm.textSize('sm'),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'w-full rounded-xl text-white shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:

@@ -52,19 +52,28 @@ function LoginForm() {
             className={cm.cn(
               cm.fontWeight('medium'),
               cm.sp('ml', 1),
-              'block text-[0.6875rem] uppercase tracking-widest text-on-surface mb-1.5',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 1.5),
             )}
             htmlFor="email"
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
           </label>
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.sp('pl', 3),
                 cm.sp('pr', 3),
-                'absolute inset-y-0 left-0 pointer-events-none text-outline',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.pointerEvents('none'),
+                cm.textColor('outline'),
               )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>mail</span>
@@ -77,7 +86,16 @@ function LoginForm() {
                 cm.sp('pr', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-low border-transparent rounded-xl text-on-surface focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest focus:border-transparent transition-all duration-300',
+                cm.bgColor('surface-container-low'),
+                cm.borderColor('transparent'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).borderColor('transparent'),
+                cm.transition('all'),
+                cm.duration(300),
               )}
               id="email"
               name="email"
@@ -94,19 +112,28 @@ function LoginForm() {
             className={cm.cn(
               cm.fontWeight('medium'),
               cm.sp('ml', 1),
-              'block text-[0.6875rem] uppercase tracking-widest text-on-surface mb-1.5',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 1.5),
             )}
             htmlFor="password"
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
           </label>
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.sp('pl', 3),
                 cm.sp('pr', 3),
-                'absolute inset-y-0 left-0 pointer-events-none text-outline',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.pointerEvents('none'),
+                cm.textColor('outline'),
               )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>lock</span>
@@ -119,7 +146,16 @@ function LoginForm() {
                 cm.sp('pr', 10),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-low border-transparent rounded-xl text-on-surface focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest focus:border-transparent transition-all duration-300',
+                cm.bgColor('surface-container-low'),
+                cm.borderColor('transparent'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).borderColor('transparent'),
+                cm.transition('all'),
+                cm.duration(300),
               )}
               id="password"
               name="password"
@@ -135,7 +171,12 @@ function LoginForm() {
                 cm.flex({ align: 'center' }),
                 cm.sp('pl', 3),
                 cm.sp('pr', 3),
-                'absolute inset-y-0 right-0 text-outline hover:text-on-surface transition-colors',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('right', 0),
+                cm.textColor('outline'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
               type="button"
               onClick={() => setShowPassword((s) => !s)}
@@ -160,7 +201,11 @@ function LoginForm() {
             className={cm.cn(
               cm.w(4),
               cm.h(4),
-              'text-primary bg-surface-container-low border-transparent rounded focus:ring-primary/30',
+              cm.textColor('primary'),
+              cm.bgColor('surface-container-low'),
+              cm.borderColor('transparent'),
+              cm.cornerRadius('default'),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
             id="remember-me"
             name="remember-me"
@@ -169,7 +214,12 @@ function LoginForm() {
             onChange={(e) => setRememberMe(e.target.checked)}
           />
           <label
-            className={cm.cn(cm.sp('ml', 2), cm.textSize('sm'), 'block text-on-surface-variant')}
+            className={cm.cn(
+              cm.sp('ml', 2),
+              cm.textSize('sm'),
+              cm.display('block'),
+              cm.textColor('on-surface-variant'),
+            )}
             htmlFor="remember-me"
           >
             {t('auth.login.rememberMe', {}, { defaultValue: 'Remember me' })}
@@ -178,7 +228,12 @@ function LoginForm() {
         <div className={cm.textSize('sm')}>
           <Link
             data-mol-id="login-forgot-link"
-            className="font-medium text-primary hover:text-primary-container transition-colors"
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
+            )}
             to="/forgot-password"
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -189,7 +244,7 @@ function LoginForm() {
         <p
           data-mol-id="login-error"
           role="alert"
-          className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
@@ -203,7 +258,25 @@ function LoginForm() {
             cm.sp('px', 4),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'py-3.5 border border-transparent rounded-xl text-on-primary bg-gradient-to-br from-primary to-primary-container hover:scale-[1.02] transition-transform duration-300 ease-out shadow-[0_8px_16px_-4px_rgba(37,99,235,0.2)]',
+            cm.sp('py', 3.5),
+            cm.borderWidth(),
+            cm.borderColor('transparent'),
+            cm.cornerRadius('xl'),
+            cm.textColor('on-primary'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.transition('transform'),
+            cm.duration(300),
+            cm.ease('out'),
+            cm.shadow({
+              x: 0,
+              y: 8,
+              blur: 16,
+              spread: -4,
+              color: { rgb: [37, 99, 235], alpha: 0.2 },
+            }),
           )}
           type="submit"
           disabled={loading}

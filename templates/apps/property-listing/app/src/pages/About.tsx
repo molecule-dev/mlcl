@@ -52,7 +52,10 @@ export function About() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mt', 8))}>
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
         </h2>
-        <ul data-mol-id="about-features" className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+        <ul
+          data-mol-id="about-features"
+          className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}
+        >
           <li>
             {t(
               'about.featureSearch',

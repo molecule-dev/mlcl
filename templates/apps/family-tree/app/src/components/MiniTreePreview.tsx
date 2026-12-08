@@ -14,7 +14,7 @@ export function MiniTreePreview() {
 
   const name = (key: string, def: string): string => t(`miniTree.${key}`, {}, { defaultValue: def })
 
-  const icon = (glyph: string, fill?: boolean, size = 'text-[13px]') => (
+  const icon = (glyph: string, fill?: boolean, size = cm.textSize({ px: 13 })) => (
     <span
       className={cm.cn('material-symbols-outlined', size)}
       style={fill ? { fontVariationSettings: "'FILL' 1" } : undefined}
@@ -37,12 +37,17 @@ export function MiniTreePreview() {
     <div
       className={cm.cn(
         cm.sp('p', 3),
-        'rounded-lg shadow-sm flex items-start gap-3 text-left',
+        cm.cornerRadius('lg'),
+        cm.shadow('sm'),
+        cm.display('flex'),
+        cm.alignItems('start'),
+        cm.gap(3),
+        cm.textAlign('left'),
         opts.accent === 'focus'
-          ? 'rounded-xl border-2 bg-surface'
+          ? cm.cn(cm.cornerRadius('xl'), cm.borderWidth(2), cm.bgColor('surface'))
           : opts.accent === 'audio'
-            ? 'border-2 bg-surface-container-lowest'
-            : 'border bg-surface-container-lowest',
+            ? cm.cn(cm.borderWidth(2), cm.bgColor('surface-container-lowest'))
+            : cm.cn(cm.borderWidth(), cm.bgColor('surface-container-lowest')),
       )}
       style={{
         width: 200,
@@ -56,7 +61,14 @@ export function MiniTreePreview() {
     >
       <span
         className={cm.cn(
-          'w-9 h-9 rounded-full shrink-0 flex items-center justify-center font-semibold',
+          cm.w(9),
+          cm.h(9),
+          cm.cornerRadius('full'),
+          cm.flexShrink(0),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.fontWeight('semibold'),
         )}
         style={{
           ...opts.avatarStyle,
@@ -66,13 +78,14 @@ export function MiniTreePreview() {
       >
         {opts.initials}
       </span>
-      <span className="flex-1 min-w-0">
+      <span className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <span className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'xs' }))}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'leading-tight truncate',
+              cm.lineHeight('tight'),
+              cm.textTruncate,
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -83,7 +96,10 @@ export function MiniTreePreview() {
               className={cm.cn(
                 cm.sp('px', 1.5),
                 cm.sp('py', 0.5),
-                'rounded text-[10px] font-semibold shrink-0',
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('semibold'),
+                cm.flexShrink(0),
               )}
               style={{
                 backgroundColor: 'var(--color-forest)',
@@ -95,7 +111,13 @@ export function MiniTreePreview() {
           ) : null}
         </span>
         <span
-          className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant mt-0.5 tabular-nums')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.display('block'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mt', 0.5),
+            cm.tabularNumbers,
+          )}
         >
           {opts.years}
         </span>
@@ -103,7 +125,9 @@ export function MiniTreePreview() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[10px] mt-1 font-medium',
+              cm.textSize({ px: 10 }),
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
             )}
             style={{ color: 'var(--color-forest-hover)' }}
           >
@@ -117,27 +141,37 @@ export function MiniTreePreview() {
 
   /** Vertical lineage spine between generations. */
   const spine = (
-    <div className={cm.cn(cm.flex({ justify: 'center' }), 'h-8')} aria-hidden="true">
-      <div className="w-[1.5px] h-full" style={{ backgroundColor: 'var(--color-forest-hover)' }} />
+    <div className={cm.cn(cm.flex({ justify: 'center' }), cm.h(8))} aria-hidden="true">
+      <div
+        className={cm.cn(cm.w({ px: 1.5 }), cm.h('full'))}
+        style={{ backgroundColor: 'var(--color-forest-hover)' }}
+      />
     </div>
   )
 
   return (
     <div
-      className={cm.cn('mol-linen-card rounded-xl relative overflow-hidden', cm.sp('p', 5))}
+      className={cm.cn(
+        'mol-linen-card',
+        cm.cornerRadius('xl'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.sp('p', 5),
+      )}
       data-mol-id="landing-tree-preview"
     >
       {/* Canvas topbar: pedigree meta + view options */}
       <div
         className={cm.cn(
           cm.flex({ wrap: 'wrap', align: 'center', justify: 'between', gap: 'md' }),
-          'border-b pb-4',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.sp('pb', 4),
         )}
         style={{ borderColor: 'var(--color-linen-border)' }}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
-            className="material-symbols-outlined text-[26px]"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 26 }))}
             style={{ color: 'var(--color-forest-hover)' }}
             aria-hidden="true"
           >
@@ -145,7 +179,11 @@ export function MiniTreePreview() {
           </span>
           <div>
             <p
-              className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'leading-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('semibold'),
+                cm.lineHeight('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {name('title', 'The Vance-Lin Family Tapestry')}
@@ -154,7 +192,8 @@ export function MiniTreePreview() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant mt-0.5',
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 0.5),
               )}
             >
               <span
@@ -162,7 +201,8 @@ export function MiniTreePreview() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 2),
                   cm.sp('py', 0.5),
-                  'rounded font-medium',
+                  cm.cornerRadius('default'),
+                  cm.fontWeight('medium'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-vault-chip)',
@@ -183,7 +223,8 @@ export function MiniTreePreview() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
-            'rounded-lg border',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
           )}
           style={{
             backgroundColor: 'var(--mol-color-background-secondary)',
@@ -201,8 +242,8 @@ export function MiniTreePreview() {
                 cm.sp('px', 2.5),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded',
-                g.active ? cm.fontWeight('semibold') : 'text-on-surface-variant',
+                cm.cornerRadius('default'),
+                g.active ? cm.fontWeight('semibold') : cm.textColor('on-surface-variant'),
               )}
               style={
                 g.active
@@ -218,7 +259,7 @@ export function MiniTreePreview() {
             </span>
           ))}
           <span
-            className="h-4 w-px mx-1"
+            className={cm.cn(cm.h(4), cm.w('px'), cm.sp('mx', 1))}
             style={{ backgroundColor: 'var(--color-linen-border)' }}
           />
           <span
@@ -227,7 +268,7 @@ export function MiniTreePreview() {
               cm.sp('px', 2.5),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded',
+              cm.cornerRadius('default'),
             )}
             style={{ color: 'var(--color-forest-hover)' }}
           >
@@ -239,12 +280,21 @@ export function MiniTreePreview() {
 
       {/* Tree canvas — three generations */}
       <div
-        className={cm.cn(cm.sp('py', 8), cm.sp('px', 2), 'flex flex-col items-center')}
+        className={cm.cn(
+          cm.sp('py', 8),
+          cm.sp('px', 2),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+        )}
         aria-hidden="true"
       >
         {/* Generation I: grandparents */}
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'md' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           {person({
             initials: 'AV',
@@ -257,7 +307,7 @@ export function MiniTreePreview() {
             note: name('grandfatherRecords', '4 Records'),
           })}
           <span
-            className="w-8 h-[1.5px]"
+            className={cm.cn(cm.w(8), cm.h({ px: 1.5 }))}
             style={{ backgroundColor: 'var(--color-linen-border)' }}
           />
           {person({
@@ -275,7 +325,10 @@ export function MiniTreePreview() {
         {spine}
         {/* Generation II: parents */}
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'lg' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'lg' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           {person({
             initials: 'TV',
@@ -302,7 +355,10 @@ export function MiniTreePreview() {
         {spine}
         {/* Generation III: focus member + spouse */}
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'md' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           {person({
             initials: 'JV',
@@ -336,7 +392,8 @@ export function MiniTreePreview() {
             cm.sp('py', 2),
             cm.sp('mt', 4),
             cm.textSize('xs'),
-            'rounded-lg border',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
           )}
           style={{
             backgroundColor: 'var(--mol-color-background-secondary)',
@@ -344,7 +401,7 @@ export function MiniTreePreview() {
           }}
         >
           <span style={{ color: 'var(--color-forest-hover)' }}>
-            {icon('family_restroom', false, 'text-[16px]')}
+            {icon('family_restroom', false, cm.textSize({ px: 16 }))}
           </span>
           <span>{name('children', 'Children: Leo (2018), Nora (2021)')}</span>
         </div>
@@ -355,7 +412,8 @@ export function MiniTreePreview() {
         className={cm.cn(
           cm.flex({ wrap: 'wrap', align: 'center', justify: 'between', gap: 'md' }),
           cm.sp('p', 3),
-          'rounded-lg border',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
         )}
         style={{
           backgroundColor: 'var(--mol-color-background-tertiary)',
@@ -364,20 +422,40 @@ export function MiniTreePreview() {
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
-            className={cm.cn('w-9 h-9 rounded-full flex items-center justify-center shrink-0')}
+            className={cm.cn(
+              cm.w(9),
+              cm.h(9),
+              cm.cornerRadius('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.flexShrink(0),
+            )}
             style={{
               backgroundColor: 'var(--color-forest)',
               color: 'var(--mol-color-text-inverse)',
             }}
             aria-hidden="true"
           >
-            {icon('play_arrow', true, 'text-[20px]')}
+            {icon('play_arrow', true, cm.textSize({ px: 20 }))}
           </span>
           <div>
-            <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'leading-tight')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.lineHeight('tight'),
+              )}
+            >
               {name('playerTitle', "Eleanor's 1942 wedding recording • 02:45")}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-0.5')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 0.5),
+              )}
+            >
               {name(
                 'playerSub',
                 'Preserved in 24-bit studio FLAC lossless master with family transcription',
@@ -386,7 +464,7 @@ export function MiniTreePreview() {
           </div>
         </div>
         {/* Mini waveform */}
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'h-6')} aria-hidden="true">
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.h(6))} aria-hidden="true">
           {[
             { h: 12, played: true },
             { h: 20, played: true },
@@ -401,7 +479,7 @@ export function MiniTreePreview() {
           ].map((b, i) => (
             <span
               key={i}
-              className="w-1 rounded-full"
+              className={cm.cn(cm.w(1), cm.cornerRadius('full'))}
               style={{
                 height: b.h,
                 backgroundColor: b.played
@@ -410,7 +488,14 @@ export function MiniTreePreview() {
               }}
             />
           ))}
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant ml-2 tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('ml', 2),
+              cm.tabularNumbers,
+            )}
+          >
             {name('playerTime', '01:14 / 02:45')}
           </span>
         </div>

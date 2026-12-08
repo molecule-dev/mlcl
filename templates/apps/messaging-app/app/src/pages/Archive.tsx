@@ -46,22 +46,32 @@ export function Archive() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('archive.eyebrow', {}, { defaultValue: 'Archived' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('common.archive', {}, { defaultValue: 'Archive' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'archive.subheading',
             { count: convos.length },
@@ -71,17 +81,24 @@ export function Archive() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : convos.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('archive.empty', {}, { defaultValue: 'No archived conversations.' })}
         </p>
       ) : (
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {convos.map((c) => (
             <li key={c.id}>
               <Link
@@ -90,7 +107,7 @@ export function Archive() {
                   cm.card(),
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container',
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <div
@@ -98,7 +115,9 @@ export function Archive() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(11),
                     cm.w(11),
-                    'rounded-full text-white shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.flexShrink(0),
                     cm.fontWeight('semibold'),
                   )}
                   style={{ backgroundColor: AVATAR_BG[c.avatar_index % AVATAR_BG.length] }}
@@ -111,22 +130,30 @@ export function Archive() {
                     c.initials
                   )}
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}
+                  >
                     {c.name}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
-                      'truncate',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
                       cm.sp('mt', 1),
                     )}
                   >
                     {c.last_message}
                   </p>
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                  )}
+                >
                   {t(
                     'archive.archivedOn',
                     { date: new Date(c.archived_at).toLocaleDateString() },

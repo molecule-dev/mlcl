@@ -49,18 +49,32 @@ export function StatCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.stack(3),
-        'relative bg-surface rounded-xl border border-outline-variant/40 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.position('relative'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accentColor }}
     >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
-        <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-black tracking-widest')}>
+        <p
+          className={cm.cn(
+            cm.accentCardLabel({ tone: 'custom' }),
+            cm.fontWeight('black'),
+            cm.letterSpacing('widest'),
+          )}
+        >
           {label}
         </p>
         {icon ? (
           <span
-            className={cm.cn('material-symbols-outlined text-base')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             style={{ color: accentColor }}
             aria-hidden="true"
           >
@@ -68,19 +82,30 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums text-on-surface')}>
+      <p
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
+        )}
+      >
         {value}
       </p>
       {trend ? (
         <div className={cm.flex({ align: 'center', gap: 'xs' })}>
           <span
-            className={cm.cn('material-symbols-outlined text-base')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             style={{ color: trendColor }}
             aria-hidden="true"
           >
             {trendIcon}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'font-semibold')} style={{ color: trendColor }}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}
+            style={{ color: trendColor }}
+          >
             {trendLabel ?? t('statCard.flat', {}, { defaultValue: 'No change' })}
           </span>
         </div>

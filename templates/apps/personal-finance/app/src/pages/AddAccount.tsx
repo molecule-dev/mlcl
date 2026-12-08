@@ -73,22 +73,27 @@ function AddAccount() {
     <div
       data-mol-id="add-account"
       className={cm.cn(
-        'bg-background text-on-surface font-body selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
     >
       <FinanceShell>
-        <div className={cm.cn('bg-surface-container')}>
+        <div className={cm.cn(cm.bgColor('surface-container'))}>
           <header className={cm.cn(cm.sp('px', 12), cm.sp('py', 8))}>
             <h1
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('3xl'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('addAccount.title', {}, { defaultValue: 'Add a new account' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'addAccount.subtitle',
                 {},
@@ -104,10 +109,18 @@ function AddAccount() {
               data-mol-id="add-account-form"
               className={cm.cn(
                 cm.w('full'),
-                'max-w-2xl',
+                cm.maxW('2xl'),
                 cm.sp('p', 10),
                 cm.stack(6),
-                'bg-surface-container-lowest rounded-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.04)]',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('3xl'),
+                cm.shadow({
+                  x: 0,
+                  y: 32,
+                  blur: 64,
+                  spread: -16,
+                  color: { rgb: [0, 0, 0], alpha: 0.04 },
+                }),
               )}
             >
               {error && (
@@ -123,7 +136,8 @@ function AddAccount() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('addAccount.nameLabel', {}, { defaultValue: 'Account name' })}
@@ -137,7 +151,9 @@ function AddAccount() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.w('full'),
-                    'bg-surface-container-low rounded-lg text-on-surface',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-surface'),
                   )}
                   placeholder={t(
                     'addAccount.namePlaceholder',
@@ -153,7 +169,8 @@ function AddAccount() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('addAccount.typeLabel', {}, { defaultValue: 'Account type' })}
@@ -170,7 +187,8 @@ function AddAccount() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.w('full'),
-                    'bg-surface-container-low rounded-lg',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('lg'),
                   )}
                 >
                   {ACCOUNT_TYPES.map((opt) => (
@@ -187,7 +205,8 @@ function AddAccount() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t(
@@ -201,7 +220,11 @@ function AddAccount() {
                     type="text"
                     value={institution}
                     onChange={(e) => setInstitution(e.target.value)}
-                    className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                    )}
                     placeholder="Bank of Anywhere"
                   />
                 </label>
@@ -210,7 +233,8 @@ function AddAccount() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t(
@@ -224,7 +248,11 @@ function AddAccount() {
                     type="text"
                     value={accountNumber}
                     onChange={(e) => setAccountNumber(e.target.value)}
-                    className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                    )}
                     placeholder="****1234"
                   />
                 </label>
@@ -236,7 +264,8 @@ function AddAccount() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('addAccount.currencyLabel', {}, { defaultValue: 'Currency' })}
@@ -249,7 +278,9 @@ function AddAccount() {
                     maxLength={4}
                     className={cm.cn(
                       cm.sp('p', 4),
-                      'bg-surface-container-low rounded-lg uppercase',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                      cm.textTransform('uppercase'),
                     )}
                   />
                 </label>
@@ -258,7 +289,8 @@ function AddAccount() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('addAccount.initialBalanceLabel', {}, { defaultValue: 'Initial balance' })}
@@ -269,7 +301,11 @@ function AddAccount() {
                     step="0.01"
                     value={initialBalance}
                     onChange={(e) => setInitialBalance(e.target.value)}
-                    className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                    )}
                   />
                 </label>
               </div>
@@ -294,7 +330,10 @@ function AddAccount() {
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
                     cm.cursorPointer,
-                    'bg-primary text-on-primary rounded-xl disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {submitting

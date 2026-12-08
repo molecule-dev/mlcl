@@ -62,7 +62,16 @@ export function StatusPill({ status, label }: StatusPillProps) {
       className={cm.cn(
         cm.sp('px', 2),
         cm.sp('py', 1),
-        'inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-widest rounded-full border',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.textSize({ px: 10 }),
+        cm.fontFamily('mono'),
+        cm.fontWeight('bold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
+        cm.borderWidth(),
       )}
       style={{
         backgroundColor: cfg.bg,
@@ -76,7 +85,7 @@ export function StatusPill({ status, label }: StatusPillProps) {
       {cfg.pulse ? (
         <span
           aria-hidden
-          className={cm.cn('animate-pulse w-1.5 h-1.5 rounded-full')}
+          className={cm.cn(cm.animation('pulse'), cm.w(1.5), cm.h(1.5), cm.cornerRadius('full'))}
           style={{ backgroundColor: cfg.text }}
         />
       ) : null}

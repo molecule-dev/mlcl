@@ -229,14 +229,14 @@ export function Pricing() {
         data-mol-id="pricing-straightforward"
         className={cm.cn(cm.stack(3), cm.sp('mt', 12))}
       >
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
           {t(
             'pricing.straightforward',
             {},
             { defaultValue: 'Straightforward pricing. Pay for itself on your first call.' },
           )}
         </h2>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'pricing.straightforwardBody',
             {},
@@ -250,10 +250,12 @@ export function Pricing() {
 
       <section data-mol-id="pricing-calculator" className={cm.cn(cm.stack(5), cm.sp('mt', 12))}>
         <div className={cm.stack(2)}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t('pricing.calculator.heading', {}, { defaultValue: 'Fleet Sizing Calculator' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'pricing.calculator.blurb',
               {},
@@ -277,7 +279,7 @@ export function Pricing() {
             </label>
             <output
               htmlFor="fleet-size-range"
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-mono')}
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('mono'))}
             >
               {t(
                 'pricing.calculator.trucksValue',
@@ -294,15 +296,15 @@ export function Pricing() {
             step={1}
             value={trucks}
             onChange={(e) => setTrucks(Number(e.target.value))}
-            className={cm.cn('w-full accent-primary')}
+            className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
           />
           <div
             className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}
           >
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('pricing.calculator.range', {}, { defaultValue: 'Range: 1 to 30 trucks' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('pricing.calculator.tierMatch', {}, { defaultValue: 'Tier match' })}:{' '}
               <strong className={cm.fontWeight('semibold')}>{matched.name}</strong>
             </p>
@@ -313,7 +315,10 @@ export function Pricing() {
               cm.sp('px', 4),
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-mono bg-primary-container text-on-primary-container rounded-md',
+              cm.fontFamily('mono'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.cornerRadius('md'),
             )}
           >
             {t(
@@ -332,10 +337,10 @@ export function Pricing() {
       </section>
 
       <section data-mol-id="pricing-bloatware" className={cm.cn(cm.stack(4), cm.sp('mt', 12))}>
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
           {t('pricing.bloatware.heading', {}, { defaultValue: 'The True Cost of Bloatware' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'pricing.bloatware.blurb',
             {},
@@ -345,9 +350,9 @@ export function Pricing() {
             },
           )}
         </p>
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
-            <caption className="sr-only">
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
+            <caption className={cm.srOnly}>
               {t(
                 'pricing.bloatware.caption',
                 {},
@@ -355,14 +360,21 @@ export function Pricing() {
               )}
             </caption>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <th
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('pricing.bloatware.col.feature', {}, { defaultValue: 'Feature / Terms' })}
@@ -375,14 +387,27 @@ export function Pricing() {
             </thead>
             <tbody>
               {BLOATWARE_ROWS.map((row) => (
-                <tr key={row.feature} className={'border-b border-outline-variant last:border-b-0'}>
+                <tr
+                  key={row.feature}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
+                  )}
+                >
                   <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('medium'))}>
                     {row.feature}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-success')}>
+                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.textColor('success'))}>
                     {row.toolbelt}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {row.legacy}
                   </td>
                 </tr>
@@ -393,14 +418,14 @@ export function Pricing() {
       </section>
 
       <section data-mol-id="pricing-payments" className={cm.cn(cm.stack(4), cm.sp('mt', 12))}>
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
           {t(
             'pricing.payments.heading',
             {},
             { defaultValue: 'How payments work: We don’t skim your hard-earned margins.' },
           )}
         </h2>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'pricing.payments.body',
             {},
@@ -413,21 +438,25 @@ export function Pricing() {
         <div className={cm.grid({ cols: 3, gap: 'md' })}>
           {PAYMENT_TILES.map((tile) => (
             <div key={tile.label} className={cm.cn(cm.card(), cm.sp('p', 5), cm.stack(2))}>
-              <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-mono')}>
+              <p
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('mono'))}
+              >
                 {tile.stat}
               </p>
               <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{tile.label}</p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{tile.body}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                {tile.body}
+              </p>
             </div>
           ))}
         </div>
       </section>
 
       <section data-mol-id="pricing-faq" className={cm.cn(cm.stack(4), cm.sp('mt', 12))}>
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
           {t('pricing.faq.heading', {}, { defaultValue: 'Frequently Asked Questions' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'pricing.faq.blurb',
             {},
@@ -442,19 +471,29 @@ export function Pricing() {
                 cm.card(),
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'group open:border-primary',
+                'group',
+                cm.when({ on: 'open' }).borderColor('primary'),
               )}
             >
               <summary
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'cursor-pointer py-1 list-none [&::-webkit-details-marker]:hidden',
+                  cm.cursor('pointer'),
+                  cm.sp('py', 1),
+                  cm.listStyle('none'),
+                  cm.appStyle('hide-details-marker'),
                 )}
               >
                 {item.q}
               </summary>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('pt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('pt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {item.a}
               </p>
             </details>
@@ -468,17 +507,20 @@ export function Pricing() {
           cm.stack(3),
           cm.sp('mt', 12),
           cm.sp('p', 8),
-          'bg-primary-container text-on-primary-container rounded-lg text-center',
+          cm.bgColor('primary-container'),
+          cm.textColor('on-primary-container'),
+          cm.cornerRadius('lg'),
+          cm.textAlign('center'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
           {t(
             'pricing.cta.heading',
             {},
             { defaultValue: 'Get your crew on the same page by Monday morning.' },
           )}
         </h2>
-        <p className={cm.cn(cm.prose, 'mx-auto max-w-2xl')}>
+        <p className={cm.cn(cm.prose, cm.sp('mx', 'auto'), cm.maxW('2xl'))}>
           {t(
             'pricing.cta.body',
             {},
@@ -497,11 +539,18 @@ export function Pricing() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             <span
-              className="material-symbols-outlined text-base align-middle mr-1"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               bolt
@@ -524,7 +573,7 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
         cm.card(),
         cm.sp('p', 6),
         cm.stack(3),
-        tier.highlight ? 'border-primary border-2' : '',
+        tier.highlight ? cm.cn(cm.borderColor('primary'), cm.borderWidth(2)) : '',
       )}
     >
       <div className={cm.stack(1)}>
@@ -533,7 +582,9 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t(
@@ -543,20 +594,20 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
             )}
           </p>
         ) : null}
-        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
           {tier.name}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{tier.blurb}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{tier.blurb}</p>
       </div>
       <p>
-        <span className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'font-mono')}>
+        <span className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.fontFamily('mono'))}>
           ${tier.price}
         </span>{' '}
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('pricing.calculator.perMonth', {}, { defaultValue: '/ month' })}
         </span>
       </p>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'pricing.calculator.includes',
           { count: tier.includedTrucks, extra: tier.extraTruck },
@@ -570,20 +621,31 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'h-5 w-5 shrink-0 bg-success-container text-on-success-container mt-0.5',
+                cm.h(5),
+                cm.w(5),
+                cm.flexShrink(0),
+                cm.bgColor('success-container'),
+                cm.textColor('on-success-container'),
+                cm.sp('mt', 0.5),
               )}
             >
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 check_circle
               </span>
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(f.key, {}, { defaultValue: f.def })}
             </span>
           </li>
         ))}
       </ul>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('mono'),
+        )}
+      >
         {t(
           'pricing.calculator.estimateForTier',
           { amount: tierCost(tier, trucks).toLocaleString('en-US') },
@@ -598,10 +660,15 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'rounded-md text-center',
+          cm.cornerRadius('md'),
+          cm.textAlign('center'),
           tier.highlight
-            ? 'bg-primary text-on-primary'
-            : 'border border-outline-variant hover:bg-surface-container',
+            ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+            : cm.cn(
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              ),
         )}
       >
         {tier.cta}
@@ -619,7 +686,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

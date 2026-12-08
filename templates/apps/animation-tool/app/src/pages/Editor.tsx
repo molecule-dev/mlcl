@@ -289,21 +289,36 @@ export function Editor() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-md bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+            cm.cornerRadius('md'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--anim-primary' }),
+            cm.gradientTo({ var: '--anim-secondary' }),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontFamily('mono'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>ios_share</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>ios_share</span>
           <span>{t('common.export', {}, { defaultValue: 'Export' })}</span>
         </Link>
       }
       fullBleed
     >
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'h-full min-h-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.h('full'), cm.minH(0))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('px', 3),
-            'md:px-4 min-h-12 py-1 flex-wrap border-b border-[var(--anim-border)] bg-[var(--anim-surface)]/60',
+            cm.when({ from: 'md' }).sp('px', 4),
+            cm.minH(12),
+            cm.sp('py', 1),
+            cm.flexWrap('wrap'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor({ var: '--anim-border' }),
+            cm.bgColor({ var: '--anim-surface' }, 60),
           )}
         >
           {(
@@ -323,27 +338,50 @@ export function Editor() {
                 cm.w(10),
                 cm.h(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-md transition-colors',
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
                 tool === toolItem.id
-                  ? 'bg-[color-mix(in_srgb,var(--anim-primary)_15%,transparent)] text-[var(--anim-primary)] border border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)]'
-                  : 'text-[var(--anim-text-secondary)] hover:bg-[var(--anim-surface-elevated)]',
+                  ? cm.cn(
+                      cm.bgColor({ var: '--anim-primary' }, 15),
+                      cm.textColor({ var: '--anim-primary' }),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--anim-primary' }, undefined, 40),
+                    )
+                  : cm.cn(
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.when({ on: 'hover' }).bgColor({ var: '--anim-surface-elevated' }),
+                    ),
               )}
               aria-label={t(`editor.tool.${toolItem.id}`, {}, { defaultValue: toolItem.id })}
               aria-pressed={tool === toolItem.id}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                 {toolItem.icon}
               </span>
             </button>
           ))}
-          <div className={cm.cn('h-6 w-px bg-[var(--anim-border)] mx-2 hidden sm:block')} />
+          <div
+            className={cm.cn(
+              cm.h(6),
+              cm.w('px'),
+              cm.bgColor({ var: '--anim-border' }),
+              cm.sp('mx', 2),
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+            )}
+          />
           <StatusPill
             status="rendering"
             label={t('editor.autoSave', {}, { defaultValue: 'Auto-saving' })}
           />
           <span
             className={cm.cn(
-              'font-mono text-[11px] uppercase tracking-widest text-[var(--anim-text-muted)] ml-auto',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--anim-text-muted' }),
+              cm.sp('ml', 'auto'),
             )}
           >
             {t(
@@ -357,20 +395,34 @@ export function Editor() {
         <div
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'lg:flex-row flex-1 min-h-0 lg:overflow-hidden',
+            cm.when({ from: 'lg' }).flexDirection('row'),
+            cm.flexFactor(1),
+            cm.minH(0),
+            cm.when({ from: 'lg' }).overflow('hidden'),
           )}
         >
           <aside
             className={cm.cn(
               cm.sp('p', 4),
               cm.stack(4),
-              'w-full lg:w-[260px] lg:shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--anim-border)] bg-[var(--anim-surface)]/60 lg:overflow-y-auto',
+              cm.w('full'),
+              cm.when({ from: 'lg' }).w({ px: 260 }),
+              cm.when({ from: 'lg' }).flexShrink(0),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.when({ from: 'lg' }).borderWidth(0, 'bottom'),
+              cm.when({ from: 'lg' }).borderWidth(undefined, 'right'),
+              cm.borderColor({ var: '--anim-border' }),
+              cm.bgColor({ var: '--anim-surface' }, 60),
+              cm.when({ from: 'lg' }).overflow('auto', 'y'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-mono uppercase tracking-widest text-[var(--anim-text-secondary)]',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--anim-text-secondary' }),
               )}
             >
               {t('editor.layers', {}, { defaultValue: 'Layers' })}
@@ -379,7 +431,10 @@ export function Editor() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+                  cm.textColor({ var: '--anim-text-secondary' }),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('editor.layersLoading', {}, { defaultValue: 'Loading layers…' })}
@@ -387,12 +442,18 @@ export function Editor() {
             ) : layersError ? (
               <p
                 role="alert"
-                className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor({ var: '--anim-danger' }),
+                  cm.fontFamily('mono'),
+                )}
               >
                 {layersError}
               </p>
             ) : layers.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}
+              >
                 {t('editor.noLayers', {}, { defaultValue: 'No layers yet — add the first.' })}
               </p>
             ) : (
@@ -419,39 +480,56 @@ export function Editor() {
                       cm.flex({ align: 'center', gap: 2 }),
                       cm.sp('px', 2),
                       cm.sp('py', 2),
-                      'rounded-md hover:bg-[var(--anim-surface-elevated)] transition-colors cursor-pointer',
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'hover' }).bgColor({ var: '--anim-surface-elevated' }),
+                      cm.transition('colors'),
+                      cm.cursor('pointer'),
                       selectedLayerId === layer.id &&
-                        'bg-[color-mix(in_srgb,var(--anim-primary)_10%,transparent)] border-l-2 border-[var(--anim-primary)]',
+                        cm.cn(
+                          cm.bgColor({ var: '--anim-primary' }, 10),
+                          cm.borderWidth(2, 'left'),
+                          cm.borderColor({ var: '--anim-primary' }),
+                        ),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-[14px]',
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 14 }),
                         !layer.hidden
-                          ? 'text-[var(--anim-primary)]'
-                          : 'text-[var(--anim-text-muted)]',
+                          ? cm.textColor({ var: '--anim-primary' })
+                          : cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {!layer.hidden ? 'visibility' : 'visibility_off'}
                     </span>
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-[14px]',
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 14 }),
                         layer.locked
-                          ? 'text-[var(--anim-accent)]'
-                          : 'text-[var(--anim-text-muted)]',
+                          ? cm.textColor({ var: '--anim-accent' })
+                          : cm.textColor({ var: '--anim-text-muted' }),
                       )}
                     >
                       {layer.locked ? 'lock' : 'lock_open'}
                     </span>
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-[14px] text-[var(--anim-text-secondary)]',
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 14 }),
+                        cm.textColor({ var: '--anim-text-secondary' }),
                       )}
                     >
                       {LAYER_ICON_BY_TYPE[layer.type] ?? 'layers'}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text)] truncate')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor({ var: '--anim-text' }),
+                        cm.textTruncate,
+                      )}
+                    >
                       {layer.name}
                     </span>
                   </li>
@@ -469,10 +547,18 @@ export function Editor() {
                 cm.flex({ align: 'center', justify: 'center', gap: 1 }),
                 cm.sp('py', 2),
                 cm.textSize('xs'),
-                'rounded-md border border-dashed border-[var(--anim-border)] text-[var(--anim-text-secondary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] hover:text-[var(--anim-primary)] transition-colors disabled:opacity-50',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor({ var: '--anim-border' }),
+                cm.textColor({ var: '--anim-text-secondary' }),
+                cm.when({ on: 'hover' }).borderColor({ var: '--anim-primary' }, undefined, 40),
+                cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')}>add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>add</span>
               {adding
                 ? t('common.addingEllipsis', {}, { defaultValue: 'Adding…' })
                 : t('editor.addLayer', {}, { defaultValue: 'Add layer' })}
@@ -482,28 +568,66 @@ export function Editor() {
           <section
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'flex-1 bg-[var(--anim-background)] min-w-0 min-h-[340px] lg:min-h-0 lg:overflow-hidden',
+              cm.flexFactor(1),
+              cm.bgColor({ var: '--anim-background' }),
+              cm.minW(0),
+              cm.minH({ px: 340 }),
+              cm.when({ from: 'lg' }).minH(0),
+              cm.when({ from: 'lg' }).overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn('flex-1 relative overflow-hidden min-h-[220px]')}
+              className={cm.cn(
+                cm.flexFactor(1),
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.minH({ px: 220 }),
+              )}
               style={{
                 backgroundImage:
                   'radial-gradient(circle at 2px 2px, color-mix(in srgb, var(--anim-primary) 10%, transparent) 1px, transparent 0)',
                 backgroundSize: '24px 24px',
               }}
             >
-              <div className={cm.cn('absolute inset-0 flex items-center justify-center p-4')}>
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.sp('p', 4),
+                )}
+              >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-full max-w-[420px] h-[260px] rounded-2xl border border-[var(--anim-border)] bg-[var(--anim-surface)] shadow-[0_30px_80px_-20px_color-mix(in_srgb,var(--anim-primary)_50%,transparent)] relative',
+                    cm.w('full'),
+                    cm.maxW({ px: 420 }),
+                    cm.h({ px: 260 }),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.bgColor({ var: '--anim-surface' }),
+                    cm.shadow({
+                      x: 0,
+                      y: 30,
+                      blur: 80,
+                      spread: -20,
+                      color: { var: '--anim-primary' },
+                      alpha: 50,
+                    }),
+                    cm.position('relative'),
                   )}
                 >
                   {projectError ? (
                     <p
                       role="alert"
-                      className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-danger)] font-mono')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor({ var: '--anim-danger' }),
+                        cm.fontFamily('mono'),
+                      )}
                     >
                       {projectError}
                     </p>
@@ -512,7 +636,8 @@ export function Editor() {
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('lg'),
-                        'text-[var(--anim-text)] font-headline',
+                        cm.textColor({ var: '--anim-text' }),
+                        cm.fontFamily('headline'),
                       )}
                     >
                       {selectedLayer?.name ?? projectName}
@@ -520,19 +645,30 @@ export function Editor() {
                   )}
                   <div
                     className={cm.cn(
-                      'absolute inset-0 border-2 border-dashed border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] rounded-2xl pointer-events-none',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.borderWidth(2),
+                      cm.borderStyle('dashed'),
+                      cm.borderColor({ var: '--anim-primary' }, undefined, 40),
+                      cm.cornerRadius('2xl'),
+                      cm.pointerEvents('none'),
                     )}
                   />
                   {[
-                    { className: '-top-1 -left-1' },
-                    { className: '-top-1 -right-1' },
-                    { className: '-bottom-1 -left-1' },
-                    { className: '-bottom-1 -right-1' },
+                    { className: cm.cn(cm.offset('top', -1), cm.offset('left', -1)) },
+                    { className: cm.cn(cm.offset('top', -1), cm.offset('right', -1)) },
+                    { className: cm.cn(cm.offset('bottom', -1), cm.offset('left', -1)) },
+                    { className: cm.cn(cm.offset('bottom', -1), cm.offset('right', -1)) },
                   ].map((handle) => (
                     <div
                       key={handle.className}
                       className={cm.cn(
-                        'absolute w-2 h-2 bg-surface border border-[var(--anim-primary)]',
+                        cm.position('absolute'),
+                        cm.w(2),
+                        cm.h(2),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor({ var: '--anim-primary' }),
                         handle.className,
                       )}
                     />
@@ -543,11 +679,18 @@ export function Editor() {
 
             <div
               className={cm.cn(
-                'border-t border-[var(--anim-border)] p-4 bg-[var(--anim-background)]',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor({ var: '--anim-border' }),
+                cm.sp('p', 4),
+                cm.bgColor({ var: '--anim-background' }),
               )}
             >
               <div
-                className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 3), 'flex-wrap')}
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 2 }),
+                  cm.sp('mb', 3),
+                  cm.flexWrap('wrap'),
+                )}
               >
                 <button
                   type="button"
@@ -557,7 +700,13 @@ export function Editor() {
                     cm.w(10),
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-full bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity',
+                    cm.cornerRadius('full'),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom({ var: '--anim-primary' }),
+                    cm.gradientTo({ var: '--anim-secondary' }),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
                   )}
                   aria-label={
                     playing
@@ -565,7 +714,7 @@ export function Editor() {
                       : t('editor.play', {}, { defaultValue: 'Play' })
                   }
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                     {playing ? 'pause' : 'play_arrow'}
                   </span>
                 </button>
@@ -577,7 +726,9 @@ export function Editor() {
                     cm.w(10),
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-full border transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                   )}
                   style={{
                     color: 'var(--anim-text-secondary)',
@@ -585,7 +736,7 @@ export function Editor() {
                   }}
                   aria-label={t('editor.stop', {}, { defaultValue: 'Stop' })}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[18px]')}>stop</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>stop</span>
                 </button>
                 <button
                   type="button"
@@ -595,11 +746,18 @@ export function Editor() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.sp('px', 3),
-                    'h-10 rounded-md border border-dashed text-[var(--anim-text-secondary)] hover:text-[var(--anim-primary)] transition-colors disabled:opacity-50',
+                    cm.h(10),
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderStyle('dashed'),
+                    cm.textColor({ var: '--anim-text-secondary' }),
+                    cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{ borderColor: 'var(--anim-border)' }}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[16px]')}>add</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
                   <span className={cm.cn(cm.textSize('xs'))}>
                     {addingKeyframe
                       ? t('common.addingEllipsis', {}, { defaultValue: 'Adding…' })
@@ -609,7 +767,12 @@ export function Editor() {
                 <span
                   data-mol-id="editor-frame-counter"
                   className={cm.cn(
-                    'font-mono text-[11px] uppercase tracking-widest text-[var(--anim-text-muted)] ml-auto',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--anim-text-muted' }),
+                    cm.sp('ml', 'auto'),
                   )}
                 >
                   {t(
@@ -622,15 +785,20 @@ export function Editor() {
               {keyframeError ? (
                 <p
                   role="alert"
-                  className={cm.cn(cm.textSize('xs'), 'mb-2 text-[var(--anim-danger)] font-mono')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mb', 2),
+                    cm.textColor({ var: '--anim-danger' }),
+                    cm.fontFamily('mono'),
+                  )}
                 >
                   {keyframeError}
                 </p>
               ) : null}
               {/* Frame strips keep a legible width and scroll horizontally on
                   small screens instead of shrinking into illegibility. */}
-              <div className="overflow-x-auto">
-                <div className="min-w-[520px]">
+              <div className={cm.overflow('auto', 'x')}>
+                <div className={cm.minW({ px: 520 })}>
                   <KeyframeTimelineMini tracks={keyframeTracks} playheadPercent={playhead} />
                 </div>
               </div>
@@ -641,13 +809,24 @@ export function Editor() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.stack(4),
-              'w-full lg:w-[300px] lg:shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--anim-border)] bg-[var(--anim-surface)]/60 lg:overflow-y-auto',
+              cm.w('full'),
+              cm.when({ from: 'lg' }).w({ px: 300 }),
+              cm.when({ from: 'lg' }).flexShrink(0),
+              cm.borderWidth(undefined, 'top'),
+              cm.when({ from: 'lg' }).borderWidth(0, 'top'),
+              cm.when({ from: 'lg' }).borderWidth(undefined, 'left'),
+              cm.borderColor({ var: '--anim-border' }),
+              cm.bgColor({ var: '--anim-surface' }, 60),
+              cm.when({ from: 'lg' }).overflow('auto', 'y'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-mono uppercase tracking-widest text-[var(--anim-text-secondary)]',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--anim-text-secondary' }),
               )}
             >
               {t('editor.inspector', {}, { defaultValue: 'Inspector' })}
@@ -657,12 +836,12 @@ export function Editor() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--anim-text)]',
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('editor.group.project', {}, { defaultValue: 'Project' })}
               </h4>
-              <dl className={cm.cn('grid grid-cols-2 gap-2')}>
+              <dl className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
                 {[
                   {
                     label: t('editor.prop.width', {}, { defaultValue: 'W' }),
@@ -683,18 +862,31 @@ export function Editor() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-md bg-[var(--anim-background)] border border-[var(--anim-border)] flex items-center justify-between',
+                      cm.cornerRadius('md'),
+                      cm.bgColor({ var: '--anim-background' }),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--anim-border' }),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
                     )}
                   >
                     <dt
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-mono text-[var(--anim-text-secondary)]',
+                        cm.fontFamily('mono'),
+                        cm.textColor({ var: '--anim-text-secondary' }),
                       )}
                     >
                       {row.label}
                     </dt>
-                    <dd className={cm.cn(cm.textSize('xs'), 'font-mono text-[var(--anim-text)]')}>
+                    <dd
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.textColor({ var: '--anim-text' }),
+                      )}
+                    >
                       {row.value}
                     </dd>
                   </div>
@@ -707,12 +899,12 @@ export function Editor() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--anim-text)]',
+                    cm.textColor({ var: '--anim-text' }),
                   )}
                 >
                   {t('editor.group.layer', {}, { defaultValue: 'Layer' })}
                 </h4>
-                <dl className={cm.cn('grid grid-cols-2 gap-2')}>
+                <dl className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
                   {[
                     {
                       label: t('form.name', {}, { defaultValue: 'Name' }),
@@ -739,13 +931,20 @@ export function Editor() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'rounded-md bg-[var(--anim-background)] border border-[var(--anim-border)] flex items-center justify-between',
+                        cm.cornerRadius('md'),
+                        cm.bgColor({ var: '--anim-background' }),
+                        cm.borderWidth(),
+                        cm.borderColor({ var: '--anim-border' }),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('between'),
                       )}
                     >
                       <dt
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-mono text-[var(--anim-text-secondary)]',
+                          cm.fontFamily('mono'),
+                          cm.textColor({ var: '--anim-text-secondary' }),
                         )}
                       >
                         {row.label}
@@ -753,8 +952,10 @@ export function Editor() {
                       <dd
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-mono',
-                          row.accent ? 'text-[var(--anim-primary)]' : 'text-[var(--anim-text)]',
+                          cm.fontFamily('mono'),
+                          row.accent
+                            ? cm.textColor({ var: '--anim-primary' })
+                            : cm.textColor({ var: '--anim-text' }),
                         )}
                       >
                         {row.value}

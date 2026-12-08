@@ -83,16 +83,20 @@ export function Signup() {
 
   // The Stitch design's brand-panel showcase: trial promise + what-you-get.
   const aside = (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'text-white')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.textColor('white'))}>
       <h2
         className={cm.cn(
           cm.fontWeight('semibold'),
-          'font-headline text-3xl text-white leading-tight tracking-tight',
+          cm.fontFamily('headline'),
+          cm.textSize('3xl'),
+          cm.textColor('white'),
+          cm.lineHeight('tight'),
+          cm.letterSpacing('tight'),
         )}
       >
         {t('simmer.signup.aside.title', {}, { defaultValue: 'Start cooking with a calm mind.' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-white/90')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 90))}>
         {t(
           'simmer.signup.aside.body',
           {},
@@ -106,19 +110,24 @@ export function Signup() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.flex({ direction: 'col', gap: 'xs' }),
-          'rounded-2xl bg-white/10 border border-white/20',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('white', 10),
+          cm.borderWidth(),
+          cm.borderColor('white', undefined, 20),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-wider text-white/90',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('white', 90),
           )}
         >
           {t('simmer.signup.aside.perksTitle', {}, { defaultValue: 'What you get right away' })}
         </p>
-        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}>
           {(
             [
               {
@@ -144,12 +153,17 @@ export function Signup() {
               className={cm.cn(
                 cm.flex({ align: 'start', gap: 'xs' }),
                 cm.textSize('sm'),
-                'text-white/90',
+                cm.textColor('white', 90),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-base text-white mt-0.5')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.textColor('white'),
+                  cm.sp('mt', 0.5),
+                )}
               >
                 check
               </span>
@@ -161,10 +175,11 @@ export function Signup() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
-            'text-white/80 mt-1',
+            cm.textColor('white', 80),
+            cm.sp('mt', 1),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
             verified_user
           </span>
           {t(
@@ -191,7 +206,12 @@ export function Signup() {
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline ml-1')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.sp('ml', 1),
+            )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
@@ -253,7 +273,9 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-warning-container text-on-warning-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('warning-container'),
+              cm.textColor('on-warning-container'),
             )}
           >
             {mismatchError}
@@ -264,7 +286,9 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -276,7 +300,23 @@ export function Signup() {
           disabled={isSubmitting}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-accent hover:bg-accent/90 text-on-accent rounded-lg shadow-sm shadow-orange-500/20 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.shadowColor('orange-500', 20),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('accent'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isSubmitting

@@ -101,23 +101,37 @@ export function InviteShare() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('inviteShare.back', {}, { defaultValue: 'Sharing' })}
         </Link>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {t('inviteShare.eyebrow', {}, { defaultValue: 'Grant access' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('inviteShare.title', {}, { defaultValue: 'Invite someone' })}
         </h1>
         <p
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 2),
-            'text-on-surface-variant max-w-prose',
+            cm.textColor('on-surface-variant'),
+            cm.maxW('prose'),
           )}
         >
           {t(
@@ -134,25 +148,36 @@ export function InviteShare() {
       <form onSubmit={handleSend} className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
         {/* Recipient card */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
             {t('inviteShare.recipient', {}, { defaultValue: 'Recipient' })}
           </h2>
-          <div className={cm.cn('space-y-4')}>
-            <label className={cm.cn('block')}>
+          <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+            <label className={cm.cn(cm.display('block'))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'block uppercase tracking-widest text-on-surface-variant mb-1',
+                  cm.display('block'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('form.fullName', {}, { defaultValue: 'Full name' })}
@@ -168,17 +193,29 @@ export function InviteShare() {
                 )}
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'w-full bg-surface-container-low border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
                 )}
                 required
               />
             </label>
-            <label className={cm.cn('block')}>
+            <label className={cm.cn(cm.display('block'))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'block uppercase tracking-widest text-on-surface-variant mb-1',
+                  cm.display('block'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('auth.emailAddress', {}, { defaultValue: 'Email address' })}
@@ -194,7 +231,15 @@ export function InviteShare() {
                 )}
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'w-full bg-surface-container-low border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
                 )}
                 required
               />
@@ -204,39 +249,58 @@ export function InviteShare() {
 
         {/* Role */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
             {t('inviteShare.role', {}, { defaultValue: 'Their role' })}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {ROLES.map((r) => (
               <label
                 key={r.id}
                 className={cm.cn(
                   cm.flex({ direction: 'col', align: 'start', gap: 'xs' }),
                   cm.sp('p', 4),
-                  'cursor-pointer rounded-xl border-2 transition-colors',
+                  cm.cursor('pointer'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.transition('colors'),
                   role === r.id
-                    ? 'border-primary bg-primary-container/40'
-                    : 'border-outline-variant hover:border-primary/40',
+                    ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 40))
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                      ),
                 )}
               >
                 <input
                   type="radio"
-                  className="sr-only"
+                  className={cm.srOnly}
                   checked={role === r.id}
                   onChange={() => setRole(r.id)}
                 />
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   {r.icon}
@@ -251,29 +315,42 @@ export function InviteShare() {
 
         {/* Scope */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
             {t('inviteShare.scope', {}, { defaultValue: 'What they can see' })}
           </h2>
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {SCOPES.map((s) => (
               <li key={s.id}>
                 <label
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'cursor-pointer rounded-lg border-2 transition-colors',
+                    cm.cursor('pointer'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(2),
+                    cm.transition('colors'),
                     scope === s.id
-                      ? 'border-primary bg-primary-container/30'
-                      : 'border-transparent hover:bg-surface-container-low',
+                      ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 30))
+                      : cm.cn(
+                          cm.borderColor('transparent'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        ),
                   )}
                 >
                   <input
@@ -286,7 +363,7 @@ export function InviteShare() {
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                       {t(`inviteShare.scopeOption.${s.id}.label`, {}, { defaultValue: s.label })}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(`inviteShare.scopeOption.${s.id}.desc`, {}, { defaultValue: s.desc })}
                     </p>
                   </div>
@@ -298,13 +375,20 @@ export function InviteShare() {
 
         {/* Expires */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
@@ -343,10 +427,20 @@ export function InviteShare() {
                 onClick={() => setExpires(opt.v)}
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   expires === opt.v
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {opt.label}
@@ -360,14 +454,21 @@ export function InviteShare() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.accentCard({ tone: 'info' }),
-            'bg-surface-container-lowest rounded-xl',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}>
-            <span className={cm.cn('material-symbols-outlined text-primary')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               verified_user
             </span>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'inviteShare.privacy',
                 {},
@@ -385,7 +486,16 @@ export function InviteShare() {
             to="/sharing"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'px-5 py-3 text-[11px] uppercase tracking-widest rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors',
+              cm.sp('px', 5),
+              cm.sp('py', 3),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -397,10 +507,21 @@ export function InviteShare() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'px-5 py-3 text-[11px] uppercase tracking-widest rounded-full bg-primary text-on-primary shadow-sm hover:shadow-md transition-shadow disabled:opacity-50',
+              cm.sp('px', 5),
+              cm.sp('py', 3),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>send</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>send</span>
             {submitting
               ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
               : t('inviteShare.send', {}, { defaultValue: 'Send invitation' })}
@@ -410,7 +531,7 @@ export function InviteShare() {
           <p
             role="alert"
             data-mol-id="invite-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-bold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('bold'))}
           >
             {error}
           </p>

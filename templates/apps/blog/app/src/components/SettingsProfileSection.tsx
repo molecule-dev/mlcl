@@ -66,15 +66,25 @@ function SettingsProfileSection({
     <section
       className={cm.cn(
         cm.grid({ cols: 1, gap: 'none' }),
-        'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+        cm.when({ from: 'md' }).gridColumns(12),
+        cm.alignItems('start'),
+        cm.columnGap(10),
+        cm.rowGap(6),
       )}
     >
       <div className={cm.fvf71e6921}>
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+        <h3
+          className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.fontFamily('headline'))}
+        >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h3>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant font-label')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('label'),
+          )}
         >
           {t(
             'settingsProfileSection.sectionDescription',
@@ -87,7 +97,10 @@ function SettingsProfileSection({
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(6),
-          'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+          cm.when({ from: 'md' }).columnSpan(8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          'editorial-shadow',
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
@@ -97,7 +110,12 @@ function SettingsProfileSection({
                 cm.w(24),
                 cm.h(24),
                 cm.roundedFull,
-                'bg-surface-container-low overflow-hidden border-4 border-surface ring-1 ring-outline-variant/20',
+                cm.bgColor('surface-container-low'),
+                cm.overflow('hidden'),
+                cm.borderWidth(4),
+                cm.borderColor('surface'),
+                cm.ring(1),
+                cm.ringColor('outline-variant', 20),
               )}
             >
               {avatarPreview ? (
@@ -107,7 +125,7 @@ function SettingsProfileSection({
                     {},
                     { defaultValue: 'Profile image' },
                   )}
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   src={avatarPreview}
                 />
               ) : (
@@ -116,7 +134,10 @@ function SettingsProfileSection({
                     cm.w('full'),
                     cm.h('full'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'bg-primary text-on-primary text-2xl font-bold',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.textSize('2xl'),
+                    cm.fontWeight('bold'),
                   )}
                   aria-hidden="true"
                 >
@@ -129,7 +150,13 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity text-white',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.bgColor('black', 20),
+                cm.opacity(0),
+                cm.when({ group: 'hover' }).opacity(100),
+                cm.transition('opacity'),
+                cm.textColor('white'),
               )}
               data-mol-id="upload-avatar"
               aria-label={t(
@@ -148,13 +175,20 @@ function SettingsProfileSection({
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.textPrimary,
-                'font-label hover:underline',
+                cm.fontFamily('label'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="change-photo"
             >
               {t('settingsProfileSection.changePhoto', {}, { defaultValue: 'Change Photo' })}
             </button>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'settingsProfileSection.photoFormatHint',
                 {},
@@ -172,7 +206,11 @@ function SettingsProfileSection({
               <p
                 role="status"
                 aria-live="polite"
-                className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {avatarStatus}
               </p>
@@ -186,7 +224,11 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'block font-label uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.fontFamily('label'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.fullName', {}, { defaultValue: 'Full Name' })}
@@ -197,7 +239,10 @@ function SettingsProfileSection({
                 cm.w('full'),
                 cm.sp('p', 4),
                 cm.textSize('lg'),
-                'bg-surface-container-low border-none rounded-lg font-body',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.fontFamily('body'),
               )}
               data-mol-id="input-fullname"
               type="text"
@@ -211,7 +256,11 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'block font-label uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.fontFamily('label'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.bio', {}, { defaultValue: 'Bio' })}
@@ -222,7 +271,11 @@ function SettingsProfileSection({
                 cm.w('full'),
                 cm.sp('p', 4),
                 cm.textSize('lg'),
-                'bg-surface-container-low border-none rounded-lg font-body resize-none',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.fontFamily('body'),
+                cm.resize('none'),
               )}
               data-mol-id="input-bio"
               rows={4}
@@ -236,7 +289,11 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'block font-label uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.fontFamily('label'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -247,7 +304,10 @@ function SettingsProfileSection({
                 cm.w('full'),
                 cm.sp('p', 4),
                 cm.textSize('lg'),
-                'bg-surface-container-low border-none rounded-lg font-body',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.fontFamily('body'),
               )}
               data-mol-id="input-email"
               type="email"

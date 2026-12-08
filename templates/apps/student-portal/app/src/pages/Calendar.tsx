@@ -13,15 +13,33 @@ interface CalendarEvent {
 }
 
 const TYPE_DOT = {
-  assignment: 'bg-amber-500',
-  exam: 'bg-rose-500',
-  activity: 'bg-primary',
+  get assignment() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get exam() {
+    return getClassMap().bgColor('rose-500')
+  },
+  get activity() {
+    return getClassMap().bgColor('primary')
+  },
 } as const
 
 const TYPE_PILL = {
-  assignment: 'bg-warning-light text-warning',
-  exam: 'bg-rose-100 text-error',
-  activity: 'bg-primary/10 text-primary',
+  get assignment() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get exam() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
+  get activity() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
 } as const
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -89,16 +107,29 @@ export function Calendar() {
       >
         <div>
           <p
-            className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('calendar.eyebrow', { year }, { defaultValue: 'School year · {{year}}' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('calendar.title', { month: monthName }, { defaultValue: '{{month}} events' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'calendar.subtitle',
               {},
@@ -118,7 +149,10 @@ export function Calendar() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'text-[10px] font-black uppercase tracking-widest',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 TYPE_PILL[type],
               )}
             >
@@ -130,16 +164,25 @@ export function Calendar() {
       </header>
 
       <section
-        className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+        )}
       >
-        <div className={cm.cn('grid grid-cols-7 gap-2')}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(7), cm.gap(2))}>
           {WEEKDAYS.map((d) => (
             <div
               key={d}
               className={cm.cn(
                 cm.textCenter,
                 cm.sp('py', 2),
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(`calendar.day.${d.toLowerCase()}`, {}, { defaultValue: d })}
@@ -150,7 +193,7 @@ export function Calendar() {
               return (
                 <div
                   key={`empty-${i}`}
-                  className={cm.cn('rounded-lg bg-surface-container-low/50')}
+                  className={cm.cn(cm.cornerRadius('lg'), cm.bgColor('surface-container-low', 50))}
                   style={{ minHeight: 100 }}
                 />
               )
@@ -165,20 +208,30 @@ export function Calendar() {
                 className={cm.cn(
                   cm.sp('p', 2),
                   cm.flex({ direction: 'col', gap: 'xs' }),
-                  'rounded-lg border transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   isToday
-                    ? 'bg-primary/10 border-2 border-primary'
+                    ? cm.cn(cm.bgColor('primary', 10), cm.borderWidth(2), cm.borderColor('primary'))
                     : isWeekend
-                      ? 'bg-surface-container-low/40 border-outline-variant/20 text-on-surface-variant'
-                      : 'bg-surface border-outline-variant/40',
+                      ? cm.cn(
+                          cm.bgColor('surface-container-low', 40),
+                          cm.borderColor('outline-variant', undefined, 20),
+                          cm.textColor('on-surface-variant'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface'),
+                          cm.borderColor('outline-variant', undefined, 40),
+                        ),
                 )}
                 style={{ minHeight: 100 }}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'font-bold tabular-nums',
-                    isToday ? 'text-primary' : 'text-on-surface',
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    isToday ? cm.textColor('primary') : cm.textColor('on-surface'),
                   )}
                 >
                   {day}
@@ -192,7 +245,8 @@ export function Calendar() {
                         cm.sp('py', 1),
                         cm.textSize('xs'),
                         cm.roundedFull,
-                        'truncate font-bold',
+                        cm.textTruncate,
+                        cm.fontWeight('bold'),
                         TYPE_PILL[e.type],
                       )}
                     >

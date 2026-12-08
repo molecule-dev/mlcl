@@ -11,12 +11,40 @@ import { getClassMap } from '@molecule/app-ui'
 export type ContractStatus = 'draft' | 'pending' | 'active' | 'expiring' | 'expired' | 'voided'
 
 const STATUS_CLASS: Record<ContractStatus, string> = {
-  draft: 'bg-surface-container-high text-on-surface-variant',
-  pending: 'bg-warning/15 text-warning',
-  active: 'bg-success/15 text-success',
-  expiring: 'bg-warning/20 text-warning',
-  expired: 'bg-error/15 text-error',
-  voided: 'bg-error/10 text-error/80 line-through',
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get expiring() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 20),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get expired() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get voided() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error', 10),
+      getClassMap().textColor('error', 80),
+      getClassMap().textDecoration('line-through'),
+    )
+  },
 }
 
 const DEFAULT_LABEL: Record<ContractStatus, string> = {
@@ -42,8 +70,15 @@ export function ContractStatusPill({ status, size = 'sm' }: ContractStatusPillPr
     <span
       className={cm.cn(
         cm.fontWeight('extrabold'),
-        size === 'md' ? 'px-3 py-1 text-xs' : 'px-2.5 py-0.5 text-[10px]',
-        'inline-flex items-center rounded-full uppercase tracking-widest font-black',
+        size === 'md'
+          ? cm.cn(cm.sp('px', 3), cm.sp('py', 1), cm.textSize('xs'))
+          : cm.cn(cm.sp('px', 2.5), cm.sp('py', 0.5), cm.textSize({ px: 10 })),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.fontWeight('black'),
         STATUS_CLASS[status],
       )}
     >

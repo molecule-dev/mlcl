@@ -110,7 +110,13 @@ export function VersionHistory() {
 
   if (loading) {
     return (
-      <div className={cm.cn('p-12 text-center text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 12),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('versionHistory.loading', {}, { defaultValue: 'Loading versions…' })}
       </div>
     )
@@ -118,9 +124,9 @@ export function VersionHistory() {
 
   if (error || !doc) {
     return (
-      <div className={cm.cn('p-12 text-center')}>
-        <p className={cm.cn('text-on-surface mb-4')}>{error}</p>
-        <Link to="/library" className={cm.cn('text-primary font-bold')}>
+      <div className={cm.cn(cm.sp('p', 12), cm.textAlign('center'))}>
+        <p className={cm.cn(cm.textColor('on-surface'), cm.sp('mb', 4))}>{error}</p>
+        <Link to="/library" className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
           {t('versionHistory.backToLibrary', {}, { defaultValue: 'Back to library' })}
         </Link>
       </div>
@@ -131,10 +137,16 @@ export function VersionHistory() {
   const sampleRemoved = previousVersion?.body_md ? previousVersion.body_md.slice(0, 800) : null
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'row' }), 'min-h-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'row' }), cm.minH('full'))}>
       <aside
         className={cm.cn(
-          'w-[320px] shrink-0 hidden lg:block border-r border-outline-variant/40 bg-surface-container-low/40',
+          cm.w({ px: 320 }),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('block'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low', 40),
         )}
       >
         <div className={cm.cn(cm.sp('p', 5))}>
@@ -142,24 +154,41 @@ export function VersionHistory() {
             to={`/editor/${doc.id}`}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant hover:text-primary transition-colors mb-6',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.sp('mb', 6),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               arrow_back
             </span>
             {t('versionHistory.backToEditor', {}, { defaultValue: 'Back to editor' })}
           </Link>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-[0.32em] text-on-surface-variant/70 mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant', 70),
+              cm.sp('mb', 1),
             )}
           >
             {t('versionHistory.eyebrow', {}, { defaultValue: 'Manuscript timeline' })}
           </p>
           <h2
             className={cm.cn(
-              'text-xl font-extrabold tracking-tight text-on-surface mb-2 leading-snug',
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 2),
+              cm.lineHeight('snug'),
             )}
             style={{
               fontFamily:
@@ -175,16 +204,26 @@ export function VersionHistory() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'mb-4 inline-flex items-center gap-2 rounded-lg border border-outline-variant text-[12px] font-bold text-on-surface-variant hover:bg-surface-container-low',
+              cm.sp('mb', 4),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textSize({ px: 12 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               save
             </span>
             {t('versionHistory.snapshotCta', {}, { defaultValue: 'Save snapshot now' })}
           </button>
           {versions.length === 0 ? (
-            <p className={cm.cn('text-sm text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'versionHistory.empty',
                 {},
@@ -193,7 +232,14 @@ export function VersionHistory() {
             </p>
           ) : (
             <ol
-              className={cm.cn('relative space-y-1 ml-2 border-l border-outline-variant/40 pl-5')}
+              className={cm.cn(
+                cm.position('relative'),
+                cm.spaceBetween(1, 'vertical'),
+                cm.sp('ml', 2),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pl', 5),
+              )}
             >
               {versions.map((rev, idx) => {
                 const prev = versions[idx + 1]
@@ -201,11 +247,20 @@ export function VersionHistory() {
                 const delta = prev ? wc - wordsIn(prev.body_md) : wc
                 const isActive = rev.id === activeId
                 return (
-                  <li key={rev.id} className={cm.cn('relative pb-3')}>
+                  <li key={rev.id} className={cm.cn(cm.position('relative'), cm.sp('pb', 3))}>
                     <span
                       className={cm.cn(
-                        'absolute -left-[26px] top-2 w-3 h-3 rounded-full border-2 border-background',
-                        isActive ? 'bg-primary ring-2 ring-primary/30' : 'bg-on-surface-variant/50',
+                        cm.position('absolute'),
+                        cm.offset('left', { px: -26 }),
+                        cm.offset('top', 2),
+                        cm.w(3),
+                        cm.h(3),
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(2),
+                        cm.borderColor('background'),
+                        isActive
+                          ? cm.cn(cm.bgColor('primary'), cm.ring(2), cm.ringColor('primary', 30))
+                          : cm.bgColor('on-surface-variant', 50),
                       )}
                       aria-hidden="true"
                     />
@@ -215,39 +270,80 @@ export function VersionHistory() {
                       data-testid={`version-row-${rev.version_number}`}
                       className={cm.cn(
                         cm.sp('p', 3),
-                        'w-full text-left rounded-xl transition-colors',
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.cornerRadius('xl'),
+                        cm.transition('colors'),
                         isActive
-                          ? 'bg-primary/10 text-on-surface'
-                          : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                          ? cm.cn(cm.bgColor('primary', 10), cm.textColor('on-surface'))
+                          : cm.cn(
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                              cm.when({ on: 'hover' }).textColor('on-surface'),
+                            ),
                       )}
                     >
                       <div
-                        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-1')}
+                        className={cm.cn(
+                          cm.flex({ align: 'center', justify: 'between' }),
+                          cm.sp('mb', 1),
+                        )}
                       >
-                        <span className={cm.cn('text-[11px] font-black uppercase tracking-widest')}>
+                        <span
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                          )}
+                        >
                           v{rev.version_number}
                         </span>
                         {idx === 0 ? (
                           <span
                             className={cm.cn(
-                              'text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-primary text-on-primary',
+                              cm.textSize({ px: 9 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
                             )}
                           >
                             {t('versionHistory.latestTag', {}, { defaultValue: 'Latest' })}
                           </span>
                         ) : null}
                       </div>
-                      <p className={cm.cn('text-[13px] font-medium leading-snug')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 13 }),
+                          cm.fontWeight('medium'),
+                          cm.lineHeight('snug'),
+                        )}
+                      >
                         {relativeLabel(rev.created_at)}
                       </p>
                       <div
                         className={cm.cn(
-                          'mt-2 flex items-center gap-2 text-[10px] font-bold tabular-nums',
+                          cm.sp('mt', 2),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(2),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.tabularNumbers,
                         )}
                       >
                         <span>{wc.toLocaleString()} words</span>
                         <span aria-hidden="true">·</span>
-                        <span className={cm.cn(delta >= 0 ? 'text-success' : 'text-error')}>
+                        <span
+                          className={cm.cn(
+                            delta >= 0 ? cm.textColor('success') : cm.textColor('error'),
+                          )}
+                        >
                           {delta > 0 ? '+' : ''}
                           {delta}
                         </span>
@@ -261,20 +357,44 @@ export function VersionHistory() {
         </div>
       </aside>
 
-      <div className={cm.cn(cm.flex1, 'min-w-0 px-6 py-10 lg:px-12 lg:py-14')}>
-        <div className={cm.cn('mx-auto w-full max-w-[820px]')}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.minW(0),
+          cm.sp('px', 6),
+          cm.sp('py', 10),
+          cm.when({ from: 'lg' }).sp('px', 12),
+          cm.when({ from: 'lg' }).sp('py', 14),
+        )}
+      >
+        <div className={cm.cn(cm.sp('mx', 'auto'), cm.w('full'), cm.maxW({ px: 820 }))}>
           {actionMsg ? (
             <div
               role="status"
               className={cm.cn(
-                'mb-6 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 text-[12px] font-semibold text-primary',
+                cm.sp('mb', 6),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 30),
+                cm.bgColor('primary', 5),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
               )}
             >
               {actionMsg}
             </div>
           ) : null}
           {!active ? (
-            <div className={cm.cn('text-center text-on-surface-variant py-12')}>
+            <div
+              className={cm.cn(
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('py', 12),
+              )}
+            >
               {t(
                 'versionHistory.selectPrompt',
                 {},
@@ -283,10 +403,15 @@ export function VersionHistory() {
             </div>
           ) : (
             <>
-              <header className={cm.cn('mb-8')}>
+              <header className={cm.cn(cm.sp('mb', 8))}>
                 <p
                   className={cm.cn(
-                    'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.32 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 2),
                   )}
                 >
                   {t(
@@ -297,7 +422,11 @@ export function VersionHistory() {
                 </p>
                 <h1
                   className={cm.cn(
-                    'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+                    cm.textSize('3xl'),
+                    cm.when({ from: 'md' }).textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                   style={{
                     fontFamily:
@@ -309,12 +438,21 @@ export function VersionHistory() {
                 <div
                   className={cm.cn(
                     cm.sp('mt', 4),
-                    'flex flex-wrap items-center gap-3 text-[12px] font-bold tabular-nums text-on-surface-variant',
+                    cm.display('flex'),
+                    cm.flexWrap('wrap'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.textSize({ px: 12 }),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={cm.cn('inline-flex items-center gap-1')}>
+                  <span
+                    className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1))}
+                  >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[14px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                       aria-hidden="true"
                     >
                       edit_note
@@ -326,17 +464,28 @@ export function VersionHistory() {
                 </div>
               </header>
 
-              <div className={cm.cn('space-y-4')}>
+              <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
                 {sampleRemoved ? (
                   <div
                     className={cm.cn(
                       cm.sp('p', 5),
-                      'rounded-2xl border border-error/30 bg-error-light/60',
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('error', undefined, 30),
+                      cm.bgColor('error-light', 60),
                     )}
                   >
                     <div
                       className={cm.cn(
-                        'flex items-center gap-2 mb-2 text-[11px] font-black uppercase tracking-widest text-error',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.sp('mb', 2),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('error'),
                       )}
                     >
                       <span aria-hidden="true">−</span>
@@ -344,7 +493,11 @@ export function VersionHistory() {
                     </div>
                     <pre
                       className={cm.cn(
-                        'text-[15px] leading-[1.7] text-error whitespace-pre-wrap font-sans',
+                        cm.textSize({ px: 15 }),
+                        cm.lineHeight({ ratio: 1.7 }),
+                        cm.textColor('error'),
+                        cm.whiteSpace('pre-wrap'),
+                        cm.fontFamily('sans'),
                       )}
                       style={{
                         fontFamily:
@@ -359,12 +512,23 @@ export function VersionHistory() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'rounded-2xl border border-success/30 bg-success-light/60',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('success', undefined, 30),
+                    cm.bgColor('success-light', 60),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'flex items-center gap-2 mb-2 text-[11px] font-black uppercase tracking-widest text-success',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.sp('mb', 2),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('success'),
                     )}
                   >
                     <span aria-hidden="true">+</span>
@@ -372,7 +536,11 @@ export function VersionHistory() {
                   </div>
                   <pre
                     className={cm.cn(
-                      'text-[15px] leading-[1.7] text-success whitespace-pre-wrap font-sans',
+                      cm.textSize({ px: 15 }),
+                      cm.lineHeight({ ratio: 1.7 }),
+                      cm.textColor('success'),
+                      cm.whiteSpace('pre-wrap'),
+                      cm.fontFamily('sans'),
                     )}
                     style={{
                       fontFamily:
@@ -384,7 +552,15 @@ export function VersionHistory() {
                 </div>
               </div>
 
-              <div className={cm.cn(cm.sp('mt', 8), 'flex flex-wrap items-center gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 8),
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                )}
+              >
                 <ConfirmButton
                   label={t(
                     'versionHistory.restoreCta',

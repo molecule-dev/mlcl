@@ -23,7 +23,13 @@ interface TranslationProjectCardProps {
   project: TranslationProject
 }
 
-const TEAM_TONES = ['bg-primary', 'bg-tertiary', 'bg-secondary', 'bg-success', 'bg-warning']
+const TEAM_TONES = [
+  () => getClassMap().bgColor('primary'),
+  () => getClassMap().bgColor('tertiary'),
+  () => getClassMap().bgColor('secondary'),
+  () => getClassMap().bgColor('success'),
+  () => getClassMap().bgColor('warning'),
+]
 
 /**
  * Editorial project card — language-pair chip + status pill in the
@@ -45,16 +51,29 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
       className={cm.cn(
         cm.sp('p', 5),
         cm.flex({ direction: 'col' }),
-        'h-full bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-shadow group cursor-pointer border border-surface-container-lowest/50 hover:border-surface-container-highest',
+        cm.h('full'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
+        'group',
+        cm.cursor('pointer'),
+        cm.borderWidth(),
+        cm.borderColor('surface-container-lowest', undefined, 50),
+        cm.when({ on: 'hover' }).borderColor('surface-container-highest'),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.minW(0))}>
           <h3
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('bold'),
-              'text-on-background group-hover:text-primary transition-colors line-clamp-1',
+              cm.textColor('on-background'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.lineClamp(1),
             )}
           >
             {project.name}
@@ -64,10 +83,14 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
         <ProjectStatusPill status={project.status} />
       </div>
 
-      <div className={cm.cn(cm.sp('mb', 4), 'mt-auto')}>
+      <div className={cm.cn(cm.sp('mb', 4), cm.sp('mt', 'auto'))}>
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'end' }), cm.sp('mb', 2))}>
           <span
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('nav.progress', {}, { defaultValue: 'Progress' })}
           </span>
@@ -75,8 +98,8 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'font-mono',
-              isComplete ? 'text-success' : 'text-primary',
+              cm.fontFamily('mono'),
+              isComplete ? cm.textColor('success') : cm.textColor('primary'),
             )}
           >
             {project.progress}%
@@ -85,11 +108,18 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
         <div
           className={cm.cn(
             cm.w('full'),
-            'h-1.5 bg-surface-container-high rounded-full overflow-hidden',
+            cm.h(1.5),
+            cm.bgColor('surface-container-high'),
+            cm.cornerRadius('full'),
+            cm.overflow('hidden'),
           )}
         >
           <div
-            className={cm.cn('h-full rounded-full', isComplete ? 'bg-success' : 'bg-primary')}
+            className={cm.cn(
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              isComplete ? cm.bgColor('success') : cm.bgColor('primary'),
+            )}
             style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }}
           />
         </div>
@@ -99,18 +129,25 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 4),
-          'border-t border-surface-container-high/50',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface-container-high', undefined, 50),
         )}
       >
         <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
-          <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'common.countWords',
               { count: project.word_count.toLocaleString() },
               { defaultValue: '{{count}} words' },
             )}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-outline')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('outline'))}>
             {t(
               'translationProjectCard.lastActivity',
               { when: project.last_activity },
@@ -120,7 +157,7 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
         </div>
         {project.team.length > 0 && (
           <div
-            className={cm.cn('flex -space-x-2')}
+            className={cm.cn(cm.display('flex'), cm.spaceBetween(-2, 'horizontal'))}
             aria-label={t('translationProjectCard.teamAria', {}, { defaultValue: 'Project team' })}
           >
             {project.team.slice(0, 3).map((member, idx) => (
@@ -133,8 +170,10 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'border-2 border-surface-container-lowest text-white',
-                  member.color ?? TEAM_TONES[idx % TEAM_TONES.length],
+                  cm.borderWidth(2),
+                  cm.borderColor('surface-container-lowest'),
+                  cm.textColor('white'),
+                  member.color ?? TEAM_TONES[idx % TEAM_TONES.length](),
                 )}
               >
                 {member.initials}
@@ -149,7 +188,11 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'border-2 border-surface-container-lowest bg-surface-container-high text-on-surface-variant font-mono',
+                  cm.borderWidth(2),
+                  cm.borderColor('surface-container-lowest'),
+                  cm.bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 +{project.team.length - 3}
@@ -163,7 +206,13 @@ export function TranslationProjectCard({ project }: TranslationProjectCardProps)
           <span
             className={cm.cn(
               cm.fontWeight('medium'),
-              'inline-block px-2 py-1 rounded text-[10px] bg-warning-light text-warning',
+              cm.display('inline-block'),
+              cm.sp('px', 2),
+              cm.sp('py', 1),
+              cm.cornerRadius('default'),
+              cm.textSize({ px: 10 }),
+              cm.bgColor('warning-light'),
+              cm.textColor('warning'),
             )}
           >
             {t(

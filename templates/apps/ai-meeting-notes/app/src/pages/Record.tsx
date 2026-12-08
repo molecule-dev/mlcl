@@ -275,12 +275,20 @@ export function Record() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.textCenter}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('record.heading', {}, { defaultValue: 'Record' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'record.subheading',
             { appName: APP_NAME },
@@ -292,7 +300,9 @@ export function Record() {
         </p>
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('py', 12), cm.textCenter, 'space-y-6')}>
+      <section
+        className={cm.cn(cm.card(), cm.sp('py', 12), cm.textCenter, cm.spaceBetween(6, 'vertical'))}
+      >
         <input
           type="text"
           value={title}
@@ -310,7 +320,14 @@ export function Record() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'mx-auto block w-full max-w-md border border-outline-variant rounded-md bg-surface',
+            cm.sp('mx', 'auto'),
+            cm.display('block'),
+            cm.w('full'),
+            cm.maxW('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.bgColor('surface'),
           )}
         />
 
@@ -327,15 +344,24 @@ export function Record() {
           aria-label={state === 'recording' ? 'stop-recording' : 'start-recording'}
           disabled={state === 'processing'}
           className={cm.cn(
-            'h-32 w-32 rounded-full grid place-items-center mx-auto',
+            cm.h(32),
+            cm.w(32),
+            cm.cornerRadius('full'),
+            cm.display('grid'),
+            cm.placeItems('center'),
+            cm.sp('mx', 'auto'),
             state === 'recording'
-              ? 'bg-error text-on-primary ai-pulse'
+              ? cm.cn(cm.bgColor('error'), cm.textColor('on-primary'), 'ai-pulse')
               : state === 'processing'
-                ? 'bg-surface-container text-on-surface-variant cursor-wait'
-                : 'bg-primary text-on-primary',
+                ? cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.cursor('wait'),
+                  )
+                : cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')),
           )}
         >
-          <span className="material-symbols-outlined text-5xl" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))} aria-hidden="true">
             {state === 'recording' ? 'stop' : state === 'processing' ? 'autorenew' : 'mic'}
           </span>
         </button>
@@ -356,12 +382,15 @@ export function Record() {
         </p>
         {state === 'recording' ? (
           <>
-            <p className={cm.cn(cm.textSize('sm'), 'font-mono tabular-nums')} role="timer">
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'), cm.tabularNumbers)}
+              role="timer"
+            >
               {fmtElapsed(elapsed)}
             </p>
             <svg
               viewBox="0 0 600 80"
-              className={'w-full max-w-2xl h-20 mx-auto'}
+              className={cm.cn(cm.w('full'), cm.maxW('2xl'), cm.h(20), cm.sp('mx', 'auto'))}
               aria-hidden="true"
             >
               {bars.map((h, i) => (
@@ -378,7 +407,13 @@ export function Record() {
           </>
         ) : null}
         {state === 'error' ? (
-          <div className={cm.cn(cm.textSize('sm'), 'space-y-2', 'text-error')}>
+          <div
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.spaceBetween(2, 'vertical'),
+              cm.textColor('error'),
+            )}
+          >
             <p>{errorMessage}</p>
             <button
               type="button"
@@ -388,7 +423,9 @@ export function Record() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('record.retryCta', {}, { defaultValue: 'Try again' })}

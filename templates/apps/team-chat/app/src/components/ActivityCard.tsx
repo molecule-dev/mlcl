@@ -53,20 +53,43 @@ export default function ActivityCard() {
       data-mol-id="activity-card"
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-gradient-to-br from-primary to-primary-container rounded-xl text-on-primary shadow-xl shadow-primary/20 relative overflow-hidden',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius('xl'),
+        cm.textColor('on-primary'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 20),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn(cm.sp('p', 4), 'absolute top-0 right-0 opacity-10')}>
-        <span className={cm.cn('material-symbols-outlined text-8xl')}>bolt</span>
+      <div
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('right', 0),
+          cm.opacity(10),
+        )}
+      >
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('8xl'))}>bolt</span>
       </div>
       <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('activityCard.title', {}, { defaultValue: 'Your Activity' })}
       </h3>
       <div className={cm.grid({ cols: 2, gap: 'md' })}>
-        <div className={cm.cn('bg-surface/10 backdrop-blur-md p-4 rounded-lg')}>
+        <div
+          className={cm.cn(
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+            cm.sp('p', 4),
+            cm.cornerRadius('lg'),
+          )}
+        >
           <span
             data-mol-id="activity-card-mentions-count"
-            className={cm.cn('text-3xl font-extrabold block')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), cm.display('block'))}
           >
             {t('activityCard.mentionsCount', { count: mentions }, { defaultValue: '{{count}}' })}
           </span>
@@ -74,16 +97,25 @@ export default function ActivityCard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider opacity-80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.opacity(80),
             )}
           >
             {t('activityCard.mentions', {}, { defaultValue: 'Mentions' })}
           </span>
         </div>
-        <div className={cm.cn('bg-surface/10 backdrop-blur-md p-4 rounded-lg')}>
+        <div
+          className={cm.cn(
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+            cm.sp('p', 4),
+            cm.cornerRadius('lg'),
+          )}
+        >
           <span
             data-mol-id="activity-card-reactions-count"
-            className={cm.cn('text-3xl font-extrabold block')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), cm.display('block'))}
           >
             {t('activityCard.reactionsCount', { count: reactions }, { defaultValue: '{{count}}' })}
           </span>
@@ -91,7 +123,9 @@ export default function ActivityCard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider opacity-80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.opacity(80),
             )}
           >
             {t('activityCard.reactions', {}, { defaultValue: 'Reactions' })}
@@ -107,7 +141,12 @@ export default function ActivityCard() {
           cm.fontWeight('bold'),
           cm.textSize('sm'),
           cm.textPrimary,
-          'w-full py-2.5 bg-surface rounded hover:bg-opacity-90 transition-all',
+          cm.w('full'),
+          cm.sp('py', 2.5),
+          cm.bgColor('surface'),
+          cm.cornerRadius('default'),
+          'hover:bg-opacity-90',
+          cm.transition('all'),
         )}
       >
         {t('activityCard.reviewMentions', {}, { defaultValue: 'Review Mentions' })}

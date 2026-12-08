@@ -13,16 +13,18 @@ function SettingsNotificationsSection() {
   const [activityReminders, setActivityReminders] = useState(true)
 
   return (
-    <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+    <section
+      className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+    >
       <div className={cm.sp('mb', 6)}>
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}>
           {t(
             'settingsNotifications.sectionTitle',
             {},
             { defaultValue: 'Notification Preferences' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'settingsNotifications.sectionDescription',
             {},
@@ -37,10 +39,13 @@ function SettingsNotificationsSection() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
             cm.sp('mb', 2),
-            'bg-surface-container-lowest rounded hover:bg-surface-container transition-colors',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('default'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
             <span className={cm.fv92b0d261} data-icon="mail">
               mail
             </span>
@@ -73,10 +78,13 @@ function SettingsNotificationsSection() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
             cm.sp('mb', 2),
-            'bg-surface-container-lowest rounded hover:bg-surface-container transition-colors',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('default'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
             <span className={cm.fv92b0d261} data-icon="notifications_active">
               notifications_active
             </span>
@@ -109,10 +117,13 @@ function SettingsNotificationsSection() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
             cm.sp('mb', 2),
-            'bg-surface-container-lowest rounded hover:bg-surface-container transition-colors',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('default'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
             <span className={cm.fv92b0d261} data-icon="trending_up">
               trending_up
             </span>
@@ -144,10 +155,13 @@ function SettingsNotificationsSection() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
-            'bg-surface-container-lowest rounded hover:bg-surface-container transition-colors',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('default'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
             <span className={cm.fv92b0d261} data-icon="alarm">
               alarm
             </span>

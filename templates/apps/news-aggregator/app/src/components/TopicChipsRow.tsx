@@ -23,13 +23,61 @@ interface TopicChipsRowProps {
 }
 
 const TINT_BG: Record<NonNullable<Topic['tint']>, string> = {
-  tech: 'bg-blue-500/15 text-blue-800 dark:text-blue-600 hover:bg-blue-500/25',
-  business: 'bg-emerald-500/15 text-emerald-800 dark:text-success hover:bg-emerald-500/25',
-  science: 'bg-violet-500/15 text-violet-700 hover:bg-violet-500/25',
-  sports: 'bg-amber-500/15 text-amber-800 dark:text-warning hover:bg-amber-500/25',
-  entertainment: 'bg-pink-500/15 text-pink-800 dark:text-pink-600 hover:bg-pink-500/25',
-  world: 'bg-primary/15 text-primary-dark dark:text-primary hover:bg-primary/25',
-  culture: 'bg-secondary/15 text-orange-800 dark:text-secondary hover:bg-secondary/25',
+  get tech() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 15),
+      getClassMap().textColor('blue-800'),
+      getClassMap().when({ dark: true }).textColor('blue-600'),
+      getClassMap().when({ on: 'hover' }).bgColor('blue-500', 25),
+    )
+  },
+  get business() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 15),
+      getClassMap().textColor('emerald-800'),
+      getClassMap().when({ dark: true }).textColor('success'),
+      getClassMap().when({ on: 'hover' }).bgColor('emerald-500', 25),
+    )
+  },
+  get science() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 15),
+      getClassMap().textColor('violet-700'),
+      getClassMap().when({ on: 'hover' }).bgColor('violet-500', 25),
+    )
+  },
+  get sports() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('amber-800'),
+      getClassMap().when({ dark: true }).textColor('warning'),
+      getClassMap().when({ on: 'hover' }).bgColor('amber-500', 25),
+    )
+  },
+  get entertainment() {
+    return getClassMap().cn(
+      getClassMap().bgColor('pink-500', 15),
+      getClassMap().textColor('pink-800'),
+      getClassMap().when({ dark: true }).textColor('pink-600'),
+      getClassMap().when({ on: 'hover' }).bgColor('pink-500', 25),
+    )
+  },
+  get world() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary-dark'),
+      getClassMap().when({ dark: true }).textColor('primary'),
+      getClassMap().when({ on: 'hover' }).bgColor('primary', 25),
+    )
+  },
+  get culture() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('orange-800'),
+      getClassMap().when({ dark: true }).textColor('secondary'),
+      getClassMap().when({ on: 'hover' }).bgColor('secondary', 25),
+    )
+  },
 }
 
 /**
@@ -52,7 +100,9 @@ export function TopicChipsRow({ topics, activeSlug, heading }: TopicChipsRowProp
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {heading}
@@ -60,13 +110,17 @@ export function TopicChipsRow({ topics, activeSlug, heading }: TopicChipsRowProp
       )}
       <nav
         aria-label={t('topicChipsRow.ariaLabel', {}, { defaultValue: 'Browse topics' })}
-        className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), '-mx-1')}
+        className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), cm.sp('mx', -1))}
       >
         {topics.map((topic) => {
           const isActive = activeSlug === topic.slug
           const tintClasses = topic.tint
             ? TINT_BG[topic.tint]
-            : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+            : cm.cn(
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )
           return (
             <Link
               key={topic.slug}
@@ -77,14 +131,22 @@ export function TopicChipsRow({ topics, activeSlug, heading }: TopicChipsRowProp
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'min-h-[40px] transition-all',
+                cm.minH({ px: 40 }),
+                cm.transition('all'),
                 isActive
-                  ? 'bg-gradient-to-r from-primary to-primary/80 text-white shadow-md shadow-primary/20'
+                  ? cm.cn(
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary', 80),
+                      cm.textColor('white'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 20),
+                    )
                   : tintClasses,
               )}
             >
               {topic.icon && (
-                <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   {topic.icon}
                 </span>
               )}
@@ -94,8 +156,11 @@ export function TopicChipsRow({ topics, activeSlug, heading }: TopicChipsRowProp
                   className={cm.cn(
                     cm.sp('px', 2),
                     cm.roundedFull,
-                    'text-[10px] font-bold tabular-nums text-on-surface',
-                    isActive ? 'bg-surface/25' : 'bg-on-surface/10',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface'),
+                    isActive ? cm.bgColor('surface', 25) : cm.bgColor('on-surface', 10),
                   )}
                 >
                   {topic.storyCount}

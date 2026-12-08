@@ -52,7 +52,7 @@ export function WorkflowAppShell({
   // below 768px. Visibility swaps are CSS-only: neither is nav chrome, so no
   // landmark/id is ever duplicated.
   const leading = (
-    <div className="min-w-0">
+    <div className={cm.minW(0)}>
       <WorkflowBrandBlock />
     </div>
   )
@@ -65,7 +65,7 @@ export function WorkflowAppShell({
   // search + New-workflow cluster renders as the content column's header
   // strip — only one copy mounts per breakpoint.
   const topActions = (
-    <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+    <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
       <SafeLink
         to="/templates"
         className={cm.cn(
@@ -74,7 +74,12 @@ export function WorkflowAppShell({
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'rounded-full text-white shadow-md transition-all hover:-translate-y-0.5 h-10',
+          cm.cornerRadius('full'),
+          cm.textColor('white'),
+          cm.shadow('md'),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).translateY(-0.5),
+          cm.h(10),
         )}
         style={{
           background:
@@ -88,19 +93,33 @@ export function WorkflowAppShell({
         >
           bolt
         </span>
-        <span className="hidden sm:inline">
+        <span className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}>
           {t('workflowAppShell.newWorkflow', {}, { defaultValue: 'New workflow' })}
         </span>
-        <span className="sm:hidden">
+        <span className={cm.hiddenFrom('sm')}>
           {t('workflowAppShell.newWorkflowShort', {}, { defaultValue: 'New' })}
         </span>
       </SafeLink>
       {/* Styled hosts for the shared controls — bare, they read as
           unstyled browser widgets bolted onto the styled top bar. */}
-      <div className="text-foreground-secondary hover:text-foreground transition-colors rounded-lg hover:bg-surface/10">
+      <div
+        className={cm.cn(
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('foreground'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface', 10),
+        )}
+      >
         <ThemeToggle />
       </div>
-      <div className="text-foreground-secondary hover:text-foreground transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('foreground'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu />
       </div>
     </div>
@@ -108,11 +127,14 @@ export function WorkflowAppShell({
   const isDesktop = useIsDesktop()
 
   return (
-    <ResponsiveAppShell sidebarWidth={260} className="bg-background text-foreground font-body">
+    <ResponsiveAppShell
+      sidebarWidth={260}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('foreground'), cm.fontFamily('body'))}
+    >
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={leading}
-        className="bg-surface/80 backdrop-blur-md"
+        className={cm.cn(cm.bgColor('surface', 80), cm.backdropBlur('md'))}
         actions={topActions}
       />
 
@@ -124,7 +146,11 @@ export function WorkflowAppShell({
         navLabel={navAriaLabel}
         // Dendrite's dark sidebar surface — `!` so it wins over the shell's
         // `cm.surface` background/border token.
-        className="[background:var(--color-sidebar)]! [border-color:var(--color-sidebar-border)]! border-r"
+        className={cm.cn(
+          cm.when({ important: true }).bgColor({ var: '--color-sidebar' }),
+          cm.when({ important: true }).borderColor({ var: '--color-sidebar-border' }),
+          cm.borderWidth(undefined, 'right'),
+        )}
       >
         <div
           className={cm.cn(cm.sp('px', 4), cm.sp('py', 4))}
@@ -145,7 +171,12 @@ export function WorkflowAppShell({
         navLabel={navAriaLabel}
         header={<WorkflowBrandBlock />}
         footer={<WorkflowStatusFooter />}
-        className="h-full [background:var(--color-sidebar)]! [border-color:var(--color-sidebar-border)]! border-r"
+        className={cm.cn(
+          cm.h('full'),
+          cm.when({ important: true }).bgColor({ var: '--color-sidebar' }),
+          cm.when({ important: true }).borderColor({ var: '--color-sidebar-border' }),
+          cm.borderWidth(undefined, 'right'),
+        )}
       >
         <WorkflowNav />
       </ResponsiveAppShell.Drawer>
@@ -161,7 +192,13 @@ export function WorkflowAppShell({
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                 cm.sp('px', 4),
-                'md:px-8 h-14 shrink-0 items-center border-b bg-surface/80 backdrop-blur-md',
+                cm.when({ from: 'md' }).sp('px', 8),
+                cm.h(14),
+                cm.flexShrink(0),
+                cm.alignItems('center'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.bgColor('surface', 80),
+                cm.backdropBlur('md'),
               )}
             >
               <div
@@ -182,7 +219,13 @@ export function WorkflowAppShell({
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
                     cm.sp('px', 2),
-                    'bg-transparent border-0 focus:ring-0 focus:outline-none w-72 text-foreground placeholder:text-foreground-secondary',
+                    cm.bgColor('transparent'),
+                    cm.borderWidth(0),
+                    cm.when({ on: 'focus' }).ring(0),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.w(72),
+                    cm.textColor('foreground'),
+                    cm.when({ part: 'placeholder' }).textColor('foreground-secondary'),
                   )}
                 />
               </div>
@@ -194,28 +237,29 @@ export function WorkflowAppShell({
             <div
               className={cm.cn(
                 cm.sp('px', 4),
-                'md:px-8',
+                cm.when({ from: 'md' }).sp('px', 8),
                 cm.sp('pt', 6),
-                'md:pt-8',
+                cm.when({ from: 'md' }).sp('pt', 8),
                 cm.sp('pb', 4),
               )}
               style={{ background: 'var(--color-background)' }}
             >
-              <div className="max-w-7xl mx-auto">
+              <div className={cm.cn(cm.maxW('7xl'), cm.sp('mx', 'auto'))}>
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
-                    'flex-wrap',
+                    cm.flexWrap('wrap'),
                   )}
                 >
-                  <div className={'min-w-0'}>
+                  <div className={cm.minW(0)}>
                     {eyebrow && (
                       <div
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.sp('mb', 1),
-                          'uppercase tracking-widest',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ color: 'var(--color-secondary)' }}
                       >
@@ -223,7 +267,11 @@ export function WorkflowAppShell({
                       </div>
                     )}
                     <h1
-                      className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                      )}
                       style={{ color: 'var(--color-foreground)' }}
                     >
                       {title}
@@ -245,11 +293,17 @@ export function WorkflowAppShell({
           {/* Content */}
           <main
             className={cm.cn(
-              'flex-1',
-              flush ? '' : cm.cn(cm.sp('px', 4), 'md:px-8', cm.sp('pb', 12)),
+              cm.flexFactor(1),
+              flush
+                ? ''
+                : cm.cn(cm.sp('px', 4), cm.when({ from: 'md' }).sp('px', 8), cm.sp('pb', 12)),
             )}
           >
-            {flush ? children : <div className="max-w-7xl mx-auto">{children}</div>}
+            {flush ? (
+              children
+            ) : (
+              <div className={cm.cn(cm.maxW('7xl'), cm.sp('mx', 'auto'))}>{children}</div>
+            )}
           </main>
         </div>
       </ResponsiveAppShell.Content>

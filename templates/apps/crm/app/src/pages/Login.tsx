@@ -14,7 +14,10 @@ function Login() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'bg-background font-body text-on-surface antialiased',
+        cm.bgColor('background'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       {/* Hero Background Texture (Subtle Architectural Detail) */}
@@ -25,7 +28,8 @@ function Login() {
           cm.maxW('md'),
           cm.sp('px', 6),
           cm.sp('py', 10),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         {/* Main Login Card */}

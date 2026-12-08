@@ -171,7 +171,11 @@ export function Charts() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.25em] font-bold text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {workbook
@@ -185,12 +189,17 @@ export function Charts() {
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
             )}
           >
             {t('charts.headline', {}, { defaultValue: 'Charts' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'charts.subhead',
               {},
@@ -207,11 +216,27 @@ export function Charts() {
               onClick={() => setShowForm((s) => !s)}
               type="button"
               disabled={!workbook.sheets?.length}
-              className={
-                'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-gradient-to-br from-primary to-primary-dark shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform disabled:opacity-50'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(50),
+              )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 add_circle
               </span>
               {showForm
@@ -222,11 +247,24 @@ export function Charts() {
           {workbook && (
             <Link
               to={`/workbooks/${workbook.id}`}
-              className={
-                'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface-variant rounded-full border border-outline-variant hover:border-primary hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 grid_on
               </span>
               {t('charts.backToGrid', {}, { defaultValue: 'Back to grid' })}
@@ -238,7 +276,13 @@ export function Charts() {
       {error && (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'text-sm text-error bg-error-container/40 rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.bgColor('error-container', 40),
+            cm.cornerRadius('2xl'),
+          )}
         >
           {error}
         </div>
@@ -249,13 +293,25 @@ export function Charts() {
           onSubmit={createChart}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
           data-testid="chart-form"
         >
           <div className={cm.cn(cm.grid({ cols: 3, gap: 'md' }))}>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('form.name', {}, { defaultValue: 'Name' })}
               </span>
               <input
@@ -264,17 +320,47 @@ export function Charts() {
                 onChange={(e) => setName(e.target.value)}
                 required
                 placeholder={t('charts.namePlaceholder', {}, { defaultValue: 'Revenue trend' })}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               />
             </label>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('charts.field.sheet', {}, { defaultValue: 'Sheet' })}
               </span>
               <select
                 value={sheetId}
                 onChange={(e) => setSheetId(e.target.value)}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               >
                 {workbook.sheets.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -284,13 +370,32 @@ export function Charts() {
               </select>
             </label>
             <label className={cm.cn(cm.stack(1))}>
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('form.type', {}, { defaultValue: 'Type' })}
               </span>
               <select
                 value={chartType}
                 onChange={(e) => setChartType(e.target.value as ChartType)}
-                className="px-3 py-2 text-sm bg-surface-container-low rounded-md border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                )}
               >
                 {CHART_TYPES.map((ct) => (
                   <option key={ct.id} value={ct.id}>
@@ -304,7 +409,21 @@ export function Charts() {
             <button
               type="submit"
               disabled={submitting || !name.trim() || !sheetId}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-on-primary rounded-full bg-primary hover:opacity-90 transition-opacity disabled:opacity-50"
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
+              )}
             >
               {submitting
                 ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
@@ -335,7 +454,14 @@ export function Charts() {
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-8 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 overflow-hidden',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
           <header
@@ -343,13 +469,18 @@ export function Charts() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 4),
-              'border-b border-outline-variant/40',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('charts.primary.eyebrow', {}, { defaultValue: 'Charts by type' })}
@@ -357,7 +488,10 @@ export function Charts() {
               <h2
                 className={cm.cn(
                   cm.textSize('xl'),
-                  'font-extrabold tracking-tight text-on-surface mt-1',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t('charts.primary.headline', {}, { defaultValue: 'Workspace overview' })}
@@ -366,7 +500,13 @@ export function Charts() {
           </header>
           <div className={cm.cn(cm.sp('p', 6))}>
             {!loading && charts.length === 0 ? (
-              <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textCenter,
+                  cm.sp('py', 12),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'charts.empty',
                   {},
@@ -374,7 +514,11 @@ export function Charts() {
                 )}
               </p>
             ) : (
-              <svg viewBox="0 0 400 200" className={'w-full h-64'} aria-hidden="true">
+              <svg
+                viewBox="0 0 400 200"
+                className={cm.cn(cm.w('full'), cm.h(64))}
+                aria-hidden="true"
+              >
                 <defs>
                   <linearGradient id="primaryFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.4" />
@@ -418,28 +562,52 @@ export function Charts() {
 
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-4 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 overflow-hidden',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
           <header
-            className={cm.cn(cm.sp('px', 6), cm.sp('py', 4), 'border-b border-outline-variant/40')}
+            className={cm.cn(
+              cm.sp('px', 6),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
           >
             <h2
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('charts.list.headline', {}, { defaultValue: 'Saved charts' })}
             </h2>
           </header>
           {loading ? (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : charts.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('charts.list.empty', {}, { defaultValue: 'No charts yet.' })}
             </p>
           ) : (
-            <ul className="divide-y divide-outline-variant/40" data-testid="charts-list">
+            <ul
+              className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}
+              data-testid="charts-list"
+            >
               {charts.map((c) => (
                 <li
                   key={c.id}
@@ -448,21 +616,43 @@ export function Charts() {
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('px', 6),
                     cm.sp('py', 4),
-                    'hover:bg-surface-container-low transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-primary" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                    aria-hidden="true"
+                  >
                     {CHART_TYPES.find((ct) => ct.id === c.type)?.icon ?? 'show_chart'}
                   </span>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                    <p className="font-bold text-on-surface truncate">{c.name}</p>
-                    <p className="text-xs text-on-surface-variant uppercase tracking-widest">
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                    <p
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
+                      {c.name}
+                    </p>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                      )}
+                    >
                       {c.type}
                     </p>
                   </div>
                   <ConfirmButton
                     label={
-                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                        aria-hidden="true"
+                      >
                         delete
                       </span>
                     }

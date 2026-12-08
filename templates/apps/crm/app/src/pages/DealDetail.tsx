@@ -152,16 +152,23 @@ export function DealDetailPage() {
 
   if (loading) {
     return (
-      <div className="text-on-surface-variant">
+      <div className={cm.textColor('on-surface-variant')}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !deal) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-3')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(3))}>
         <p>{error ?? t('dealDetail.notFound', {}, { defaultValue: 'Deal not found.' })}</p>
-        <Link to="/deals" className="text-primary underline text-sm">
+        <Link
+          to="/deals"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.textDecoration('underline'),
+            cm.textSize('sm'),
+          )}
+        >
           {t('dealDetail.back', {}, { defaultValue: 'Back to deals' })}
         </Link>
       </div>
@@ -169,23 +176,37 @@ export function DealDetailPage() {
   }
 
   return (
-    <div data-mol-id="deal-detail" className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}>
+    <div data-mol-id="deal-detail" className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
-          <Link to="/deals" className="text-sm text-on-surface-variant hover:text-primary">
+          <Link
+            to="/deals"
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+            )}
+          >
             ← {t('dealDetail.back', {}, { defaultValue: 'All deals' })}
           </Link>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight text-on-surface mt-2',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 2),
             )}
           >
             {deal.title}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'dealDetail.summary',
               {
@@ -197,7 +218,7 @@ export function DealDetailPage() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex(), 'gap-2 flex-wrap')}>
+        <div className={cm.cn(cm.flex(), cm.gap(2), cm.flexWrap('wrap'))}>
           <select
             data-mol-id="deal-detail-stage"
             value={deal.stage}
@@ -207,7 +228,10 @@ export function DealDetailPage() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant/30 bg-surface',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface'),
             )}
           >
             {STAGES.map((s) => (
@@ -230,13 +254,24 @@ export function DealDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
           {t('dealDetail.info', {}, { defaultValue: 'Information' })}
         </h2>
-        <dl className={cm.cn(cm.flex(), 'gap-x-8 gap-y-3 flex-wrap text-sm')}>
+        <dl
+          className={cm.cn(
+            cm.flex(),
+            cm.columnGap(8),
+            cm.rowGap(3),
+            cm.flexWrap('wrap'),
+            cm.textSize('sm'),
+          )}
+        >
           <Field
             label={t('deals.col.stage', {}, { defaultValue: 'Stage' })}
             value={stageLabel(deal.stage)}
@@ -271,17 +306,22 @@ export function DealDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('dealDetail.activities', {}, { defaultValue: 'Activity timeline' })}
           </h2>
-          <span className="text-sm text-on-surface-variant">{totalActivities}</span>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {totalActivities}
+          </span>
         </div>
         {activities.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'dealDetail.activitiesEmpty',
               {},
@@ -289,21 +329,39 @@ export function DealDetailPage() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {activities.map((a) => (
               <li
                 key={a.id}
                 data-mol-id="deal-detail-activity"
-                className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface-container-low')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                )}
               >
-                <div className="font-semibold capitalize">
+                <div className={cm.cn(cm.fontWeight('semibold'), cm.textTransform('capitalize'))}>
                   {a.type}: {a.subject}
                 </div>
                 {a.description && (
-                  <div className="text-xs text-on-surface-variant mt-1">{a.description}</div>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
+                    {a.description}
+                  </div>
                 )}
                 {a.due_date && (
-                  <div className="text-xs text-on-surface-variant mt-1">
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
                     {t(
                       'dealDetail.due',
                       { date: new Date(a.due_date).toLocaleString() },
@@ -333,11 +391,24 @@ interface FieldProps {
 function Field({ label, value }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className="min-w-[160px]">
-      <dt className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-on-surface-variant')}>
+    <div className={cm.minW({ px: 160 })}>
+      <dt
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </dt>
-      <dd className={cm.cn('mt-1 text-on-surface', value ? '' : 'text-on-surface-variant')}>
+      <dd
+        className={cm.cn(
+          cm.sp('mt', 1),
+          cm.textColor('on-surface'),
+          value ? '' : cm.textColor('on-surface-variant'),
+        )}
+      >
         {value ?? '—'}
       </dd>
     </div>
